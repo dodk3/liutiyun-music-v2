@@ -94,9 +94,14 @@ img{display:block}
 .tbtn.lgs:hover{background:
  radial-gradient(120% 96% at var(--mx,50%) var(--my,0%),rgba(255,255,255,.32),rgba(255,255,255,.1) 60%);
  transform:translateY(-1px)}
-.sideInfo.lgs{border-radius:20px;padding:16px 18px;background:
+.sideInfo.lgs{position:fixed;border-radius:20px;padding:16px 18px;background:
  radial-gradient(120% 96% at var(--mx,50%) var(--my,0%),rgba(255,255,255,.14),rgba(255,255,255,.05) 60%),linear-gradient(180deg,color-mix(in srgb,var(--a) 22%,transparent),rgba(4,6,11,.34))}
-.dockInner.lgs{border-radius:22px}
+.dockInner.lgs{border-radius:26px}
+.dockInner{max-width:1320px;margin:0 auto}
+.dock{padding:0 22px 16px}
+.track{height:4px;border-radius:4px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.fill{height:100%;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 88%,#fff),color-mix(in srgb,var(--b) 70%,#fff));box-shadow:0 0 18px color-mix(in srgb,var(--a) 55%,transparent)}
+.knob{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 12px color-mix(in srgb,var(--a) 70%,transparent),0 2px 8px rgba(0,0,0,.5)}
 .play.lgs{border-radius:50%;border-color:rgba(255,255,255,.45)}
 .play.lgs::after{opacity:.75}
 .ib.lgs{border-radius:50%}
@@ -105,16 +110,17 @@ img{display:block}
  radial-gradient(130% 100% at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),rgba(14,16,24,.62) 46%,rgba(6,8,13,.8));}
 .strip.lgs{border-radius:18px}
 .stile.lgs{border-color:rgba(255,255,255,.22);box-shadow:0 10px 26px rgba(0,0,0,.42)}
-.toast.lgs{border-radius:14px}
+.toast.lgs{position:fixed;border-radius:14px}
 .sbox.lgs,.qrbox.lgs,.x.lgs{border-radius:inherit}
 
 /* 沉浸态：更暗的底、更大的歌词、更轻的侧栏 */
+body.immersive #bg{filter:saturate(1.14) contrast(1.05) brightness(.97)}
 body.immersive #veil{background:
  linear-gradient(180deg,rgba(3,4,8,.72) 0%,rgba(3,4,8,.2) 24%,rgba(3,4,8,.14) 50%,rgba(3,4,8,.72) 84%,rgba(3,4,8,.94) 100%),
  radial-gradient(80% 64% at 50% 52%,transparent 26%,rgba(2,3,7,.66) 100%)}
 body.immersive .lyStage{top:45%}
 body.immersive .ly.l0{font-size:clamp(30px,5vh,58px);text-shadow:0 6px 40px rgba(0,0,0,.75),0 0 60px color-mix(in srgb,var(--a) 46%,transparent)}
-body.immersive .sideInfo{opacity:.55;transition:opacity .6s}
+body.immersive .sideInfo{opacity:0;transform:translate(-24px,calc(-50% + 0px));transition:opacity .7s ease,transform .9s cubic-bezier(.22,1,.36,1);pointer-events:none}
 body.immersive .sideInfo h1{font-size:19px}
 body.immersive .sideInfo .thumb{width:60px;height:60px}
 body.immersive .kara{margin-top:26px;width:min(56vw,600px)}
