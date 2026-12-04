@@ -16,11 +16,11 @@ img{display:block}
 /* 背景：图片 + 动态 */
 #bgWrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#05060b}
 #bg{position:absolute;z-index:1;inset:-8%;width:116%;height:116%;object-fit:cover;opacity:0;transition:opacity .9s ease,filter .9s;
- filter:saturate(1.08) contrast(1.04) brightness(.86);will-change:transform,opacity}
+ filter:saturate(1.08) contrast(1.04) brightness(.86) blur(var(--bgbl,0px));will-change:transform,opacity}
 #bg.on{opacity:1;animation:kb 26s ease-in-out infinite alternate}
 @keyframes kb{0%{transform:scale(1.06) translate3d(-1.6%,1.2%,0)}100%{transform:scale(1.16) translate3d(1.8%,-1.4%,0)}}
 #bgGhost{position:absolute;z-index:2;inset:-8%;width:116%;height:116%;object-fit:cover;opacity:0;transition:opacity .9s;
- filter:saturate(1.08) brightness(.8);pointer-events:none}
+ filter:saturate(1.08) brightness(.8) blur(var(--bgbl,0px));pointer-events:none}
 #cv{position:fixed;inset:0;z-index:1;width:100%;height:100%;pointer-events:none;opacity:.9}
 #tint{position:fixed;inset:0;z-index:2;pointer-events:none;transition:background 1s;mix-blend-mode:soft-light}
 #veil{position:fixed;inset:0;z-index:2;pointer-events:none;background:
@@ -115,7 +115,7 @@ img{display:block}
 .sbox.lgs,.qrbox.lgs,.x.lgs{border-radius:inherit}
 
 /* 沉浸态：更暗的底、更大的歌词、更轻的侧栏 */
-body.immersive #bg{filter:saturate(1.14) contrast(1.05) brightness(.97)}
+body.immersive #bg{filter:saturate(1.14) contrast(1.05) brightness(.97) blur(var(--bgbl,0px))}
 body.immersive #veil{background:
  linear-gradient(180deg,rgba(3,4,8,.72) 0%,rgba(3,4,8,.2) 24%,rgba(3,4,8,.14) 50%,rgba(3,4,8,.72) 84%,rgba(3,4,8,.94) 100%),
  radial-gradient(80% 64% at 50% 52%,transparent 26%,rgba(2,3,7,.66) 100%)}
@@ -319,10 +319,10 @@ var SCENES=[
  {n:'雷暴夜城',u:'https://aka.doubaocdn.com/s/ypJQF6fZWp',a:'#888888',b:'#525252'} ,
  {n:'雨伞落叶',u:'https://aka.doubaocdn.com/s/qDVCV6VjcV',a:'#747b7b',b:'#3f4445'} ,
  {n:'哥特回廊',u:'https://aka.doubaocdn.com/s/hKMjLeu234',a:'#6f6f6f',b:'#393939'} ,
- {n:'皮肤卡面',u:'https://aka.doubaocdn.com/s/MAEtkUSQ8j',a:'#847d74',b:'#4c4740'} ,
+ {n:'皮肤卡面',u:'https://aka.doubaocdn.com/s/MAEtkUSQ8j',a:'#847d74',b:'#4c4740',bl:8} ,
  {n:'白花黑底',u:'https://aka.doubaocdn.com/s/Pnmnf4asoF',a:'#868178',b:'#4e4b44'} ,
  {n:'猫猫涂鸦',u:'https://aka.doubaocdn.com/s/69Ypzh911s',a:'#868381',b:'#504e4c'} ,
- {n:'雷云告白',u:'https://aka.doubaocdn.com/s/xu1fEYXjYA',a:'#747674',b:'#3e403e'} ,
+ {n:'雷云告白',u:'https://aka.doubaocdn.com/s/xu1fEYXjYA',a:'#747674',b:'#3e403e',bl:9} ,
  {n:'旧约十字',u:'https://aka.doubaocdn.com/s/jkpuuWKLD3',a:'#6a6a6a',b:'#343434'} ,
  {n:'M站咖啡',u:'https://aka.doubaocdn.com/s/VPJHmmpZfT',a:'#a2a095',b:'#6b6a61'} ,
  {n:'伞靠窗边',u:'https://aka.doubaocdn.com/s/TzzNVS9v4J',a:'#afaea9',b:'#797874'} ,
@@ -397,6 +397,7 @@ function applyScene(i,first){
   bg.classList.remove('on');bg.src=sc.u;
   var onload=function(){bg.classList.add('on')};
   if(bg.complete)onload();else bg.onload=onload;
+  document.documentElement.style.setProperty('--bgbl',(sc.bl||0)+'px');
   $('#sceneName').textContent=sc.n;
   $('#srcLine').textContent='网易云音乐 · '+sc.n;
   $$('#strip .stile').forEach(function(el,n){el.classList.toggle('on',n===i)});
