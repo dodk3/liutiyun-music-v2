@@ -61,6 +61,53 @@ img{display:block}
 .kara{width:min(64vw,680px);height:2px;margin:20px auto 0;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 .kara i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 0 14px var(--a);transition:width .25s linear}
 
+/* ===== Liquid Glass 2.0 ===== */
+@keyframes lgSheen{0%{transform:translate3d(-40%,-18%,0) rotate(-6deg) scale(1.2)}
+ 50%{transform:translate3d(24%,14%,0) rotate(10deg) scale(1.45)}
+ 100%{transform:translate3d(-40%,-18%,0) rotate(-6deg) scale(1.2)}}
+@keyframes lgRing{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes lgBreath{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 1px rgba(255,255,255,.16),0 18px 44px rgba(0,0,0,.46),0 0 0 1px rgba(255,255,255,.10)}
+ 50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 1px rgba(255,255,255,.26),0 22px 56px rgba(0,0,0,.52),0 0 26px color-mix(in srgb,var(--a) 28%,transparent)}}
+
+.lgs{position:relative;overflow:hidden;
+ background:
+  radial-gradient(120% 96% at var(--mx,50%) var(--my,0%),
+    rgba(255,255,255,.20) 0%,rgba(255,255,255,.085) 26%,rgba(255,255,255,.045) 52%,rgba(255,255,255,.028) 100%),
+  linear-gradient(180deg,color-mix(in srgb,var(--a) 16%,transparent),rgba(6,8,14,.16) 62%,color-mix(in srgb,var(--b) 14%,transparent));
+ backdrop-filter:blur(28px) saturate(200%) brightness(1.06);
+ -webkit-backdrop-filter:blur(28px) saturate(200%) brightness(1.06);
+ border:1px solid rgba(255,255,255,.2);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 1px rgba(255,255,255,.16),0 18px 44px rgba(0,0,0,.46),0 0 0 1px rgba(255,255,255,.10);
+ animation:lgBreath 9s ease-in-out infinite;
+}
+.lgs::before{content:"";position:absolute;left:-30%;top:-70%;width:170%;height:210%;pointer-events:none;
+ background:radial-gradient(46% 38% at 40% 55%,rgba(255,255,255,.5),rgba(255,255,255,.16) 45%,transparent 72%);
+ mix-blend-mode:screen;opacity:.5;animation:lgSheen 16s ease-in-out infinite;filter:blur(2px)}
+.lgs::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
+ background:linear-gradient(115deg,rgba(255,255,255,.85),color-mix(in srgb,var(--a) 40%,transparent) 26%,rgba(255,255,255,.15) 48%,color-mix(in srgb,var(--b) 42%,transparent) 70%,rgba(255,255,255,.75));
+ background-size:200% 100%;animation:lgRing 12s linear infinite;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude;opacity:.55}
+
+/* 各处玻璃化微调 */
+.brand.lgs,.tbtn.lgs{padding:9px 15px}
+.tbtn.lgs:hover{background:
+ radial-gradient(120% 96% at var(--mx,50%) var(--my,0%),rgba(255,255,255,.32),rgba(255,255,255,.1) 60%);
+ transform:translateY(-1px)}
+.sideInfo.lgs{border-radius:20px;padding:16px 18px;background:
+ radial-gradient(120% 96% at var(--mx,50%) var(--my,0%),rgba(255,255,255,.14),rgba(255,255,255,.05) 60%),linear-gradient(180deg,color-mix(in srgb,var(--a) 22%,transparent),rgba(4,6,11,.34))}
+.dockInner.lgs{border-radius:22px}
+.play.lgs{border-radius:50%;border-color:rgba(255,255,255,.45)}
+.play.lgs::after{opacity:.75}
+.ib.lgs{border-radius:50%}
+.cchip.lgs{border-radius:999px}
+.panel.lgs{background:
+ radial-gradient(130% 100% at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),rgba(14,16,24,.62) 46%,rgba(6,8,13,.8));}
+.strip.lgs{border-radius:18px}
+.stile.lgs{border-color:rgba(255,255,255,.22);box-shadow:0 10px 26px rgba(0,0,0,.42)}
+.toast.lgs{border-radius:14px}
+.sbox.lgs,.qrbox.lgs,.x.lgs{border-radius:inherit}
+
 /* 沉浸态：更暗的底、更大的歌词、更轻的侧栏 */
 body.immersive #veil{background:
  linear-gradient(180deg,rgba(3,4,8,.72) 0%,rgba(3,4,8,.2) 24%,rgba(3,4,8,.14) 50%,rgba(3,4,8,.72) 84%,rgba(3,4,8,.94) 100%),
@@ -259,26 +306,26 @@ function fmt(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=Math.floor(t%6
 
 /* ---------- 20 个实景 ---------- */
 var SCENES=[
- {n:'雪落双生',u:'https://aka.doubaocdn.com/s/kOAWXxizok',a:'#dff0ff',b:'#ffb9a6'},
- {n:'别离开我',u:'https://aka.doubaocdn.com/s/2gp0ejmbEz',a:'#c9cee0',b:'#8a6bff'},
- {n:'暗黑血液',u:'https://aka.doubaocdn.com/s/j1m8f7caL2',a:'#e8e8ea',b:'#8f93a0'},
- {n:'雷暴夜城',u:'https://aka.doubaocdn.com/s/dRSOcIJDKj',a:'#c8d2dc',b:'#5a6b7a'},
- {n:'雨伞落叶',u:'https://aka.doubaocdn.com/s/COUAgQMu7U',a:'#cfe0b0',b:'#d6a43c'},
- {n:'哥特回廊',u:'https://aka.doubaocdn.com/s/Og73IIhSdp',a:'#e4e4e4',b:'#7d7d82'},
- {n:'皮肤卡面',u:'https://aka.doubaocdn.com/s/vNXwvYCOiM',a:'#cfd6e6',b:'#8ea0c8'},
- {n:'白花黑底',u:'https://aka.doubaocdn.com/s/SJFquw2Vyb',a:'#ffffff',b:'#b9c4d0'},
- {n:'猫猫涂鸦',u:'https://aka.doubaocdn.com/s/KcSUGy8Uqx',a:'#dedede',b:'#9a9a9a'},
- {n:'雷云告白',u:'https://aka.doubaocdn.com/s/kSSN2qJgCQ',a:'#d2dae4',b:'#6c7b8c'},
- {n:'旧约十字',u:'https://aka.doubaocdn.com/s/ZFmKEWmYBB',a:'#e6ddcf',b:'#a08b6a'},
- {n:'M站咖啡',u:'https://aka.doubaocdn.com/s/UjOHp1TXxQ',a:'#e6e6e6',b:'#8c8c8c'},
- {n:'伞靠窗边',u:'https://aka.doubaocdn.com/s/avC7sJvcyF',a:'#dfe3df',b:'#9aa4a0'},
- {n:'七月手账',u:'https://aka.doubaocdn.com/s/ISDNzRYmaI',a:'#e7d9bd',b:'#8f7b5c'},
- {n:'星光玩偶',u:'https://aka.doubaocdn.com/s/q7u7M1ULYL',a:'#bfd0f0',b:'#7d93bd'},
- {n:'黄昏靠车',u:'https://aka.doubaocdn.com/s/yvVzYxXaZs',a:'#e3b98f',b:'#8c6440'},
- {n:'夕阳少女',u:'https://aka.doubaocdn.com/s/BGeVDhu5Om',a:'#ffc4a6',b:'#b06b8c'},
- {n:'磁带随身听',u:'https://aka.doubaocdn.com/s/3rMHQEpZjr',a:'#dbe4f0',b:'#8ba0bd'},
- {n:'旧唱片',u:'https://aka.doubaocdn.com/s/jarpyuL4Vw',a:'#dfe6ee',b:'#8e9bab'},
- {n:'艺术家墙',u:'https://aka.doubaocdn.com/s/RT7BRFeyT4',a:'#e2e8d8',b:'#9aa886'}
+ {n:'雪落双生',u:'https://aka.doubaocdn.com/s/zVNblFUkun',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'别离开我',u:'https://aka.doubaocdn.com/s/yQc55yNSVJ',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'暗黑血液',u:'https://aka.doubaocdn.com/s/evc6gPgjtF',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'雷暴夜城',u:'https://aka.doubaocdn.com/s/ypJQF6fZWp',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'雨伞落叶',u:'https://aka.doubaocdn.com/s/qDVCV6VjcV',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'哥特回廊',u:'https://aka.doubaocdn.com/s/hKMjLeu234',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'皮肤卡面',u:'https://aka.doubaocdn.com/s/MAEtkUSQ8j',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'白花黑底',u:'https://aka.doubaocdn.com/s/Pnmnf4asoF',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'猫猫涂鸦',u:'https://aka.doubaocdn.com/s/69Ypzh911s',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'雷云告白',u:'https://aka.doubaocdn.com/s/xu1fEYXjYA',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'旧约十字',u:'https://aka.doubaocdn.com/s/jkpuuWKLD3',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'M站咖啡',u:'https://aka.doubaocdn.com/s/VPJHmmpZfT',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'伞靠窗边',u:'https://aka.doubaocdn.com/s/TzzNVS9v4J',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'七月手账',u:'https://aka.doubaocdn.com/s/9KuLDztmg0',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'星光玩偶',u:'https://aka.doubaocdn.com/s/BAcDgnhOOG',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'黄昏靠车',u:'https://aka.doubaocdn.com/s/sANiTFy5q1',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'夕阳少女',u:'https://aka.doubaocdn.com/s/cpL52iYUhf',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'磁带随身听',u:'https://aka.doubaocdn.com/s/yQJn9s0mOT',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'旧唱片',u:'https://aka.doubaocdn.com/s/w95E5EIit4',a:'#dfe6f2',b:'#9fb0c4'},
+ {n:'星窗猫影',u:'https://aka.doubaocdn.com/s/fhviVcaqdq',a:'#dfe6f2',b:'#9fb0c4'}
 ];
 var S={scene:parseInt(ls('fcp3_scene','4'),10)||0,br:ls('fcp3_br','std')==='hq'?'hq':'std',vol:.72,muted:false,
  q:[],idx:-1,playing:false,results:[],lyric:[],lyIdx:-1};
@@ -426,6 +473,21 @@ function songURL(s){
   }
   return one(S.br==='hq'?'320000':'128000').catch(function(){return one(128000)});
 }
+var LGSEL='.brand,.tbtn,.sideInfo,.dockInner,.play,.ib,.cchip,.strip,.panel,.sbox,.x,.qrbox,.stile,.toast';
+function applyGlass(){
+  document.querySelectorAll(LGSEL).forEach(function(e){e.classList.add('lgs')});
+}
+var lgRaf=0,lgX=0,lgY=0;
+function lgMove(e){lgX=e.clientX;lgY=e.clientY;if(lgRaf)return;
+  lgRaf=1;requestAnimationFrame(function(){lgRaf=0;
+    document.querySelectorAll('.lgs').forEach(function(el){
+      var r=el.getBoundingClientRect();if(r.width<1)return;
+      el.style.setProperty('--mx',((lgX-r.left)/r.width*100).toFixed(1)+'%');
+      el.style.setProperty('--my',((lgY-r.top)/r.height*100).toFixed(1)+'%');
+    });
+  });
+}
+addEventListener('pointermove',lgMove,{passive:true});
 function enterFS(){
   try{
     var d=document.documentElement;
@@ -606,7 +668,7 @@ $('#ckSave').onclick=function(){
 };
 
 function boot(){
-  buildStrip();size();applyScene(S.scene,true);
+  applyGlass();buildStrip();size();applyScene(S.scene,true);
   $('#qLbl').textContent=S.br==='hq'?'SQ':'标准';
   $('#thumb').src=coverOf();$('#dockCover').src=coverOf();
   if(ls('fc2_ncm_ck',''))markLogin();
