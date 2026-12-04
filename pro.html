@@ -549,9 +549,14 @@ function loadLyric(s){
   S.lyric=[];S.lyIdx=-1;setLy(['','','加载歌词…','',''],-1);
   getJSON(NCM+'/lyric?id='+encodeURIComponent(s.id),14000).then(function(j){
     var raw=(j.lrc&&j.lrc.lyric)||'',out=[];
+    var CRED=/^(作词|作曲|编曲|混音|制作人|制作|出品|监制|吉他|贝斯|鼓|和声|录音|母带|统筹|企划|封面|发行|词|曲|演唱|后期|设计|Art|Producer|Composer|Lyrics|Mixed|Master)[\\s]*[:：]/i;
     raw.split('\n').forEach(function(l){
       var m=l.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
-      if(m)out.push({t:parseInt(m[1],10)*60+parseFloat(m[2]),txt:m[3].trim()});
+      if(!m)return;
+      var txt=m[3].trim();
+      if(!txt||CRED.test(txt))return;
+      if(out.length&&out[out.length-1].txt===txt)return;
+      out.push({t:parseInt(m[1],10)*60+parseFloat(m[2]),txt:txt});
     });
     if(!out.length){setLy(['','','这首歌没有歌词','',''],-1);return}
     S.lyric=out;renderLyric(0);
