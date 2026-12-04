@@ -420,7 +420,7 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
     <div class="brand">流体云<i>·</i>音乐</div><div class="who" id="who"></div>
     <div class="grow"></div>
     <button class="iconbtn" id="btnComm" title="音乐社区">社</button>
-    <button class="iconbtn" id="btnAcct" title="账号">登</button>
+    <button class="iconbtn" id="btnAcct" title="账号管理">登</button>
     <button class="iconbtn" id="btnLang" title="Language / 语言">EN</button>
     <button class="iconbtn" id="btnNcm" title="网易云登录">云</button>
     <button class="iconbtn" id="btnQq" title="QQ音乐登录">Q</button>
@@ -596,7 +596,7 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
 </div>
 <div class="modal" id="signin">
   <div class="card auth-card">
-    <header><div class="h"><b data-i18n="signTitle">登录流体云</b><small data-i18n="signSub">GitHub、扫码、邮箱、微信或 QQ</small></div><button class="x" id="sgClose">✕</button></header>
+    <header><div class="h"><b data-i18n="acctTitle">账号管理</b><small data-i18n="acctSub">登录后管理账号与第三方绑定</small></div><button class="x" id="sgClose">✕</button></header>
 
     <div id="sgAccount" class="acct" style="display:none">
       <div class="sa-av" id="saAv">谊</div>
@@ -1621,7 +1621,8 @@ var DICT={
     copy:'复制代码', copied:'已复制', cancel:'取消', authFail:'登录未完成，请重试',
     qrTitle:'扫码登录', qrSub:'手机扫码后确认，不依赖任何第三方资质',
     qrHint:'手机扫码打开后登录，再点「确认登录」', qrWait:'等待扫码…', qrExpired:'二维码已过期，点「换一张」',
-    acctTitle:'账号管理', bindTitle:'第三方账号绑定', bindSub:'绑定社交账号以便更快捷地登录系统', bindNote:'绑定后可用对应账号一键登录；微信、QQ 需要 AppID 与 ICP 备案回调域名。',
+    acctTitle:'账号管理', acctSub:'登录后管理账号与第三方绑定', jumping:'跳转中…',
+    bindTitle:'第三方账号绑定', bindSub:'绑定社交账号以便更快捷地登录系统', bindNote:'绑定后可用对应账号一键登录；微信、QQ 需要 AppID 与 ICP 备案回调域名。',
     mailTitle:'邮箱', mailSub:'用于账号识别与找回', mailCur:'当前绑定邮箱', devTitle:'登录设备', devSub:'当前浏览器', devNow:'本机 · 最近活跃', devNote:'登录状态仅保存在当前浏览器',
     acctRole:'普通用户', bound:'已绑定', unbound:'未绑定', bindNow:'立即绑定', unbind:'解绑', setAvatar:'设为头像', curAvatar:'当前头像', mailVerified:'已验证',
     bindDone:'已绑定 GitHub', unbindDone:'已解除绑定', unbindAsk:'确定解除 {p} 的绑定吗？解除后你将无法使用该账号登录。', avatarDone:'头像已更新',
@@ -1660,7 +1661,8 @@ var DICT={
     copy:'Copy code', copied:'Copied', cancel:'Cancel', authFail:'Sign-in did not complete — please try again',
     qrTitle:'Scan to sign in', qrSub:'Scan with your phone and confirm — no third-party credentials',
     qrHint:'Open the link on your phone, sign in, then tap Confirm', qrWait:'Waiting for scan…', qrExpired:'QR expired — tap to refresh',
-    acctTitle:'Account', bindTitle:'Linked accounts', bindSub:'Link a social account for faster sign-in', bindNote:'Once linked you can sign in with it. WeChat and QQ require an AppID and an ICP-filed callback domain.',
+    acctTitle:'Account', acctSub:'Sign in to manage your account and linked services', jumping:'Redirecting…',
+    bindTitle:'Linked accounts', bindSub:'Link a social account for faster sign-in', bindNote:'Once linked you can sign in with it. WeChat and QQ require an AppID and an ICP-filed callback domain.',
     mailTitle:'Email', mailSub:'Used to identify your account', mailCur:'Linked email', devTitle:'Device', devSub:'This browser', devNow:'This device · active', devNote:'Sign-in state is stored only in this browser',
     acctRole:'Member', bound:'Linked', unbound:'Not linked', bindNow:'Link now', unbind:'Unlink', setAvatar:'Use as avatar', curAvatar:'Current avatar', mailVerified:'Verified',
     bindDone:'GitHub linked', unbindDone:'Unlinked', unbindAsk:'Unlink {p}? You will no longer be able to sign in with it.', avatarDone:'Avatar updated',
@@ -1785,14 +1787,20 @@ function renderAcctPage(){
   $('#apMail').textContent=mail||T('unbound');
   var tag=$('#apMailTag');tag.style.display=mail?'':'none';tag.textContent=T('mailVerified');
 }
-function bindStart(p){
+function bindStart(p,btn){
   if(!AUTH.user){openSign();return}
   if(p==='github'){AUTH.bindMode='github';$('#signin').classList.add('open');ghStart();return}
+  var oldtxt=btn?btn.textContent:'';
+  if(btn){btn.textContent=T('jumping');btn.disabled=true}
   getCfg().then(function(j){
     var pv=(j&&j.providers&&j.providers[p])||{};
     if(pv.mode==='redirect'&&pv.start){location.href=commBase()+pv.start;return}
+    if(btn){btn.textContent=oldtxt;btn.disabled=false}
     toast(pv.reason||T(p==='wechat'?'wxNeed':'qqNeed'));
-  }).catch(function(){toast(T('net'))});
+  }).catch(function(){
+    if(btn){btn.textContent=oldtxt;btn.disabled=false}
+    toast(T('net'));
+  });
 }
 function unbindStart(p){
   var b=boundOf(p);if(!b)return;
@@ -2212,7 +2220,7 @@ function bindComm(){
   $('#acctPage').addEventListener('click',function(e){if(e.target===$('#acctPage'))closeAcctPage()});
   $('#apProvs').addEventListener('click',function(e){
     var t=e.target.closest('[data-bind],[data-unbind],[data-av]');if(!t)return;
-    if(t.getAttribute('data-bind')){bindStart(t.getAttribute('data-bind'));return}
+    if(t.getAttribute('data-bind')){bindStart(t.getAttribute('data-bind'),t);return}
     if(t.getAttribute('data-unbind')){unbindStart(t.getAttribute('data-unbind'));return}
     if(t.getAttribute('data-av')){setAvatarFrom(t.getAttribute('data-av'));return}
   });
