@@ -61,6 +61,17 @@ img{display:block}
 .kara{width:min(64vw,680px);height:2px;margin:20px auto 0;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 .kara i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 0 14px var(--a);transition:width .25s linear}
 
+/* 沉浸态：更暗的底、更大的歌词、更轻的侧栏 */
+body.immersive #veil{background:
+ linear-gradient(180deg,rgba(3,4,8,.72) 0%,rgba(3,4,8,.2) 24%,rgba(3,4,8,.14) 50%,rgba(3,4,8,.72) 84%,rgba(3,4,8,.94) 100%),
+ radial-gradient(80% 64% at 50% 52%,transparent 26%,rgba(2,3,7,.66) 100%)}
+body.immersive .lyStage{top:45%}
+body.immersive .ly.l0{font-size:clamp(30px,5vh,58px);text-shadow:0 6px 40px rgba(0,0,0,.75),0 0 60px color-mix(in srgb,var(--a) 46%,transparent)}
+body.immersive .sideInfo{opacity:.55;transition:opacity .6s}
+body.immersive .sideInfo h1{font-size:19px}
+body.immersive .sideInfo .thumb{width:60px;height:60px}
+body.immersive .kara{margin-top:26px;width:min(56vw,600px)}
+
 /* dock */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:0 22px 16px;transition:opacity .4s,transform .4s}
 .hud.hide .dock{transform:translateY(10px)}
@@ -415,8 +426,20 @@ function songURL(s){
   }
   return one(S.br==='hq'?'320000':'128000').catch(function(){return one(128000)});
 }
+function enterFS(){
+  try{
+    var d=document.documentElement;
+    if(!document.fullscreenElement){
+      var p=d.requestFullscreen?d.requestFullscreen():null;
+      if(p&&p.then)p.then(function(){
+        if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});
+      }).catch(function(){});
+    }
+  }catch(e){}
+}
 function playAt(i){
   if(i<0||i>=S.q.length)return;
+  enterFS();document.body.classList.add('immersive');
   S.idx=i;var s=S.q[i],img=s.cover||coverOf();
   $('#thumb').src=img;$('#dockCover').src=img;
   $('#songTitle').textContent=s.name;$('#songArtist').textContent=s.artist||'—';
@@ -433,8 +456,8 @@ A.addEventListener('timeupdate',function(){
   var p=d?c/d*100:0;$('#fill').style.width=p+'%';$('#knob').style.left=p+'%';
   tickLyric(c);
 });
-A.addEventListener('play',function(){S.playing=true;icon(true);poke()});
-A.addEventListener('pause',function(){S.playing=false;icon(false)});
+A.addEventListener('play',function(){S.playing=true;icon(true);document.body.classList.add('immersive');poke()});
+A.addEventListener('pause',function(){S.playing=false;icon(false);document.body.classList.remove('immersive')});
 A.addEventListener('ended',function(){step(1)});
 function icon(on){$('#playIcon').innerHTML=on?'<path d="M8 4h3v16H8zM14 4h3v16h-3z"/>':'<path d="M7 4l13 8-13 8z"/>'}
 function step(d){if(!S.q.length)return;playAt((S.idx+d+S.q.length)%S.q.length)}
@@ -532,6 +555,7 @@ function poke(){
   hideT=setTimeout(function(){if(S.playing)$('#hud').classList.add('hide')},4600);
 }
 ['pointermove','pointerdown','keydown','touchstart'].forEach(function(ev){addEventListener(ev,poke,{passive:true})});
+$('#cv').addEventListener('pointerdown',function(){poke()},{passive:true});
 
 /* 网易云扫码 */
 var qrKey='',qrTimer=null,qrTries=0;
