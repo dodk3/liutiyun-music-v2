@@ -318,6 +318,7 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
 .auth-card{width:min(430px,calc(100vw - 36px))}
 .prov{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#eef2f8;cursor:pointer;text-align:left;box-sizing:border-box}
 .prov:hover{border-color:rgba(255,255,255,.32)}
+.prov .pi svg{width:17px;height:17px;fill:currentColor}
 .prov .pi{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none;letter-spacing:0}
 .prov .pi.gh{background:#1f2328;border:1px solid #3a414b}
 .prov .pi.wx{background:#07c160}
@@ -2228,6 +2229,9 @@ function bindComm(){
     var sg=e.target.closest('[data-song]');
     if(sg){playShared(+sg.getAttribute('data-song'));return}
   });
+  $('#sgGh .pi').innerHTML=brandSvg('github');
+  $('#sgWx .pi').innerHTML=brandSvg('wechat');
+  $('#sgQq .pi').innerHTML=brandSvg('qq');
   $('#sgClose').addEventListener('click',closeSign);
   $('#sgGh').addEventListener('click',function(){activeProvider('github')});
   $('#sgWx').addEventListener('click',function(){activeProvider('wechat')});
