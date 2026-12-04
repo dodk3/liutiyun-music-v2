@@ -349,28 +349,34 @@ function applyPalette(hexA,hexB){
   document.documentElement.style.setProperty('--b',hexB);
   $('#tint').style.background='linear-gradient(120deg,'+hexA+',transparent 42%,'+hexB+' 78%,transparent)';
 }
+function cl255(v){return Math.max(0,Math.min(255,Math.round(v)))}
+function toHex(c){return '#'+c.map(function(v){return ('0'+cl255(v).toString(16)).slice(-2)}).join('')}
 function sampleColor(url,fallback){
+  var fb=Array.isArray(fallback)?fallback:[fallback,fallback];
+  if(!fb[0])fb=['#dfe6f2','#9fb0c4'];
   return new Promise(function(res){
     var im=new Image();im.crossOrigin='anonymous';
     im.onload=function(){
       try{
-        var c=document.createElement('canvas');c.width=24;c.height=24;
-        var x=c.getContext('2d');x.drawImage(im,0,0,24,24);
-        var d=x.getImageData(0,0,24,24).data,r=0,g=0,b=0,n=0;
+        var c=document.createElement('canvas');c.width=32;c.height=32;
+        var x=c.getContext('2d');x.drawImage(im,0,0,32,32);
+        var d=x.getImageData(0,0,32,32).data,ar=0,ag=0,ab=0,an=0,sr=0,sg=0,sb=0,sn=0;
         for(var i=0;i<d.length;i+=4){
-          var lum=(d[i]*.6+d[i+1]*.3+d[i+2]*.1);
-          if(lum<18)continue;
-          r+=d[i];g+=d[i+1];b+=d[i+2];n++;
+          var R=d[i],G=d[i+1],B=d[i+2];
+          if(R*.6+G*.3+B*.1<18)continue;
+          ar+=R;ag+=G;ab+=B;an++;
+          if(Math.max(R,G,B)-Math.min(R,G,B)>26){sr+=R;sg+=G;sb+=B;sn++}
         }
-        if(!n){res(fallback);return}
-        r/=n;g/=n;b/=n;
-        var hex=function(v){v=Math.max(0,Math.min(255,Math.round(v)));return ('0'+v.toString(16)).slice(-2)};
-        var A1='#'+hex(r*1.35+26)+hex(g*1.35+26)+hex(b*1.35+26);
-        var B1='#'+hex(r*.82+8)+hex(g*.82+8)+hex(b*.82+8);
-        res([A1,B1]);
-      }catch(e){res(fallback)}
+        if(!an){res(fb);return}
+        var base=sn>an*0.14?[sr/sn,sg/sn,sb/sn]:[ar/an,ag/an,ab/an];
+        var avg=(base[0]+base[1]+base[2])/3;
+        var k=1.85;
+        var A1=[0,1,2].map(function(i){return avg+(base[i]-avg)*k+58});
+        var B1=[0,1,2].map(function(i){return avg+(base[i]-avg)*k*0.75+4});
+        res([toHex(A1),toHex(B1)]);
+      }catch(e){res(fb)}
     };
-    im.onerror=function(){res(fallback)};
+    im.onerror=function(){res(fb)};
     im.src=url;
   });
 }
