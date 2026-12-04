@@ -138,7 +138,9 @@ img{display:block}
 
 /* scenes */
 .scenegrid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;padding:14px 18px 18px;overflow:auto}
-.stile{border-radius:12px;overflow:hidden;position:relative;aspect-ratio:1.15;border:1px solid var(--line);cursor:pointer;transition:.18s}
+.scell{display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.cap{font-size:10.5px;color:rgba(255,255,255,.74);padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stile{border-radius:12px;overflow:hidden;position:relative;aspect-ratio:1.45;border:1px solid var(--line);cursor:pointer;transition:.18s}
 .stile:hover{transform:translateY(-2px)}
 .stile.on{box-shadow:0 0 0 1px #fff,0 10px 26px rgba(0,0,0,.5)}
 .stile .pv{position:absolute;inset:0}
@@ -394,13 +396,14 @@ function applyScene(i){
 function buildScenes(){
   var g=$('#scenegrid');
   g.innerHTML=SCENES.map(function(s,i){
-    return '<div class="stile" data-i="'+i+'">'+
+    return '<div class="scell" data-i="'+i+'">'+
+      '<div class="stile">'+
       '<div class="pv" style="background:radial-gradient(120% 100% at 20% 15%,'+s.a+',transparent 62%),radial-gradient(120% 110% at 85% 85%,'+s.b+',transparent 64%),'+s.bg+'"></div>'+
-      '<span class="idx">'+String(i+1).padStart(2,'0')+'</span>'+
-      '<span class="nm">'+esc(s.name)+'</span></div>';
+      '<span class="idx">'+String(i+1).padStart(2,'0')+'</span></div>'+
+      '<div class="cap">'+esc(s.name)+'</div></div>';
   }).join('');
   g.onclick=function(e){
-    var t=e.target.closest('.stile');if(!t)return;
+    var t=e.target.closest('.scell');if(!t)return;
     applyScene(parseInt(t.dataset.i,10));
     toast('场景 · '+SCENES[S.scene].name);
   };
