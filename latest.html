@@ -426,6 +426,43 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
 .sc-alb i{font-style:normal;opacity:.7}
 .sc-go{border:0;border-radius:999px;padding:9px 15px;font-size:12px;font-weight:650;color:#fff;background:linear-gradient(135deg,#5b8cff,#3f6bff);flex:none;cursor:pointer}
 .sc-go:active{filter:brightness(.9)}
+
+/* ===== VoiceHub 风格播放页 ===== */
+#np{background:#0b0b0d;color:#fff}
+#np .np-bg{filter:blur(28px) saturate(165%) brightness(.92);opacity:1;transform:scale(1.5)}
+#np .np-blobs,#np .np-wash{display:none}
+#np .np-veil{background:linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(36,26,36,.20) 38%,rgba(18,12,18,.50) 78%,rgba(12,8,13,.62) 100%)}
+#np .page.vh{justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom))}
+#np .vh-top{display:flex;justify-content:flex-end;align-items:center;height:46px;flex:none}
+#np .vh-chev{width:40px;height:40px;border:0;background:none;color:#fff;font-size:24px;line-height:1;opacity:.9;cursor:pointer}
+#np .vh-hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:4px}
+#np .art{width:min(66vw,310px);aspect-ratio:1;border-radius:10px;box-shadow:0 26px 62px rgba(0,0,0,.45);background:linear-gradient(135deg,#3a2b3a,#57404f)}
+#np h2#npTitle{font-size:33px;line-height:1.16;font-weight:700;letter-spacing:-.6px;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.35);margin:24px 0 0;max-width:92%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np #npArtist{font-size:19px;font-weight:400;color:rgba(255,255,255,.92);text-shadow:0 2px 14px rgba(0,0,0,.3);margin:10px 0 0;max-width:88%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .vh-chips{position:relative;display:flex;gap:10px;margin-top:22px}
+#np .vh-chip{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:#fff;padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.30);background:rgba(255,255,255,.13);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer}
+#np .vh-chip:active{background:rgba(255,255,255,.22)}
+#np .vh-chip .eq{width:13px;height:13px;border-radius:3px;background:
+  linear-gradient(90deg,#fff 0 2px,transparent 2px 4px,#fff 4px 6px,transparent 6px 8px,#fff 8px 10px,transparent 10px 13px)}
+#np .vh-menu{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);width:152px;background:#fff;border-radius:14px;box-shadow:0 20px 48px rgba(0,0,0,.30);padding:6px;display:none;z-index:8}
+#np .vh-menu.open{display:block}
+#np .vh-menu button{display:block;width:100%;padding:13px 0;border:0;background:none;font-size:15px;color:#111;border-radius:10px;cursor:pointer}
+#np .vh-menu button.on{color:#2f6bff;font-weight:600}
+#np .vh-foot{flex:none}
+#np .seek{height:26px}
+#np .seek .bar{height:3px;background:rgba(255,255,255,.30);border-radius:3px}
+#np .seek .fill{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.5)}
+#np .seek .knob{width:12px;height:12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#np .times{font-size:12px;color:rgba(255,255,255,.88);margin-top:2px;font-variant-numeric:tabular-nums}
+#np .vh-ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:24px;padding:0 2px}
+#np .vh-ib{width:42px;height:42px;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.9;padding:0}
+#np .vh-ib svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#np .vh-play{width:74px;height:74px;border-radius:50%;border:0;background:linear-gradient(180deg,#fff,#ffdbe5);color:#b3476b;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 38px rgba(0,0,0,.38)}
+#np .vh-play svg{width:28px;height:28px;fill:currentColor;stroke:none}
+#np .vh-legacy{display:none!important}
+/* 歌词页跟随浅色 */
+#np .tabs .t{background:rgba(255,255,255,.16);color:rgba(255,255,255,.75)}
+#np .tabs .t.on{background:#fff;color:#151515}
 </style>
 </head>
 <body>
@@ -484,40 +521,38 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
   <div class="np-veil"></div>
   <div class="np-wash" id="npWash"></div>
   <div class="np-pages">
-    <div class="page">
-      <div class="np-top">
-        <span class="pill" id="npSrc">网易云</span>
-        <button class="fxbtn" id="qBtn" title="切换音质">320K</button>
-        <button class="fxbtn" id="fxBtn" data-i18n="fx">音效</button>
-        <button class="fxbtn" id="loopBtn" data-i18n="loopSeq">顺序</button>
-        <button class="fxbtn" id="npShare" data-i18n="share">分享</button>
-        <span class="grow"></span>
-        <button class="chev" id="npClose">⌄</button>
-      </div>
-      <div class="hero">
+    <div class="page vh">
+      <div class="vh-top"><button class="vh-chev" id="npClose" aria-label="收起">⌄</button></div>
+      <div class="vh-hero">
         <div class="art" id="npArt"></div>
         <h2 id="npTitle">-</h2>
         <p id="npArtist">-</p>
-        <div class="badges" id="npBadges"></div>
-        <div class="hint" id="npHint" data-i18n="npHint">左滑看歌词与评论</div>
-      </div>
-      <div class="fxpanel" id="fxPanel">
-        <b data-fx="off">原声</b><b data-fx="vocal">人声</b><b data-fx="bass">低音</b><b data-fx="wide">环绕</b>
-      </div>
-      <div class="foot">
-        <div class="seek" id="seek"><div class="bar"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>
-        <div class="times"><span id="tNow">00:00</span><span id="tAll">00:00</span></div>
-        <div class="ctrl">
-          <div class="cgroup">
-            <button class="ib" id="npPrev" aria-label="上一首"></button>
-            <button class="play" id="npPlay" aria-label="播放"></button>
-            <button class="ib" id="npNext" aria-label="下一首"></button>
-          </div>
-          <div class="vol">
-            <div class="vol-track" id="volTrack"><div class="vfill" id="volFill"></div><div class="vknob" id="volKnob"></div></div>
-            <span id="volTxt">70%</span>
+        <div class="vh-chips">
+          <button class="vh-chip" id="qBtn">SQ无损</button>
+          <button class="vh-chip" id="lyrChip"><i class="eq"></i><span id="lyrSrcTxt">NCM</span>·LRC</button>
+          <div class="vh-menu" id="srcMenu">
+            <button data-lsrc="auto" class="on">自动</button>
+            <button data-lsrc="netease">NCM</button>
+            <button data-lsrc="qq">QQ</button>
           </div>
         </div>
+      </div>
+      <div class="vh-foot">
+        <div class="seek" id="seek"><div class="bar"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>
+        <div class="times"><span id="tNow">0:00</span><span id="tAll">0:00</span></div>
+        <div class="vh-ctrl">
+          <button class="vh-ib" id="npQueue" aria-label="播放列表"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 11h11M4 16h7M18 14v6.2a2.2 2.2 0 1 1-1.2-2V13l3-1v2"/></svg></button>
+          <button class="vh-ib" id="npPrev" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M7 5v14M20 6.2v11.6L9 12z"/></svg></button>
+          <button class="vh-play" id="npPlay" aria-label="播放"></button>
+          <button class="vh-ib" id="npNext" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M17 5v14M4 6.2v11.6L15 12z"/></svg></button>
+          <button class="vh-ib" id="npVol" aria-label="音量"><svg viewBox="0 0 24 24"><path d="M4 9v6h3l5 4V5L7 9H4zM16 8.2a5 5 0 0 1 0 7.6M18.6 6a8 8 0 0 1 0 12"/></svg></button>
+        </div>
+      </div>
+      <div class="vh-legacy" style="display:none">
+        <span id="npSrc">网易云</span><span id="npBadges"></span>
+        <button id="fxBtn"></button><button id="loopBtn"></button><button id="npShare"></button>
+        <div class="fxpanel" id="fxPanel"><b data-fx="off">原声</b><b data-fx="vocal">人声</b><b data-fx="bass">低音</b><b data-fx="wide">环绕</b></div>
+        <div class="vol"><div class="vol-track" id="volTrack"><div class="vfill" id="volFill"></div><div class="vknob" id="volKnob"></div></div><span id="volTxt">70%</span></div>
       </div>
     </div>
 
@@ -693,7 +728,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 'use strict';
 var $=function(s){return document.querySelector(s)};
 var LS={
-  ncm:'fc2_ncm',ncmCk:'fc2_ncm_ck',qq:'fc2_qq',qqCk:'fc2_qq_ck',vol:'fc2_vol',recent:'fc2_recent',src:'fc2_src',q:'fc2_q'
+  ncm:'fc2_ncm',ncmCk:'fc2_ncm_ck',qq:'fc2_qq',qqCk:'fc2_qq_ck',vol:'fc2_vol',recent:'fc2_recent',src:'fc2_src',q:'fc2_q',lsrc:'fc2_lsrc'
 };
 var NCM_DEFAULT='https://ep-3z3makzwrcma1w15m8jrvgt0yt.ep.tianacloud.com/ncm';
 var QQ_DEFAULT='https://ep-3z3makzwrcma1w15m8jrvgt0yt.ep.tianacloud.com';
@@ -905,7 +940,7 @@ $('#rsPl').addEventListener('click',function(e){
 /* ---------- 播放 ---------- */
 
 function ncmBr(){return ls(LS.q,'hi')==='std'?128000:320000}
-function qLabel(){return ls(LS.q,'hi')==='std'?'128K':'320K'}
+function qLabel(){return ls(LS.q,'hi')==='std'?'标准':'SQ无损'}
 var audio=$('#audio');
 var SURL_CACHE={};
 function cacheKey(s){return s.src+':'+s.id+':'+(s.src==='qq'?'':ncmBr())}
@@ -1132,6 +1167,7 @@ function showPlaying(s){
   $('#mini').classList.add('show');
   $('#mCover').src=s.cover||'';$('#mTitle').textContent=s.name||'';$('#mArtist').textContent=s.artist||'';
   renderBadges(s);
+  paintLyrSrc();
   $('#tNow').textContent='00:00';$('#tAll').textContent=s.dur?fmt(s.dur):'00:00';
   setSeek(0);
   /* 点击歌曲不自动进入播放器：保持当前列表，由灵动岛显示加载 */
@@ -1233,7 +1269,26 @@ function setVol(v,byUser){
 setVol(parseInt(ls(LS.vol,'70'),10),false);
 
 /* ---------- 歌词 ---------- */
+function paintLyrSrc(){
+  var p=ls(LS.lsrc,'auto'),s=curSong();
+  var label=p==='auto'?((s&&s.src==='qq')?'QQ':'NCM'):(p==='qq'?'QQ':'NCM');
+  var t=$('#lyrSrcTxt');if(t)t.textContent=label;
+  var m=$('#srcMenu');
+  if(m){var bs=m.querySelectorAll('button[data-lsrc]');for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].dataset.lsrc===p)}
+}
+function crossLyric(s,pref){
+  var box=$('#lyr');box.innerHTML='<b>正在加载歌词…</b>';
+  var q=((s.name||'')+' '+(s.artist||'')).trim();
+  var p=pref==='qq'?searchQQ(q):searchNcm(q);
+  p.then(function(list){
+    if(!list||!list.length)throw new Error('没有找到');
+    loadLyric(list[0]);
+  }).catch(function(){box.innerHTML='<b>暂无歌词</b>';setIsland(s.name||'暂无歌词')});
+}
 function loadLyric(s){
+  paintLyrSrc();
+  var pref=ls(LS.lsrc,'auto');
+  if(pref!=='auto'&&pref!==s.src){crossLyric(s,pref);return}
   if(S.lyrFor===s.src+':'+s.id){
     if(S.lyr&&S.lyr.length)renderLyric(S.lyr);else $('#lyr').innerHTML='<b>暂无歌词</b>';
     return;
@@ -1412,6 +1467,26 @@ $('#mini').addEventListener('click',function(e){
   $('#np').classList.add('open');
   islandShow(false);
   $('#np').classList.remove('p2');S.page=1;
+});
+$('#npQueue').addEventListener('click',function(){closeNP()});
+var _muted=0;
+$('#npVol').addEventListener('click',function(){
+  var v=parseInt(ls(LS.vol,'70'),10);
+  if(v>0){_muted=v;setVol(0,true);this.style.opacity='.45'}
+  else{setVol(_muted||70,true);this.style.opacity='.9'}
+});
+$('#lyrChip').addEventListener('click',function(e){
+  e.stopPropagation();$('#srcMenu').classList.toggle('open');
+});
+$('#srcMenu').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-lsrc]');if(!b)return;
+  setls(LS.lsrc,b.dataset.lsrc);
+  this.classList.remove('open');
+  paintLyrSrc();
+  S.lyrFor='';var s=curSong();if(s)loadLyric(s);
+});
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.vh-chips')){var m=$('#srcMenu');if(m)m.classList.remove('open')}
 });
 $('#npPlay').addEventListener('click',toggle);
 $('#npPlay2').addEventListener('click',toggle);
