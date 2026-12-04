@@ -1437,7 +1437,7 @@ function switchTab(t){
   $('#cmt').hidden=false;
   var cs=curSong();if(t==='cmt'&&cs)loadComments(cs,false);
 }
-$('#npHint').addEventListener('click',function(){S.page=2;$('#np').classList.add('p2')});
+var _h=$('#npHint');if(_h)_h.addEventListener('click',function(){S.page=2;$('#np').classList.add('p2')});
 $('#tabLyr').addEventListener('click',function(){switchTab('lyr')});
 document.querySelectorAll('.sheet-top').forEach(function(el){
   el.addEventListener('click',function(e){
