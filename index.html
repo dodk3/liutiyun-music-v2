@@ -354,6 +354,54 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
 #sgOut{width:100%;margin-top:6px;padding:8px;border:0;background:none;color:#8b93a5;font-size:11.5px;cursor:pointer;text-decoration:underline}
 #cpGo{width:100%;padding:11px;border-radius:12px;border:0;background:#fff;color:#111;font-size:13px;font-weight:600;cursor:pointer;margin-top:12px;text-decoration:none}
 .wxnote{display:block;font-size:10.5px;color:#7b8496;margin-top:8px;line-height:1.55}
+
+/* ===== 账号管理页（绑定中心） ===== */
+.modal.acctpage{align-items:stretch;justify-content:center;padding:0;background:#0a0b0f}
+.ap-wrap{width:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;height:100%}
+.ap-top{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid rgba(255,255,255,.06);background:#0e1015;flex:none}
+.ap-back{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#dfe5f0;font-size:16px;display:grid;place-items:center;cursor:pointer}
+.ap-back:active{background:rgba(255,255,255,.12)}
+.ap-title b{display:block;font-size:18px;font-weight:700;letter-spacing:.4px}
+.ap-title small{display:block;margin-top:3px;font-size:10px;letter-spacing:2.4px;color:#6d7688}
+.ap-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(28px + env(safe-area-inset-bottom))}
+.ap-card{border-radius:22px;background:#12141b;border:1px solid rgba(255,255,255,.08);padding:16px 14px 14px;margin-bottom:12px}
+.ap-head{display:flex;align-items:center;gap:12px}
+.ap-ic{width:40px;height:40px;border-radius:13px;background:rgba(91,140,255,.14);color:#9db7ff;display:grid;place-items:center;font-size:17px;flex:none}
+.ap-head b{display:block;font-size:14.5px;font-weight:650}
+.ap-head small{display:block;margin-top:3px;font-size:11px;color:#7c8496;line-height:1.5}
+.ap-prow{display:flex;align-items:center;gap:10px;padding:11px;margin-top:10px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02)}
+.ap-pico{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:#20242e;border:1px solid rgba(255,255,255,.12);color:#dfe5f0}
+.ap-pico.gh{background:#0d1117;border-color:#2a3240;color:#dfe6f3}
+.ap-pico.wx{background:#12352a;border-color:#1f5c47;color:#7ff0c0;font-size:15px}
+.ap-pico.qq{background:#0f2338;border-color:#1d4468;color:#8ecdff}
+.ap-pmain{flex:1;min-width:0}
+.ap-pname{display:block;font-size:14px;font-weight:600}
+.ap-psub{display:block;margin-top:3px;font-size:11px;color:#7c8496;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-bindbtn{border:0;border-radius:999px;padding:9px 16px;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(135deg,#5b8cff,#3f6bff);cursor:pointer;flex:none}
+.ap-bindbtn:active{filter:brightness(.92)}
+.ap-bav{width:32px;height:32px;border-radius:50%;overflow:hidden;background:#20242e;display:grid;place-items:center;font-size:13px;flex:none;border:1px solid rgba(255,255,255,.14)}
+.ap-bav img{width:100%;height:100%;object-fit:cover}
+.ap-brow{display:flex;align-items:center;gap:8px;margin-top:9px}
+.ap-brow b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-tag{font-size:10px;padding:3px 8px;border-radius:999px;background:rgba(60,200,150,.14);border:1px solid rgba(60,200,150,.28);color:#6fe3b4;white-space:nowrap}
+.ap-bacts{display:flex;flex-direction:column;gap:6px;flex:none}
+.ap-mini{border:1px solid transparent;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ap-mini.pri{background:rgba(91,140,255,.16);border-color:rgba(91,140,255,.4);color:#a9c0ff}
+.ap-mini.dgr{background:rgba(255,92,120,.10);border-color:rgba(255,92,120,.26);color:#ff9aa9}
+.ap-note{margin:12px 0 0;font-size:10.5px;color:#6d7688;line-height:1.65}
+.ap-profile{display:flex;flex-direction:column;align-items:center;padding:20px 14px 18px}
+.ap-av{width:76px;height:76px;border-radius:50%;overflow:hidden;background:linear-gradient(140deg,#5b8cff,#b28cff);display:grid;place-items:center;font-size:27px;font-weight:600;color:#fff}
+.ap-av img{width:100%;height:100%;object-fit:cover}
+.ap-name{font-size:18px;font-weight:700;margin-top:12px}
+.ap-uid{font-size:11px;color:#7c8496;margin-top:4px;letter-spacing:.6px}
+.ap-chips{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap;justify-content:center}
+.ap-chip{font-size:11px;padding:5px 12px;border-radius:999px;border:1px solid rgba(91,140,255,.35);background:rgba(91,140,255,.10);color:#a9c0ff}
+.ap-chip.soft{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c3cad8}
+.ap-mail{margin-top:12px;border-radius:16px;border:1px solid rgba(255,255,255,.08);padding:12px}
+.ap-mail small{display:block;font-size:11px;color:#7c8496}
+.ap-mail .v{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:14px;font-weight:600}
+.ap-mail .v span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-out{width:100%;margin-top:2px;padding:14px;border-radius:16px;border:1px solid rgba(255,92,120,.28);background:rgba(255,92,120,.08);color:#ff8d9f;font-size:13.5px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -513,6 +561,37 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
   </div>
 </div>
 
+
+<div class="modal acctpage" id="acctPage">
+  <div class="ap-wrap">
+    <div class="ap-top">
+      <button class="ap-back" id="apBack">←</button>
+      <div class="ap-title"><b data-i18n="acctTitle">账号管理</b><small>ACCOUNT MANAGEMENT</small></div>
+    </div>
+    <div class="ap-body">
+      <div class="ap-card ap-profile">
+        <div class="ap-av" id="apAv">谊</div>
+        <div class="ap-name" id="apName">—</div>
+        <div class="ap-uid" id="apUid">@—</div>
+        <div class="ap-chips" id="apChips"></div>
+      </div>
+      <div class="ap-card">
+        <div class="ap-head"><div class="ap-ic">🔗</div><div><b data-i18n="bindTitle">第三方账号绑定</b><small data-i18n="bindSub">绑定社交账号以便更快捷地登录系统</small></div></div>
+        <div id="apProvs"></div>
+        <p class="ap-note" data-i18n="bindNote">绑定后可用对应账号一键登录；微信、QQ 需要 AppID 与 ICP 备案回调域名。</p>
+      </div>
+      <div class="ap-card">
+        <div class="ap-head"><div class="ap-ic">✉</div><div><b data-i18n="mailTitle">邮箱</b><small data-i18n="mailSub">用于账号识别与找回</small></div></div>
+        <div class="ap-mail"><small data-i18n="mailCur">当前绑定邮箱</small><div class="v"><span id="apMail">—</span><span class="ap-tag" id="apMailTag">已验证</span></div></div>
+      </div>
+      <div class="ap-card">
+        <div class="ap-head"><div class="ap-ic">📱</div><div><b data-i18n="devTitle">登录设备</b><small data-i18n="devSub">当前浏览器</small></div></div>
+        <div class="ap-prow"><div class="ap-pico">本</div><div class="ap-pmain"><div class="ap-pname" data-i18n="devNow">本机 · 最近活跃</div><span class="ap-psub" data-i18n="devNote">登录状态仅保存在当前浏览器</span></div></div>
+      </div>
+      <button class="ap-out" id="apOut" data-i18n="signOut">退出登录</button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="signin">
   <div class="card auth-card">
     <header><div class="h"><b data-i18n="signTitle">登录流体云</b><small data-i18n="signSub">GitHub、扫码、邮箱、微信或 QQ</small></div><button class="x" id="sgClose">✕</button></header>
@@ -1540,6 +1619,10 @@ var DICT={
     copy:'复制代码', copied:'已复制', cancel:'取消', authFail:'登录未完成，请重试',
     qrTitle:'扫码登录', qrSub:'手机扫码后确认，不依赖任何第三方资质',
     qrHint:'手机扫码打开后登录，再点「确认登录」', qrWait:'等待扫码…', qrExpired:'二维码已过期，点「换一张」',
+    acctTitle:'账号管理', bindTitle:'第三方账号绑定', bindSub:'绑定社交账号以便更快捷地登录系统', bindNote:'绑定后可用对应账号一键登录；微信、QQ 需要 AppID 与 ICP 备案回调域名。',
+    mailTitle:'邮箱', mailSub:'用于账号识别与找回', mailCur:'当前绑定邮箱', devTitle:'登录设备', devSub:'当前浏览器', devNow:'本机 · 最近活跃', devNote:'登录状态仅保存在当前浏览器',
+    acctRole:'普通用户', bound:'已绑定', unbound:'未绑定', bindNow:'立即绑定', unbind:'解绑', setAvatar:'设为头像', curAvatar:'当前头像', mailVerified:'已验证',
+    bindDone:'已绑定 GitHub', unbindDone:'已解除绑定', unbindAsk:'确定解除 {p} 的绑定吗？解除后你将无法使用该账号登录。', avatarDone:'头像已更新',
     qrRefresh:'换一张', qrCopy:'复制链接', qrConfirm:'确认登录', qrConfirmHint:'确认在这台设备登录流体云？', qrConfirmWho:'即将在这台设备登录',
     qrDone:'已确认，这台设备马上登录', qrScanNeed:'扫码后请先登录账号，再确认登录',
     localTitle:'邮箱账号', localSub:'自建账号 · 无需备案域名与资质',
@@ -1575,6 +1658,10 @@ var DICT={
     copy:'Copy code', copied:'Copied', cancel:'Cancel', authFail:'Sign-in did not complete — please try again',
     qrTitle:'Scan to sign in', qrSub:'Scan with your phone and confirm — no third-party credentials',
     qrHint:'Open the link on your phone, sign in, then tap Confirm', qrWait:'Waiting for scan…', qrExpired:'QR expired — tap to refresh',
+    acctTitle:'Account', bindTitle:'Linked accounts', bindSub:'Link a social account for faster sign-in', bindNote:'Once linked you can sign in with it. WeChat and QQ require an AppID and an ICP-filed callback domain.',
+    mailTitle:'Email', mailSub:'Used to identify your account', mailCur:'Linked email', devTitle:'Device', devSub:'This browser', devNow:'This device · active', devNote:'Sign-in state is stored only in this browser',
+    acctRole:'Member', bound:'Linked', unbound:'Not linked', bindNow:'Link now', unbind:'Unlink', setAvatar:'Use as avatar', curAvatar:'Current avatar', mailVerified:'Verified',
+    bindDone:'GitHub linked', unbindDone:'Unlinked', unbindAsk:'Unlink {p}? You will no longer be able to sign in with it.', avatarDone:'Avatar updated',
     qrRefresh:'New code', qrCopy:'Copy link', qrConfirm:'Confirm sign-in', qrConfirmHint:'Sign in on this device?', qrConfirmWho:'This device will sign in as',
     qrDone:'Confirmed — this device is signing in', qrScanNeed:'Sign in on the phone first, then confirm',
     localTitle:'Email account', localSub:'Built-in account · no filed domain or credentials needed',
@@ -1635,7 +1722,7 @@ function saveAuth(){setls('fc2_auth',JSON.stringify({token:AUTH.token,user:AUTH.
 function clearAuth(){AUTH.token='';AUTH.user=null;stopPoll();try{localStorage.removeItem('fc2_auth')}catch(e){}
   try{localStorage.removeItem('fc2_user')}catch(e){}}
 function user(){return AUTH.user}
-function providerName(p){return ({github:'GitHub',wechat:'微信',qq:'QQ'})[p]||(p||'账号')}
+function providerName(p){return ({github:'GitHub',wechat:'微信',qq:'QQ',local:'邮箱账号',qr:'扫码登录'})[p]||(p||'账号')}
 function authApi(path,body,method){
   var h={'Content-Type':'application/json'};
   if(commBase()===QQ_DEFAULT)h.Authorization='Bearer '+QQ_TOKEN;
@@ -1647,6 +1734,73 @@ function renderAcct(){
   if(u&&u.avatar&&String(u.avatar).indexOf('http')===0){b.innerHTML='<img src="'+esc(H(u.avatar))+'" alt="">';b.classList.add('on')}
   else if(u){b.innerHTML='';b.textContent=(u.nick||'我').slice(0,1);b.classList.add('on')}
   else{b.innerHTML='';b.textContent='登';b.classList.remove('on')}
+}
+
+/* 账号管理：第三方绑定 */
+var BIND_KEY='fc2_binds';
+function bindsGet(){try{var o=JSON.parse(ls(BIND_KEY,'{}'));return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}}catch(e){return {}}}
+function bindsSet(o){setls(BIND_KEY,JSON.stringify(o))}
+function boundOf(p){
+  if(AUTH.user&&AUTH.user.provider===p)return AUTH.user;
+  var b=bindsGet()[p];return (b&&b.uid)?b:null;
+}
+function openAcctPage(){
+  if(!AUTH.user){openSign();return}
+  renderAcctPage();$('#acctPage').classList.add('open');
+}
+function closeAcctPage(){$('#acctPage').classList.remove('open')}
+function renderAcctPage(){
+  var u=AUTH.user;if(!u||!$('#apName'))return;
+  $('#apAv').innerHTML=u.avatar?'<img src="'+esc(H(u.avatar))+'" alt="">':esc((u.nick||'我').slice(0,1));
+  $('#apName').textContent=u.nick||'';
+  var uid=String(u.uid||''),id=uid.indexOf(':')>=0?uid.split(':')[1]:uid;
+  $('#apUid').textContent='@'+(id||'').slice(0,12).toUpperCase();
+  var chips='<span class="ap-chip">'+esc(T('acctRole'))+'</span><span class="ap-chip soft">'+esc(providerName(u.provider))+'</span>';
+  if(u.email)chips+='<span class="ap-chip soft">'+esc(T('mailVerified'))+'</span>';
+  $('#apChips').innerHTML=chips;
+  var nm={github:'GitHub',wechat:T('wechat'),qq:'QQ'},cl={github:'gh',wechat:'wx',qq:'qq'},ic={github:'GH',wechat:'微',qq:'Q'};
+  var h='';
+  ['github','wechat','qq'].forEach(function(p){
+    var b=boundOf(p);
+    if(b){
+      var same=!!(u.avatar&&b.avatar&&u.avatar===b.avatar);
+      h+='<div class="ap-prow"><div class="ap-pico '+cl[p]+'">'+ic[p]+'</div>'+
+         '<div class="ap-bav">'+(b.avatar?'<img src="'+esc(H(b.avatar))+'" alt="">':esc((b.nick||nm[p]).slice(0,1)))+'</div>'+
+         '<div class="ap-pmain"><b class="ap-pname">'+esc(b.nick||nm[p])+'</b><span class="ap-psub">'+esc(nm[p])+' · '+esc(T('bound'))+'</span>'+
+         (same?'<div class="ap-brow"><span class="ap-tag">'+esc(T('curAvatar'))+'</span></div>':'')+'</div>'+
+         '<div class="ap-bacts">'+(same?'':'<button class="ap-mini pri" data-av="'+p+'">'+esc(T('setAvatar'))+'</button>')+
+         '<button class="ap-mini dgr" data-unbind="'+p+'">'+esc(T('unbind'))+'</button></div></div>';
+    }else{
+      h+='<div class="ap-prow"><div class="ap-pico '+cl[p]+'">'+ic[p]+'</div>'+
+         '<div class="ap-pmain"><b class="ap-pname">'+esc(nm[p])+'</b><span class="ap-psub">'+esc(T('unbound'))+'</span></div>'+
+         '<button class="ap-bindbtn" data-bind="'+p+'">'+esc(T('bindNow'))+'</button></div>';
+    }
+  });
+  $('#apProvs').innerHTML=h;
+  var mail=u.email||'';
+  $('#apMail').textContent=mail||T('unbound');
+  var tag=$('#apMailTag');tag.style.display=mail?'':'none';tag.textContent=T('mailVerified');
+}
+function bindStart(p){
+  if(!AUTH.user){openSign();return}
+  if(p==='github'){AUTH.bindMode='github';$('#signin').classList.add('open');ghStart();return}
+  getCfg().then(function(j){
+    var pv=(j&&j.providers&&j.providers[p])||{};
+    if(pv.mode==='redirect'&&pv.start){location.href=commBase()+pv.start;return}
+    toast(pv.reason||T(p==='wechat'?'wxNeed':'qqNeed'));
+  }).catch(function(){toast(T('net'))});
+}
+function unbindStart(p){
+  var b=boundOf(p);if(!b)return;
+  if(!confirm(T('unbindAsk').replace('{p}',providerName(p))))return;
+  var o=bindsGet();delete o[p];bindsSet(o);
+  if(AUTH.user&&AUTH.user.provider===p){signOut();toast(T('unbindDone'));return}
+  renderAcctPage();toast(T('unbindDone'));
+}
+function setAvatarFrom(p){
+  var b=boundOf(p);if(!b||!AUTH.user)return;
+  AUTH.user.avatar=b.avatar||'';saveAuth();
+  renderAcct();renderMe();renderComm();renderAcctPage();toast(T('avatarDone'));
 }
 function commBase(){return qqBase()}
 function commFetch(path,opt){
@@ -1763,7 +1917,7 @@ function openSign(){
   }
   $('#signin').classList.add('open');
 }
-function closeSign(){stopPoll();$('#signin').classList.remove('open')}
+function closeSign(){stopPoll();AUTH.bindMode='';$('#signin').classList.remove('open')}
 function stopPoll(){if(AUTH.timer){clearInterval(AUTH.timer);AUTH.timer=null}}
 var LT={mode:'login'};
 var QR={ticket:'',timer:null,pending:''};
@@ -1813,7 +1967,7 @@ function qrPoll(){
   authApi('/auth/qr/poll?ticket='+encodeURIComponent(QR.ticket),null,'GET').then(function(j){
     if(j&&j.status==='ok'&&j.token){
       if(QR.timer){clearInterval(QR.timer);QR.timer=null}
-      AUTH.token=j.token;AUTH.user=j.user;AUTH.cfg=null;saveAuth();
+      AUTH.token=j.token;AUTH.user=j.user;AUTH.cfg=null;AUTH.user.email=mail;saveAuth();
       closeSign();renderAcct();renderMe();renderComm();
       toast(T('welcome')+'，'+(j.user&&j.user.nick||''));
     }else if(j&&j.status==='expired'){
@@ -1957,6 +2111,11 @@ function ghPoll(){
   if(!AUTH.dc||AUTH.step!=='dev')return;
   authApi('/auth/github/poll',{device_code:AUTH.dc}).then(function(j){
     if(j.ok&&j.status==='authorized'&&j.token){
+      if(AUTH.bindMode==='github'){
+        var bb=bindsGet();bb.github={uid:j.user.uid,nick:j.user.nick||'GitHub',avatar:j.user.avatar||'',ts:Date.now()};bindsSet(bb);
+        AUTH.bindMode='';AUTH.dc='';AUTH.step='done';stopPoll();closeSign();renderAcctPage();
+        toast(T('bindDone'));return;
+      }
       AUTH.token=j.token;AUTH.user=j.user;AUTH.dc='';AUTH.step='done';
       saveAuth();stopPoll();closeSign();renderAcct();renderMe();renderComm();
       toast(T('welcome')+'，'+(AUTH.user?AUTH.user.nick:''));
@@ -1976,7 +2135,7 @@ function copyCode(){
   try{navigator.clipboard.writeText(c).then(function(){toast(T('copied'))},function(){toast(c)})}catch(e){toast(c)}
 }
 function signOut(){
-  clearAuth();closeSign();renderAcct();renderMe();renderComm();
+  clearAuth();closeSign();closeAcctPage();renderAcct();renderMe();renderComm();
   toast(T('signOut'));
 }
 function wxLogin(){
@@ -1990,7 +2149,10 @@ function qqLogin(){toast(T('qqNeed'))}
 function verifyToken(){
   if(!AUTH.token)return;
   authApi('/auth/me?token='+encodeURIComponent(AUTH.token),null,'GET').then(function(j){
-    if(j&&j.ok&&j.user){AUTH.user=j.user;saveAuth();renderAcct();renderMe()}
+    if(j&&j.ok&&j.user){
+      if(AUTH.user&&AUTH.user.uid===j.user.uid&&AUTH.user.email&&!j.user.email)j.user.email=AUTH.user.email;
+      AUTH.user=j.user;saveAuth();renderAcct();renderMe();if($('#acctPage')&&$('#acctPage').classList.contains('open'))renderAcctPage();
+    }
     else if(j&&!j.ok){clearAuth();renderAcct();renderMe();renderComm()}
   }).catch(function(){});
 }
@@ -2040,7 +2202,16 @@ function postComm(){
 /* 绑定 */
 function bindComm(){
   $('#btnComm').addEventListener('click',openComm);
-  $('#btnAcct').addEventListener('click',openSign);
+  $('#btnAcct').addEventListener('click',function(){if(AUTH.user)openAcctPage();else openSign()});
+  $('#apBack').addEventListener('click',closeAcctPage);
+  $('#apOut').addEventListener('click',signOut);
+  $('#acctPage').addEventListener('click',function(e){if(e.target===$('#acctPage'))closeAcctPage()});
+  $('#apProvs').addEventListener('click',function(e){
+    var t=e.target.closest('[data-bind],[data-unbind],[data-av]');if(!t)return;
+    if(t.getAttribute('data-bind')){bindStart(t.getAttribute('data-bind'));return}
+    if(t.getAttribute('data-unbind')){unbindStart(t.getAttribute('data-unbind'));return}
+    if(t.getAttribute('data-av')){setAvatarFrom(t.getAttribute('data-av'));return}
+  });
   $('#btnLang').addEventListener('click',toggleLang);
   $('#commClose').addEventListener('click',closeComm);
   $('#comm').addEventListener('click',function(e){if(e.target===$('#comm'))closeComm()});
