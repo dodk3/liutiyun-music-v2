@@ -429,9 +429,9 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
 
 /* ===== VoiceHub 风格播放页 ===== */
 #np{background:#0b0b0d;color:#fff}
-#np .np-bg{filter:blur(28px) saturate(165%) brightness(.92);opacity:1;transform:scale(1.5)}
+#np .np-bg{filter:blur(24px) saturate(150%) brightness(1.02);opacity:1;transform:scale(1.55)}
 #np .np-blobs,#np .np-wash{display:none}
-#np .np-veil{background:linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(36,26,36,.20) 38%,rgba(18,12,18,.50) 78%,rgba(12,8,13,.62) 100%)}
+#np .np-veil{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(40,28,40,.16) 36%,rgba(20,13,20,.44) 76%,rgba(12,8,13,.56) 100%)}
 #np .page.vh{justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom))}
 #np .vh-top{display:flex;justify-content:flex-end;align-items:center;height:46px;flex:none}
 #np .vh-chev{width:40px;height:40px;border:0;background:none;color:#fff;font-size:24px;line-height:1;opacity:.9;cursor:pointer}
@@ -440,7 +440,7 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
 #np h2#npTitle{font-size:33px;line-height:1.16;font-weight:700;letter-spacing:-.6px;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.35);margin:24px 0 0;max-width:92%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #np #npArtist{font-size:19px;font-weight:400;color:rgba(255,255,255,.92);text-shadow:0 2px 14px rgba(0,0,0,.3);margin:10px 0 0;max-width:88%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #np .vh-chips{position:relative;display:flex;gap:10px;margin-top:22px}
-#np .vh-chip{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:#fff;padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.30);background:rgba(255,255,255,.13);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer}
+#np .vh-chip{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:500;color:#fff;padding:11px 19px;border-radius:11px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer}
 #np .vh-chip:active{background:rgba(255,255,255,.22)}
 #np .vh-chip .eq{width:13px;height:13px;border-radius:3px;background:
   linear-gradient(90deg,#fff 0 2px,transparent 2px 4px,#fff 4px 6px,transparent 6px 8px,#fff 8px 10px,transparent 10px 13px)}
@@ -455,9 +455,10 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
 #np .seek .knob{width:12px;height:12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #np .times{font-size:12px;color:rgba(255,255,255,.88);margin-top:2px;font-variant-numeric:tabular-nums}
 #np .vh-ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:24px;padding:0 2px}
+#np .vh-center{display:flex;align-items:center;gap:32px}
 #np .vh-ib{width:42px;height:42px;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.9;padding:0}
 #np .vh-ib svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#np .vh-play{width:74px;height:74px;border-radius:50%;border:0;background:linear-gradient(180deg,#fff,#ffdbe5);color:#b3476b;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 38px rgba(0,0,0,.38)}
+#np .vh-play{width:76px;height:76px;border-radius:50%;border:0;background:#fff;color:#d0648a;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 38px rgba(0,0,0,.38)}
 #np .vh-play svg{width:28px;height:28px;fill:currentColor;stroke:none}
 #np .vh-legacy{display:none!important}
 /* 歌词页跟随浅色 */
@@ -542,9 +543,11 @@ body.island-on .top{padding-top:calc(56px + env(safe-area-inset-top))}
         <div class="times"><span id="tNow">0:00</span><span id="tAll">0:00</span></div>
         <div class="vh-ctrl">
           <button class="vh-ib" id="npQueue" aria-label="播放列表"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 11h11M4 16h7M18 14v6.2a2.2 2.2 0 1 1-1.2-2V13l3-1v2"/></svg></button>
-          <button class="vh-ib" id="npPrev" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M7 5v14M20 6.2v11.6L9 12z"/></svg></button>
-          <button class="vh-play" id="npPlay" aria-label="播放"></button>
-          <button class="vh-ib" id="npNext" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M17 5v14M4 6.2v11.6L15 12z"/></svg></button>
+          <div class="vh-center">
+            <button class="vh-ib" id="npPrev" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M7 5v14M20 6.2v11.6L9 12z"/></svg></button>
+            <button class="vh-play" id="npPlay" aria-label="播放"></button>
+            <button class="vh-ib" id="npNext" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M17 5v14M4 6.2v11.6L15 12z"/></svg></button>
+          </div>
           <button class="vh-ib" id="npVol" aria-label="音量"><svg viewBox="0 0 24 24"><path d="M4 9v6h3l5 4V5L7 9H4zM16 8.2a5 5 0 0 1 0 7.6M18.6 6a8 8 0 0 1 0 12"/></svg></button>
         </div>
       </div>
@@ -739,6 +742,7 @@ function curSong(){return S.queue[S.qpos]||null}
 function ls(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
 function setls(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show')},2200)}
+function fmtS(n){var x=fmt(n);return x.replace(/^0(\d:)/,'$1')}
 function fmt(n){n=Math.max(0,Math.floor(n||0));var m=Math.floor(n/60),s=n%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function H(u){return String(u==null?'':u).replace(/^http:\/\//,'https://')}
@@ -1159,7 +1163,7 @@ function showPlaying(s){
   for(var bi=0;bi<blobs.length;bi++)blobs[bi].style.backgroundImage=s.cover?'url("'+H(s.cover)+'")':'';
   tintFrom(s.cover);
   $('#npTitle').textContent=s.name||'';
-  $('#npArtist').textContent=(s.artist||'')+(s.album?' · '+s.album:'');
+  $('#npArtist').textContent=s.artist||'';
   $('#npSrc').textContent=s.src==='qq'?'QQ 音乐':'网易云';
   $('#sTitle').textContent=s.name||'';
   $('#sArtist').textContent=(s.artist||'')+(s.album?' · '+s.album:'');
@@ -1168,7 +1172,7 @@ function showPlaying(s){
   $('#mCover').src=s.cover||'';$('#mTitle').textContent=s.name||'';$('#mArtist').textContent=s.artist||'';
   renderBadges(s);
   paintLyrSrc();
-  $('#tNow').textContent='00:00';$('#tAll').textContent=s.dur?fmt(s.dur):'00:00';
+  $('#tNow').textContent='0:00';$('#tAll').textContent=s.dur?fmtS(s.dur):'0:00';
   setSeek(0);
   /* 点击歌曲不自动进入播放器：保持当前列表，由灵动岛显示加载 */
   $('.np').classList.remove('p2');S.page=1;
@@ -1216,11 +1220,11 @@ audio.addEventListener('timeupdate',function(){
     _tk=false;
     if(!audio.duration)return;
     setSeek(audio.currentTime/audio.duration*100);
-    $('#tNow').textContent=fmt(audio.currentTime);
+    $('#tNow').textContent=fmtS(audio.currentTime);
     syncLyric(audio.currentTime);
   });
 });
-audio.addEventListener('loadedmetadata',function(){$('#tAll').textContent=fmt(audio.duration)});
+audio.addEventListener('loadedmetadata',function(){$('#tAll').textContent=fmtS(audio.duration)});
 audio.addEventListener('error',function(){if(audio.src){setIslandLoading(false);setIsland('加载失败，换一首');toast('音频加载失败，换一首试试')}});
 
 function setSeek(p){
@@ -1364,7 +1368,7 @@ $('#lyr').addEventListener('click',function(e){
   var i=parseInt(b.getAttribute('data-i'),10),l=S.lyr[i];if(!l)return;
   if(audio.duration){
     var t=l.t;if(S.trial&&t>(S.trialCap||60)){toast('试听只有前 1 分钟，这句听不到');return}
-    audio.currentTime=t;setSeek(t/audio.duration*100);$('#tNow').textContent=fmt(t);
+    audio.currentTime=t;setSeek(t/audio.duration*100);$('#tNow').textContent=fmtS(t);
     if(audio.paused)audio.play().catch(function(){});
   }
 });
