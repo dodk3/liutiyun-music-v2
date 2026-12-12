@@ -40,7 +40,15 @@
       '<span class="du">' + (s.dur ? fmt(s.dur) : '') + '</span></div>';
   }
 
+  function paintServerTip() {
+    var t = $('#heroTip'); if (!t) return;
+    if (App.online()) { t.style.display = 'none'; return; }
+    t.style.display = '';
+    t.textContent = '未连接后端 · 点这里填地址（账号 / 社区 / QQ 扫码）';
+  }
+
   function renderHome() {
+    paintServerTip();
     var last = S.recent[0];
     var hi = $('#hiLast');
     if (last) {
@@ -621,6 +629,7 @@
       var t = App.toggleTheme();
       toast(t === 'dark' ? '深色' : '浅色');
     };
+    $('#heroTip').onclick = function () { openSettings(); };
     $('#btnLogin').onclick = function () {
       if (App.user()) go('me'); else openAuth('login');
     };
@@ -880,7 +889,13 @@
     if (p) { go('home', true); openDetail(p[1]); return; }
     if (m) go(m[1], true);
 
-    if (App.online()) App.refreshMe().then(function () { paintHeader(); });
+    App.autoRelay().then(function (ok) {
+      if (!ok) { paintServerTip(); return; }
+      paintServerTip(); paintHeader();
+      if (S.view === 'me') renderMe();
+      if (S.view === 'comm') renderComm();
+      App.refreshMe().then(function () { paintHeader(); });
+    });
     App.newSongs(8).then(function (list) { if (!S.queue.length) S.queue = list; }).catch(function () {});
   }
 

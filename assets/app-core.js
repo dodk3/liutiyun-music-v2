@@ -34,6 +34,17 @@
   function relay() { return (CFG.relay || '').replace(/\/+$/, ''); }
   function online() { return !!relay(); }
 
+  /* 同源自动接入：页面由后端自己托管时（http://ip:8088）不用再填地址 */
+  function autoRelay() {
+    if (relay()) return Promise.resolve(true);
+    if (/^https?:$/.test(location.protocol) === false) return Promise.resolve(false);
+    if (/github\.io$|gitee\.io$/.test(location.hostname)) return Promise.resolve(false);
+    return http(location.origin + '/api/ping', null, 4000).then(function (j) {
+      if (j && j.ok && !relay()) { cfg('relay', location.origin); emit('auth', AUTH.user); return true; }
+      return false;
+    }).catch(function () { return false; });
+  }
+
   /* ---------------- 主题 ---------------- */
   var theme = read(LS.theme, '') || (w.matchMedia && w.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   function applyTheme(t) {
@@ -477,7 +488,7 @@
 
   /* ---------------- 导出 ---------------- */
   w.App = {
-    LS: LS, S: S, cfg: cfg, CFG: CFG, relay: relay, online: online,
+    LS: LS, S: S, cfg: cfg, CFG: CFG, relay: relay, online: online, autoRelay: autoRelay,
     on: on, emit: emit, theme: function () { return theme; }, applyTheme: applyTheme, toggleTheme: toggleTheme,
     esc: esc, https: https, fmt: fmt, ago: ago, bigNum: bigNum, parseInterval: parseInterval, http: http,
     register: register, login: login, logout: logout, refreshMe: refreshMe, user: currentUser,
