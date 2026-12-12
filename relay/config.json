@@ -1,0 +1,9 @@
+{
+  "port": 8088,
+  "host": "0.0.0.0",
+  "netease": "https://zm.wwoyun.cn",
+  "qqMeta": "https://api.vkeys.cn",
+  "publicUrl": "",
+  "wxAppId": "",
+  "wxAppSecret": ""
+}
