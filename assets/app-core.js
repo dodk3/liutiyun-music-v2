@@ -5,7 +5,7 @@
   var LS = {
     theme: 'fc3.theme', cfg: 'fc3.cfg', ncm: 'fc3.ncmCk', qq: 'fc3.qqCk',
     recent: 'fc3.recent', comm: 'fc3.comm', vol: 'fc3.vol', loop: 'fc3.loop',
-    token: 'fc3.token', user: 'fc3.user', users: 'fc3.localUsers'
+    token: 'fc3.token', user: 'fc3.user', users: 'fc3.localUsers', qqUser: 'fc3.qqUser', miniPos: 'fc3.miniPos'
   };
   var DEF = {
     netease: 'https://zm.wwoyun.cn',
@@ -500,6 +500,44 @@
   function saveNcmCookie(ck) { S.ncmCk = ck || ''; write(LS.ncm, S.ncmCk); emit('auth', AUTH.user); }
   function saveQQCookie(ck) { S.qqCk = ck || ''; write(LS.qq, S.qqCk); emit('auth', AUTH.user); }
 
+  var QQU = readJSON(LS.qqUser, null);
+  function qqAccount() { return QQU; }
+  function qqProfile() {
+    if (!relay() || !S.qqCk) return Promise.resolve(QQU);
+    return http(relay() + '/api/qq/profile?uin=' + encodeURIComponent(qqUin()) + '&ck=' + encodeURIComponent(S.qqCk), null, 15000)
+      .then(function (j) {
+        if (!j || j.ok === false) return QQU;
+        QQU = { nick: j.nick || (QQU && QQU.nick) || '', avatar: https(j.avatar || ''), uin: j.uin || qqUin() };
+        write(LS.qqUser, JSON.stringify(QQU));
+        emit('auth', AUTH.user);
+        return QQU;
+      })
+      .catch(function () { return QQU; });
+  }
+  function qqLogout() {
+    S.qqCk = ''; write(LS.qq, '');
+    QQU = null; try { localStorage.removeItem(LS.qqUser); } catch (e) {}
+    urlCache = {};
+    emit('auth', AUTH.user);
+    return Promise.resolve(true);
+  }
+  function ncmLogout() {
+    S.ncmCk = ''; write(LS.ncm, '');
+    S.account = null;
+    urlCache = {};
+    emit('auth', AUTH.user);
+    return Promise.resolve(true);
+  }
+  function ncmProfile() {
+    if (!S.ncmCk) return Promise.resolve(null);
+    return ncm('/user/account').then(function (j) {
+      var pf = j.profile;
+      if (!pf) return null;
+      S.account = { nickname: pf.nickname, avatar: https(pf.avatarUrl || ''), uid: pf.userId };
+      return S.account;
+    }).catch(function () { return S.account || null; });
+  }
+
   function qqQR() {
     if (!relay()) return Promise.reject(new Error('QQ 扫码需要后端：我的 → 服务地址填 http://你的主机:8088'));
     return http(relay() + '/api/qq/qr', null, 20000).then(function (j) {
@@ -565,7 +603,7 @@
     playList: playList, playAt: playAt, toggle: toggle, next: next, prev: prev,
     current: current, setSeek: setSeek, setVol: setVol, setLoop: setLoop, audio: audio,
     lyric: function () { return lyr; }, loadComments: loadComments,
-    backendVer: backendVer, probeRelay: probeRelay, getBVer: function () { return BV; }, ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie,
+    backendVer: backendVer, probeRelay: probeRelay, getBVer: function () { return BV; }, ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie, qqProfile: qqProfile, qqAccount: qqAccount, qqLogout: qqLogout, ncmLogout: ncmLogout, ncmProfile: ncmProfile,
     qqQR: qqQR, qqQRCheck: qqQRCheck,
     commList: commList, commPost: commPost, commDel: commDel, commLike: commLike
   };
