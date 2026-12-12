@@ -1,0 +1,13 @@
+{
+  "name": "liutiyun-relay",
+  "version": "3.3.5",
+  "private": true,
+  "description": "流体云音乐后端：账号 / 社区 / 网易云代理 / QQ 搜索取流 / QQ 扫码登录。零依赖，Node >= 18。",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

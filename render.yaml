@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: liutiyun-relay
+    runtime: node
+    plan: free
+    buildCommand: "echo no-build"
+    startCommand: "node relay/server.js"
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NETEASE
+        value: https://zm.wwoyun.cn
+      - key: QQ_META
+        value: https://api.vkeys.cn
+    disk:
+      name: data
+      mountPath: /app/relay/data
+      sizeGB: 1

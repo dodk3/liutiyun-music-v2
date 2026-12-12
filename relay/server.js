@@ -21,13 +21,15 @@ const crypto = require('crypto');
 const { URL } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
-const RELAY_VER = '3.3.3';
+const RELAY_VER = '3.3.5';
 const CONF_PATH = path.join(__dirname, 'config.json');
 let CONF = { port: 8088, host: '0.0.0.0', netease: 'https://zm.wwoyun.cn', qqMeta: 'https://api.vkeys.cn' };
 try { Object.assign(CONF, JSON.parse(fs.readFileSync(CONF_PATH, 'utf8'))); } catch (e) {}
+if (process.env.NETEASE) CONF.netease = process.env.NETEASE;
+if (process.env.QQ_META) CONF.qqMeta = process.env.QQ_META;
 const PORT = Number(process.env.PORT || CONF.port || 8088);
-const HOST = CONF.host || '0.0.0.0';
-const DATA_DIR = path.join(__dirname, 'data');
+const HOST = process.env.HOST || CONF.host || '0.0.0.0';
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1';
@@ -408,7 +410,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === '/api/ver') return json(res, { ok: true, name: 'liutiyun-relay', ver: RELAY_VER, features: ['ping', 'auth', 'comm', 'ncm', 'qq', 'qqqr', 'img'] });
     if (p === '/api/ping') {
-      return json(res, { ok: true, name: 'liutiyun-backend', version: '3.2', ts: Date.now(), users: USERS.data.users.length, posts: POSTS.data.posts.length });
+      return json(res, { ok: true, name: 'liutiyun-backend', version: RELAY_VER, ts: Date.now(), users: USERS.data.users.length, posts: POSTS.data.posts.length });
     }
 
     /* ---- 账号 ---- */

@@ -1,4 +1,4 @@
-# 流体云音乐 V3.2
+# 流体云音乐 V3.3.5
 
 一个手机优先的音乐 Web App：网易云 + QQ 音乐双源搜索与播放，自带账号体系和社区时间线，配套一个**零依赖 Node 后端**（账号 / 社区 / QQ 扫码 / API 代理 / 静态站点，一台机器全包）。
 
@@ -53,6 +53,8 @@ PORT=9000 node server.js  # 换端口
 想让它常驻：`nohup node server.js > server.log 2>&1 &`，或交给 systemd / pm2。
 
 数据全部是 JSON 文件，备份就是拷 `relay/data/`。
+
+后端部署细节（本地 / 服务器 / Render / Docker / 环境变量 / 排错）见 **[relay/DEPLOY.md](relay/DEPLOY.md)**。
 
 ### 放到公网（可选）
 
@@ -121,3 +123,9 @@ node server.js
 - **V3.2**（2026-12-12）：删掉微信；后端上线（账号/会话/社区/QQ/代理）；前端注册+登录；社区改成全用户共享并支持点赞、删自己的、挂歌；播放器重做为双页滑动 + 封面取色光斑 + 歌词高亮 + 评论；设置页支持后端地址与 `?relay=` 直连。
 - **V3.1**：`latest.html` 同步新版，静态资源加版本号破缓存。
 - **V3.0**：全新 UI、开场动画、黑白主题、歌单详情、搜索先查后选源、QQ 扫码、局域网 relay。
+
+### V3.3.5
+- 后端：`/api/ver` 版本探测、`/api/img` 封面代理（带 CORS，给 canvas 取色）、QQ 二维码接口补全、`uin` 从 Cookie 自动解析、Ping 版本号改为真实值。
+- 后端：支持环境变量 `PORT/HOST/DATA_DIR/NETEASE/QQ_META`，新增 `relay/package.json`、`Dockerfile`、`render.yaml`，可直接部署到 Render / Zeabur / Railway。
+- 前端：QQ 未连后端 / 地址填错 / 后端旧版 三种情况分开提示，并把当前地址原样显示出来。
+- 前端：修复 QQ 封面因 `crossorigin` 而不显示；封面取色失败时回退哈希配色；试听进度条加 60s 分界线；登录卡加「换一张二维码」。
