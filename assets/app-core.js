@@ -19,6 +19,14 @@
   function readJSON(k, d) { try { var v = JSON.parse(read(k, '')); return v == null ? d : v; } catch (e) { return d; } }
 
   var CFG = Object.assign({}, DEF, readJSON(LS.cfg, {}));
+  /* 一次性迁移：旧配置里把前端页面地址误填成后端，或没带访问令牌时，改回官方后端 */
+  (function () {
+    var bad = !CFG.relay || /dodk3\.github\.io|localhost:809[0-9]/.test(String(CFG.relay)) || /\/liutiyun-music-v2/i.test(String(CFG.relay));
+    if (bad) CFG.relay = DEF.relay;
+    if (!CFG.relayToken) CFG.relayToken = DEF.relayToken;
+    CFG.relay = String(CFG.relay || '').replace(/\/+$/, '');
+    write(LS.cfg, JSON.stringify(CFG));
+  })();
   function cfg(k, v) {
     if (v === undefined) return CFG[k] || '';
     CFG[k] = String(v || '').trim().replace(/\/+$/, '');
