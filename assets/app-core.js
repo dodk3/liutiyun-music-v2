@@ -32,7 +32,8 @@
   } catch (e) {}
 
   function relay() { return (CFG.relay || '').replace(/\/+$/, ''); }
-  function online() { return !!relay(); }
+  var LIVE = null;              /* null=还没探测，true=后端通，false=地址不通 */
+  function online() { return !!relay() && LIVE !== false; }
 
   /* 同源自动接入：页面由后端自己托管时（http://ip:8088）不用再填地址 */
   function autoRelay() {
@@ -40,7 +41,7 @@
     if (/^https?:$/.test(location.protocol) === false) return Promise.resolve(false);
     if (/github\.io$|gitee\.io$/.test(location.hostname)) return Promise.resolve(false);
     return http(location.origin + '/api/ping', null, 4000).then(function (j) {
-      if (j && j.ok && !relay()) { cfg('relay', location.origin); emit('auth', AUTH.user); return true; }
+      if (j && j.ok && !relay()) { cfg('relay', location.origin); LIVE = true; emit('auth', AUTH.user); return true; }
       return false;
     }).catch(function () { return false; });
   }
@@ -50,9 +51,9 @@
     var base = String(relay() || '').replace(/\/+$/, '');
     if (!base) return Promise.resolve({ kind: 'none' });
     return http(base + '/api/ping', null, 5000).then(function (j) {
-      if (j && j.ok) return backendVer().then(function (v) { return { kind: 'ok', ver: v }; });
-      return { kind: 'not-relay' };
-    }).catch(function () { return { kind: 'not-relay' }; });
+      if (j && j.ok) { LIVE = true; return backendVer().then(function (v) { return { kind: 'ok', ver: v }; }); }
+      LIVE = false; return { kind: 'not-relay' };
+    }).catch(function () { LIVE = false; return { kind: 'not-relay' }; });
   }
   function backendVer() {
     if (!relay()) return Promise.resolve('');

@@ -626,7 +626,9 @@
 
     body.innerHTML = '<div class="empty">正在向后端要 QQ 二维码…</div>';
     if (!App.online()) {
-      body.innerHTML = '<div class="empty">QQ 扫码需要后端。<br>到「我的 → 服务与接口」填后端地址（例如 http://192.168.1.20:8088），后端跑起来后这里就有二维码。</div>';
+      body.innerHTML = App.cfg('relay')
+        ? '<div class="empty">填的后端连不上：<br><b style="word-break:break-all">' + esc(App.cfg('relay')) + '</b><br>它不是流体云后端（/api/ping 也不通），二维码只能由后端生成。<br>后端地址长这样：<b>http://电脑IP:8088</b></div>'
+        : '<div class="empty">QQ 扫码需要后端。<br>到「我的 → 服务与接口」填后端地址（例如 http://192.168.1.20:8088），后端跑起来后这里就有二维码。</div>';
       note.innerHTML = '后端已内置 QQ 二维码接口：<b>node relay/server.js</b> → /api/qq/qr';
       return;
     }
@@ -988,6 +990,14 @@
       App.refreshMe().then(function () { paintHeader(); });
     });
     App.newSongs(8).then(function (list) { if (!S.queue.length) S.queue = list; }).catch(function () {});
+    if (App.relay()) {
+      App.probeRelay().then(function (r) {
+        paintServerTip(); paintHeader();
+        if (S.view === 'me') renderMe();
+        if (S.view === 'comm') renderComm();
+        if (r.kind === 'not-relay') toast('后端地址不通，不是流体云后端');
+      });
+    }
     App.backendVer().then(function (v) { if (v !== null && S.view === 'me') renderMe(); });
   }
 
