@@ -917,7 +917,11 @@
     App.on('lyric', function () { lyrItems = []; if (page === 1) paintLyric(App.audio.currentTime || 0); });
     App.on('comments', paintComments);
     App.on('meta', function () { paintBadges(''); });
-    App.on('error', function (m) { toast(m); paintBadges(String(m).slice(0, 26)); });
+    App.on('error', function (m) {
+      var t = String(m || '');
+      toast(t);
+      paintBadges(/后端|relay|服务地址/i.test(t) ? '需要连后端才能播' : (t.length > 16 ? t.slice(0, 16) + '…' : t));
+    });
     App.on('loading', function (on) { $('#qTag').textContent = on ? '加载中' : '标准'; });
     App.on('needtap', function () { $('#qTag').textContent = '点播放'; });
     App.on('recent', paintRecent);
