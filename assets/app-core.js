@@ -10,7 +10,8 @@
   var DEF = {
     netease: 'https://zm.wwoyun.cn',
     qqMeta: 'https://api.vkeys.cn',
-    relay: ''
+    relay: 'https://ep-08y8gqva7rjm2n3x31wk746jxr.ep.tianacloud.com',
+    relayToken: 'tia_18XRb4WlJWTQwJyTn8sf4AADiYU6qz5PGGdw97V331iw'
   };
 
   function read(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
@@ -103,6 +104,11 @@
     var ctl = new AbortController();
     var t = setTimeout(function () { ctl.abort(); }, ms || 18000);
     var o = Object.assign({ cache: 'no-store', signal: ctl.signal }, opt || {});
+    var rbase = String(CFG.relay || '').replace(/\/+$/, '');
+    if (rbase && String(url).indexOf(rbase) === 0) {
+      o.headers = Object.assign({}, o.headers || {});
+      if (CFG.relayToken) o.headers.Authorization = 'Bearer ' + CFG.relayToken;
+    }
     return fetch(url, o).then(function (r) {
       clearTimeout(t);
       return r.text().then(function (txt) {
