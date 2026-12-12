@@ -344,6 +344,34 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+
+/* 封面等图片代理：QQ / 网易云 图床不给 CORS 头，前端 canvas 取色会被污染，这里中转一次 */
+const IMG_HOSTS = /(^|\.)(y\.qq\.com|gtimg\.cn|qq\.com|music\.126\.net|126\.net|127\.net|doubanio\.com|vkeys\.cn)$/i;
+const imgCache = new Map();
+async function imgProxy(res, u) {
+  let url;
+  try { url = new URL(u); } catch { return json(res, { ok: false, err: 'bad url' }, 400); }
+  if (!/^https?:$/.test(url.protocol) || !IMG_HOSTS.test(url.hostname)) return json(res, { ok: false, err: 'host not allowed' }, 403);
+  const hit = imgCache.get(u);
+  if (hit && Date.now() - hit.t < 6 * 3600e3) {
+    res.writeHead(200, { 'Content-Type': hit.ct, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=86400' });
+    return res.end(hit.buf);
+  }
+  try {
+    const r = await fetch(url.href, { headers: { Referer: 'https://y.qq.com/', 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15' } });
+    if (!r.ok) return json(res, { ok: false, err: 'upstream ' + r.status }, 502);
+    const buf = Buffer.from(await r.arrayBuffer());
+    const ct = r.headers.get('content-type') || 'image/jpeg';
+    if (buf.length > 6e6) return json(res, { ok: false, err: 'too large' }, 413);
+    imgCache.set(u, { t: Date.now(), buf, ct });
+    if (imgCache.size > 300) imgCache.delete(imgCache.keys().next().value);
+    res.writeHead(200, { 'Content-Type': ct, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=86400' });
+    res.end(buf);
+  } catch (e) {
+    json(res, { ok: false, err: e.message }, 502);
+  }
+}
+
 function json(res, obj, status) {
   res.writeHead(status || 200, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -442,6 +470,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     /* ---- 网易云代理 ---- */
+    if (p === '/api/img') return await imgProxy(res, q.get('u') || '');
     if (p.startsWith('/api/ncm/')) {
       const r = await ncmProxy(p.replace('/api/ncm', ''), u.search);
       res.writeHead(r.status, { 'Content-Type': r.type, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });

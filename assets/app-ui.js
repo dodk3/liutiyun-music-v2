@@ -122,8 +122,12 @@
       return;
     }
     if (!list.length) { box.innerHTML = '<div class="empty">这个源没有结果，换一个标签试试</div>'; return; }
-    box.innerHTML = '<div class="rows">' + list.map(songRow).join('') + '</div>';
+    var needRelay = st.src === 'qq' && !App.relay();
+    box.innerHTML = (needRelay
+      ? '<div class="hintbar" id="qqNeedRelay" style="cursor:pointer">QQ 音乐播放要连后端（我的 → 服务与接口）：<b>点这里去填</b></div>'
+      : '') + '<div class="rows">' + list.map(songRow).join('') + '</div>';
     box.onclick = function (e) {
+      if (e.target.closest('#qqNeedRelay')) { openSettings(); return; }
       var row = e.target.closest('.row'); if (!row) return;
       App.playList(list, Number(row.dataset.i));
       openPlayer();
@@ -285,35 +289,54 @@
     }
   }
 
+  function hashTint(str) {
+    var h = 0;
+    str = String(str || 'x');
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+    var r1 = function (h) { return 'hsl(' + h + ' 62% 58%)'; };
+    return { c1: r1(h), c2: r1((h + 42) % 360), glow: 'hsla(' + h + ' 70% 55% / .45)' };
+  }
+
   function tintFrom(url) {
     if (!url) return Promise.resolve(null);
     if (TINT[url]) return Promise.resolve(TINT[url]);
+    var tries = [url];
+    if (App.relay && App.relay()) tries.push(App.relay() + '/api/img?u=' + encodeURIComponent(url));
+
+    function pick(el) {
+      var c = document.createElement('canvas'), n = 16;
+      c.width = n; c.height = n;
+      var x = c.getContext('2d');
+      x.drawImage(el, 0, 0, n, n);
+      var d = x.getImageData(0, 0, n, n).data;
+      var r = 0, g = 0, b = 0, best = null, bestL = -1;
+      for (var i = 0; i < d.length; i += 4) {
+        var R = d[i], G = d[i + 1], B = d[i + 2];
+        r += R; g += G; b += B;
+        var L = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+        if (L > bestL) { bestL = L; best = [R, G, B]; }
+      }
+      var k = d.length / 4;
+      var avg = [Math.round(r / k), Math.round(g / k), Math.round(b / k)];
+      return { c1: 'rgb(' + avg.join(',') + ')', c2: 'rgb(' + best.join(',') + ')', glow: 'rgba(' + best.join(',') + ',.5)' };
+    }
+
     return new Promise(function (resolve) {
-      var img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = function () {
-        try {
-          var c = document.createElement('canvas'), n = 16;
-          c.width = n; c.height = n;
-          var x = c.getContext('2d');
-          x.drawImage(img, 0, 0, n, n);
-          var d = x.getImageData(0, 0, n, n).data;
-          var r = 0, g = 0, b = 0, best = null, bestL = -1;
-          for (var i = 0; i < d.length; i += 4) {
-            var R = d[i], G = d[i + 1], B = d[i + 2];
-            r += R; g += G; b += B;
-            var L = 0.2126 * R + 0.7152 * G + 0.0722 * B;
-            if (L > bestL) { bestL = L; best = [R, G, B]; }
-          }
-          var k = d.length / 4;
-          var avg = [Math.round(r / k), Math.round(g / k), Math.round(b / k)];
-          var res = { c1: 'rgb(' + avg.join(',') + ')', c2: 'rgb(' + best.join(',') + ')', glow: 'rgba(' + best.join(',') + ',.5)' };
-          TINT[url] = res;
-          resolve(res);
-        } catch (e) { resolve(null); }
-      };
-      img.onerror = function () { resolve(null); };
-      img.src = url;
+      var i = 0;
+      function attempt() {
+        if (i >= tries.length) { var t = hashTint(url); TINT[url] = t; resolve(t); return; }
+        var src = tries[i++];
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          var t = null;
+          try { t = pick(img); } catch (e) { t = null; }
+          if (t) { TINT[url] = t; resolve(t); } else attempt();
+        };
+        img.onerror = attempt;
+        img.src = src;
+      }
+      attempt();
     });
   }
 
@@ -322,8 +345,11 @@
     $('#pTitle').textContent = s.name;
     $('#pArtist').textContent = s.artist + (s.album ? ' · ' + s.album : '');
     $('#pSrc').textContent = s.src === 'qq' ? 'QQ 音乐' : '网易云';
-    var img = $('#pArtImg');
-    if (s.cover) { img.src = s.cover; img.style.display = ''; } else { img.removeAttribute('src'); img.style.display = 'none'; }
+    var img = $('#pArtImg'), art = $('#pArt');
+    art.classList.toggle('noimg', !s.cover);
+    img.onload = function () { art.classList.remove('noimg'); };
+    img.onerror = function () { art.classList.add('noimg'); };
+    if (s.cover) img.src = s.cover; else { img.removeAttribute('src'); }
     $('#pBg').style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : '';
     $$('#pBlobs i').forEach(function (b) { b.style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : ''; });
     $('#btnFav').textContent = isFav(s) ? '♥' : '♡';
@@ -362,10 +388,13 @@
   function paintTime(t, d) {
     if (S.trial) {
       var tag = $('#pTrialTag');
-      if (tag) tag.textContent = S.cap ? ('试听 · 剩 ' + Math.max(0, Math.ceil(S.cap - t)) + 's') : '试听';
+      if (tag) tag.textContent = S.trialEnded ? '试听已结束' : (S.cap ? ('试听 · 剩 ' + Math.max(0, Math.ceil(S.cap - t)) + 's') : '试听');
     }
     $('#tNow').textContent = fmt(t);
     $('#tAll').textContent = fmt(d);
+    var capMark = $('#capMark');
+    if (S.trial && S.cap && d > S.cap) { capMark.classList.add('on'); capMark.style.left = (S.cap / d * 100) + '%'; }
+    else capMark.classList.remove('on');
     var pct = d ? (t / d) * 100 : 0;
     $('#seekFill').style.width = pct + '%';
     $('#seekKnob').style.left = pct + '%';
@@ -399,7 +428,13 @@
     var box = $('#cmtBox');
     $('#cmtN').textContent = d.total ? App.bigNum(d.total) : 0;
     if (d.loading) { box.innerHTML = '<div class="empty">评论加载中…</div>'; return; }
-    if (!d.list.length) { box.innerHTML = '<div class="empty">这首歌还没有评论，去网易云抢个沙发</div>'; return; }
+    if (!d.list.length) {
+      var cur = App.current() || {};
+      box.innerHTML = '<div class="empty">' + (cur.src === 'qq'
+        ? 'QQ 音乐这边没有评论数据；同名歌在网易云版的评论区里'
+        : '这首歌还没有评论，去网易云抢个沙发') + '</div>';
+      return;
+    }
     box.innerHTML = d.list.map(function (c) {
       return '<div class="cmt-i"><div class="ca">' + (c.avatar ? '<img src="' + esc(c.avatar) + '" loading="lazy" alt="">' : '♪') + '</div>' +
         '<div class="cb"><div class="ct"><b>' + esc(c.name) + '</b><small>' + (c.likes ? '♥ ' + c.likes : '') + '</small></div>' +
@@ -596,12 +631,15 @@
     App.qqQR().then(function (q) {
       body.innerHTML = '<div class="qrbox"><img class="qr" src="' + q.img + '" alt="QQ 二维码">' +
         '<div class="tiny" id="qrState">' + esc(q.tip || '用另一台手机的 QQ 扫一扫') + '</div>' +
-        '<div class="tiny dim">别用同一台手机扫自己屏幕上的码</div></div>';
+        '<div class="tiny dim">别用同一台手机扫自己屏幕上的码</div>' +
+        '<button class="btn-ghost" id="qrAgain" style="margin-top:10px;padding:8px 16px;font-size:12px">换一张二维码</button></div>';
+      var againBtn = body.querySelector('#qrAgain');
+      if (againBtn) againBtn.onclick = function () { startLogin('qq'); };
       qrTimer = setInterval(function () {
         App.qqQRCheck(q.sid).then(function (r) {
           var st = $('#qrState'); if (!st) return;
           if (r.state === 'scanned') { st.textContent = '已扫码，请在手机上点「确认登录」'; return; }
-          if (r.state === 'expired') { st.textContent = '二维码过期，重新点上方标签'; stopQR(); return; }
+          if (r.state === 'expired') { st.textContent = '二维码过期了，点下面「换一张二维码」'; stopQR(); return; }
           if (r.state === 'wait') { st.textContent = '等待扫码…'; return; }
           if (r.state === 'ok') {
             stopQR();
@@ -879,7 +917,7 @@
     App.on('lyric', function () { lyrItems = []; if (page === 1) paintLyric(App.audio.currentTime || 0); });
     App.on('comments', paintComments);
     App.on('meta', function () { paintBadges(''); });
-    App.on('error', function (m) { toast(m); });
+    App.on('error', function (m) { toast(m); paintBadges(String(m).slice(0, 26)); });
     App.on('loading', function (on) { $('#qTag').textContent = on ? '加载中' : '标准'; });
     App.on('needtap', function () { $('#qTag').textContent = '点播放'; });
     App.on('recent', paintRecent);
