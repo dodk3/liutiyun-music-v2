@@ -105,11 +105,29 @@
     }).join('');
   }
 
+  /* 搜索历史 */
+  var HK = 'fc3.kwHist';
+  function histGet() { try { return JSON.parse(localStorage.getItem(HK) || '[]'); } catch (e) { return []; } }
+  function histPush(q) {
+    var l = histGet().filter(function (x) { return x !== q; });
+    l.unshift(q);
+    try { localStorage.setItem(HK, JSON.stringify(l.slice(0, 10))); } catch (e) {}
+  }
+  function paintHist() {
+    var h = $('#searchHist'); if (!h) return;
+    var l = histGet();
+    h.innerHTML = l.length
+      ? l.map(function (k) { return '<button class="chip" data-k="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') +
+        '<button class="chip clr" data-hist="clear">清空</button>'
+      : '';
+  }
+
   function paintSearch() {
     renderTabs();
+    paintHist();
     var st = S.search, box = $('#searchBody');
     if (!st.q) {
-      box.innerHTML = '<div class="empty">输入关键词，先搜索，再选上面两个源中的一个看结果。</div>';
+      box.innerHTML = '<div class="empty">搜歌名、歌手、专辑都行。<br><b>网易云</b> 和 <b>QQ音乐</b> 两个源会一起搜，点上面的标签切换。</div>';
       return;
     }
     if (st.loading[st.src] && !(st.res[st.src] || []).length) {
@@ -121,55 +139,125 @@
       box.innerHTML = '<div class="empty">' + esc(st.err[st.src]) + '</div>';
       return;
     }
-    if (!list.length) { box.innerHTML = '<div class="empty">这个源没有结果，换一个标签试试</div>'; return; }
-    var needRelay = st.src === 'qq' && !App.relay();
-    box.innerHTML = (needRelay
-      ? '<div class="hintbar" id="qqNeedRelay" style="cursor:pointer">QQ 音乐播放要连后端（我的 → 服务与接口）：<b>点这里去填</b></div>'
-      : '') + '<div class="rows">' + list.map(songRow).join('') + '</div>';
+    if (!list.length) { box.innerHTML = '<div class="empty">这个源没有结果，换个词或换下面的标签试试</div>'; return; }
+
+    var bar = '';
+    if (st.src === 'qq') {
+      bar = '<div class="qtools">' +
+        '<button id="qqPlayAll">▶ 播放全部</button>' +
+        (st.qqMore ? '<button id="qqMore">加载更多</button>' : '') +
+        '<span class="qs">QQ 音乐 · ' + (App.S.qqCk ? '已登录，整曲可播' : '未登录，60 秒试听') + '</span></div>';
+    }
+    box.innerHTML = bar + '<div class="rows">' + list.map(songRow).join('') + '</div>';
     box.onclick = function (e) {
-      if (e.target.closest('#qqNeedRelay')) { openSettings(); return; }
+      if (e.target.closest('#qqPlayAll')) { App.playList(list, 0); openPlayer(); return; }
+      if (e.target.closest('#qqMore')) { loadMoreQQ(); return; }
       var row = e.target.closest('.row'); if (!row) return;
       App.playList(list, Number(row.dataset.i));
       openPlayer();
     };
   }
 
+  function dedupe(list) {
+    var seen = {}, out = [];
+    list.forEach(function (s) {
+      var k = s.src + ':' + (s.mid || s.id);
+      if (seen[k]) return;
+      seen[k] = 1; out.push(s);
+    });
+    return out;
+  }
+
   function doSearch(q) {
     if (!q) return;
+    q = String(q).trim(); if (!q) return;
+    histPush(q);
     S.search.q = q;
     S.search.res = { netease: null, qq: null };
     S.search.err = { netease: '', qq: '' };
     S.search.loading = { netease: true, qq: true };
+    S.search.page = 1; S.search.qqMore = false;
     paintSearch();
     App.ncm('/cloudsearch', { keywords: q, limit: 40 }).then(function (j) {
       S.search.res.netease = (j.result && j.result.songs || []).map(App.mapNcmSong);
       S.search.loading.netease = false; paintSearch();
     }).catch(function (e) { S.search.loading.netease = false; S.search.err.netease = e.message; paintSearch(); });
 
-    App.qqSearch(q, 40).then(function (list) {
-      S.search.res.qq = list; S.search.loading.qq = false; paintSearch();
+    App.qqSearch(q, 40, 1).then(function (list) {
+      S.search.res.qq = dedupe(list);
+      S.search.loading.qq = false;
+      S.search.qqMore = list.length >= 20;
+      paintSearch();
     }).catch(function (e) { S.search.loading.qq = false; S.search.err.qq = e.message; paintSearch(); });
   }
 
+  var qqMoreBusy = false;
+  function loadMoreQQ() {
+    if (qqMoreBusy) return;
+    qqMoreBusy = true;
+    S.search.page = (S.search.page || 1) + 1;
+    App.qqSearch(S.search.q, 40, S.search.page).then(function (list) {
+      qqMoreBusy = false;
+      var merged = dedupe((S.search.res.qq || []).concat(list));
+      S.search.res.qq = merged;
+      S.search.qqMore = list.length >= 20;
+      paintSearch();
+      if (!list.length) toast('没有更多了');
+    }).catch(function (e) { qqMoreBusy = false; toast(e.message); });
+  }
+
   /* ================= 歌单 ================= */
+  function plCard(p, attr) {
+    return '<div class="card" data-' + attr + '="' + esc(p.id) + '"><div class="cv">' +
+      (p.cover ? '<img src="' + esc(p.cover) + '" loading="lazy" alt="">' : '♪') +
+      '</div><div class="nm">' + esc(p.name) + '</div><div class="ar">' + (p.count ? p.count + ' 首' : '') + '</div></div>';
+  }
+
   function renderPl() {
     var box = $('#plBody');
-    if (!S.ncmCk) {
-      box.innerHTML = '<div class="empty">还没登录网易云。<br>点击右上角「登录」扫码，登录后这里会列出你自己收藏的歌单（每张点进去就能看歌）。</div>';
+    var hasQQ = !!S.qqCk, hasNCM = !!S.ncmCk;
+    if (!hasQQ && !hasNCM) {
+      box.innerHTML = '<div class="empty">还没登录。<br>右上角「登录」→ 扫码，<b>网易云</b> 或 <b>QQ音乐</b> 随便登一个，这里就列出你自己的歌单。</div>';
       return;
     }
-    box.innerHTML = '<div class="empty">读取你的歌单…</div>';
-    App.myPlaylists().then(function (list) {
-      if (!list.length) { box.innerHTML = '<div class="empty">你还没有自建歌单</div>'; return; }
-      box.innerHTML = '<div class="grid">' + list.map(function (p) {
-        return '<div class="card" data-pl="' + p.id + '"><div class="cv">' + (p.cover ? '<img src="' + esc(p.cover) + '" loading="lazy" alt="">' : '♪') +
-          '</div><div class="nm">' + esc(p.name) + '</div><div class="ar">' + p.count + ' 首</div></div>';
-      }).join('') + '</div>';
-      box.onclick = function (e) {
-        var c = e.target.closest('[data-pl]'); if (!c) return;
-        openDetail(c.dataset.pl);
-      };
-    }).catch(function (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+    var html = '';
+    if (hasQQ) {
+      html += '<div class="sec"><h3>QQ 音乐</h3><span class="more" data-qreload="1">刷新</span></div>' +
+        '<div class="grid" id="qqPlGrid"><div class="empty sm">读取你的 QQ 歌单…</div></div>';
+    }
+    if (hasNCM) {
+      html += '<div class="sec"><h3>网易云</h3></div>' +
+        '<div class="grid" id="ncmPlGrid"><div class="empty sm">读取你的网易云歌单…</div></div>';
+    }
+    box.innerHTML = html;
+
+    if (hasQQ) {
+      App.qqPlaylists().then(function (list) {
+        var g = $('#qqPlGrid'); if (!g) return;
+        g.innerHTML = list.length ? list.map(function (p) { return plCard(p, 'qpl'); }).join('')
+          : '<div class="empty sm">没读到歌单：这个 QQ 号可能没有自建歌单，或登录已过期</div>';
+      }).catch(function (e) {
+        var g = $('#qqPlGrid'); if (g) g.innerHTML = '<div class="empty sm">' + esc(e.message) + '</div>';
+      });
+    }
+    if (hasNCM) {
+      App.myPlaylists().then(function (list) {
+        var g = $('#ncmPlGrid'); if (!g) return;
+        g.innerHTML = list.length ? list.map(function (p) { return plCard(p, 'pl'); }).join('')
+          : '<div class="empty sm">你还没有自建歌单</div>';
+      }).catch(function (e) {
+        var g = $('#ncmPlGrid'); if (g) g.innerHTML = '<div class="empty sm">' + esc(e.message) + '</div>';
+      });
+    }
+
+    box.onclick = function (e) {
+      var rl = e.target.closest('[data-qreload]');
+      if (rl) { renderPl(); return; }
+      var q = e.target.closest('[data-qpl]');
+      if (q) { openQQDetail({ id: q.dataset.qpl, name: q.querySelector('.nm').textContent }); return; }
+      var c = e.target.closest('[data-pl]');
+      if (c) openDetail(c.dataset.pl);
+    };
   }
 
   /* ================= 歌单详情 ================= */
@@ -178,7 +266,7 @@
 
   function openDetail(id) {
     var d = $('#detail');
-    currentPl = { id: id, songs: [], page: 0, done: false, busy: false };
+    currentPl = { src: 'netease', id: id, songs: [], page: 0, done: false, busy: false };
     d.classList.add('on');
     $('#dtName').textContent = '歌单'; $('#dtSub').textContent = '正在读取…';
     $('#dtArt').innerHTML = '♪'; $('#dtBg').style.backgroundImage = ''; $('#dtList').innerHTML = '';
@@ -193,9 +281,22 @@
     }).catch(function (e) { $('#dtSub').textContent = e.message; });
   }
 
+  /* QQ 歌单详情：一次 100 首，滚到底继续要 */
+  function openQQDetail(p) {
+    var d = $('#detail');
+    currentPl = { src: 'qq', id: String(p.id), songs: [], page: 1, done: false, busy: false, name: p.name || 'QQ 歌单' };
+    d.classList.add('on');
+    $('#dtName').textContent = p.name || 'QQ 歌单';
+    $('#dtSub').textContent = 'QQ 音乐';
+    $('#dtArt').innerHTML = '♪'; $('#dtBg').style.backgroundImage = ''; $('#dtList').innerHTML = '';
+    $('#dtCount').textContent = '0 首';
+    loadPlPage();
+  }
+
   function loadPlPage() {
     var c = currentPl;
     if (!c || c.busy || c.done) return;
+    if (c.src === 'qq') return loadQQPlPage(c);
     if (c.songs.length >= PL_LIMIT) { c.done = true; return; }
     c.busy = true;
     App.playlistTracks(c.id, PL_PAGE, c.page * PL_PAGE).then(function (list) {
@@ -209,6 +310,31 @@
       $('#dtCount').textContent = c.songs.length + ' 首' + (c.songs.length >= PL_LIMIT ? '（已限流 8000）' : '');
       if (list.length < PL_PAGE) c.done = true;
     }).catch(function () { c.busy = false; c.done = true; });
+  }
+
+  function loadQQPlPage(c) {
+    c.busy = true;
+    App.qqPlaylistSongs(c.id, c.page, 100).then(function (r) {
+      c.busy = false;
+      if (r.name) { c.name = r.name; $('#dtName').textContent = r.name; }
+      if (r.cover) { $('#dtArt').innerHTML = '<img src="' + esc(r.cover) + '" alt="">'; $('#dtBg').style.backgroundImage = 'url("' + r.cover + '")'; }
+      if (r.count) $('#dtSub').textContent = 'QQ 音乐 · ' + r.count + ' 首';
+      var list = r.songs || [];
+      if (!list.length) {
+        c.done = true;
+        if (!c.songs.length) $('#dtList').innerHTML = '<div class="empty sm">这个歌单没读到歌（可能全是版权受限曲目，或登录已过期）</div>';
+        return;
+      }
+      var offset = c.songs.length;
+      c.songs = c.songs.concat(list);
+      c.page++;
+      $('#dtList').insertAdjacentHTML('beforeend', list.map(function (s, i) { return songRow(s, offset + i); }).join(''));
+      $('#dtCount').textContent = c.songs.length + ' 首';
+      if (list.length < 100) c.done = true;
+    }).catch(function (e) {
+      c.busy = false; c.done = true;
+      if (!c.songs.length) $('#dtList').innerHTML = '<div class="empty sm">' + esc(e.message) + '</div>';
+    });
   }
 
   /* ================= 社区 ================= */
@@ -714,6 +840,13 @@
     $('#kw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(this.value.trim()); });
     $('#kwClear').onclick = function () { $('#kw').value = ''; this.style.display = 'none'; };
     $('#kw').addEventListener('input', function () { $('#kwClear').style.display = this.value ? '' : 'none'; });
+    var hb = $('#searchHist');
+    if (hb) hb.onclick = function (e) {
+      var c = e.target.closest('.chip'); if (!c) return;
+      if (c.dataset.hist === 'clear') { try { localStorage.removeItem(HK); } catch (er) {} paintHist(); return; }
+      $('#kw').value = c.dataset.k;
+      doSearch(c.dataset.k);
+    };
     $('#srcTabs').onclick = function (e) {
       var b = e.target.closest('[data-src]'); if (!b) return;
       S.search.src = b.dataset.src; paintSearch();
