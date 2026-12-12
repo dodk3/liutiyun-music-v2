@@ -999,6 +999,12 @@
       });
     }
     App.backendVer().then(function (v) { if (v !== null && S.view === 'me') renderMe(); });
+
+    /* ?login=qq 直接弹出 QQ 音乐扫码 */
+    try {
+      var want = new URLSearchParams(location.search).get('login');
+      if (want) setTimeout(function () { openLogin(want === 'netease' ? 'netease' : 'qq'); }, 600);
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
