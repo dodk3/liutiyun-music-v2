@@ -1,122 +1,121 @@
-# 流体云音乐 V3
+# 流体云音乐 V3.2
 
-> 线上地址：**https://dodk3.github.io/liutiyun-music-v2/**
-> 自建服务（局域网 / QQ 扫码）：`relay/server.js`
+一个手机优先的音乐 Web App：网易云 + QQ 音乐双源搜索与播放，自带账号体系和社区时间线，配套一个**零依赖 Node 后端**（账号 / 社区 / QQ 扫码 / API 代理 / 静态站点，一台机器全包）。
 
-这一版是从界面到数据链路的重做，不再依赖原来那个已经挂掉的 QQ 聚合接口。
+- 线上页面：<https://dodk3.github.io/liutiyun-music-v2/>
+- 备用入口：<https://dodk3.github.io/liutiyun-music-v2/latest.html>
 
-## 这次改了什么
+> 使用前先花 30 秒跑起后端，然后在「我的 → 服务与接口」填地址（或直接带参数打开 `?relay=http://你的IP:8088`）。
+> 没连后端也能听歌、搜歌；账号与社区会退化成"只在这台设备"的本地模式，QQ 扫码不可用。
 
-**1. 全新 UI + 开场动画 + 黑白主题**
-- 新的液态玻璃风格、底部五栏导航、渐变极光背景、卡片化歌单。
-- 打开页面先播 1.2 秒的液态 logo 动画（尊重系统「减少动态效果」设置）。
-- 右上角 ☾/☀ 一键切换黑色 / 白色，选择记在本地；首次打开跟随系统。
+---
 
-**2. 歌单改成「点进去」的详情页**
-- 首页与「歌单」页只显示封面卡片，点进去才是歌曲列表（带滑动转场）。
-- 进入后先出第一屏，后台继续翻页拉取，滚到底自动续；**本地限流 8000 首**，到底会显示「已达上限 8000 首」。
-- 列表只渲染可视区附近的 80–120 行，8000 首也不会卡。
+## 这一版改了什么
 
-**3. 搜索页重构：先搜索，再选平台**
-- 输入关键词点搜索，**网易云和 QQ 音乐同时查**。
-- 结果顶部两个标签显示各自命中数量，点哪个看哪个，另一家有货会提示。
-- 哪边失败只影响那一个标签，可单独重试。
+| # | 需求 | 现在的样子 |
+|---|---|---|
+| 0 | 全新 UI + 开场动画 + 黑白主题 | 液态开场、极光背景、玻璃卡片；右上角 ☾/☀ 一键切换 |
+| 1 | 歌单点进去看歌，限流 8000 | 点歌单进入详情页，分页每批 500 首滚动加载，硬上限 8000 首 |
+| 2 | 搜索重构 | **先搜索**，结果同时向两个源要，再用顶部标签切「网易云 / QQ音乐」，标签带结果数 |
+| 3 | 社区（集成全用户） | 帖子落后端：跨账号、跨设备共享；带作者色块头像、点赞、只删自己的、可挂当前播放的歌 |
+| 4 | 前端登录：先注册后登录 | 注册（昵称/账号/密码，scrypt 加盐）→ 登录 → 保持登录态 30 天 |
+| 5 | 播放器重做（歌词/评论 + 动态 UI） | 左右两页滑动：封面页 + 歌词/评论页；封面取色驱动光斑与渐变，随歌变化 |
+| 6 | QQ 音乐扫码登录 | 后端实时向 `ssl.ptlogin2.qq.com` 申请二维码，**用另一台手机的 QQ 扫**，拿到 `qm_keyst` 换播放地址 |
+| 7 | 去掉微信 | 前端、后端、配置里的微信入口全部移除 |
+| 8 | 后端构建 | `relay/server.js`：账号 + 会话 + 社区 + QQ + 网易云代理 + 静态托管，零依赖 |
 
-**4. QQ 音乐扫码登录（和网易云一样扫二维码）**
-- 由 `relay/server.js` 在服务端向 QQ 申请二维码（`ptqrshow` / `ptqrlogin`），页面只拿 `sessionId` 轮询，不接触 Cookie 原文。
-- 二维码状态：等待扫码 → 已扫码待确认 → 登录成功 / 已过期。
-- 扫码成功后服务端把 `qm_keyst` 等 Cookie 交回前端保存，用来取 QQ 播放地址、播放完整曲目。
-- 服务端拿不到 `qm_keyst` 时会有提示，可以直接粘贴 Cookie 补登。
-
-**5. 社区重做**
-- 帖子 = 文字 + 可选「正在听的歌」，点歌卡直接播。
-- 点赞、删除、时间显示、发布弹层全部重写。
-- 本地优先（localStorage），配了自建服务就自动同步到 `relay/data/comm.json`，同一局域网的人都能看到。
-
-**6. 账号与局域网**
-- 账号页统一管理：网易云 / QQ 音乐 / 微信，登陆状态、换号、退出。
-- 网易云扫码走的还是你自己的 API 主机（默认 `https://zm.wwoyun.cn`），可在「我的 → 设置」改。
-- 微信扫码登录走 `qrconnect` + 服务端 `code` 换用户信息，需要在 `relay/config.json` 填 AppID / AppSecret。
-- `relay/server.js` 一行命令把页面挂到局域网，手机同 WiFi 直接打开；同时代理你的音乐 API，绕开跨域。
+---
 
 ## 目录
 
 ```
-index.html            页面（静态，可直接托管）
-assets/app.css        样式 / 主题变量
-assets/app-core.js    配置、接口、播放器、登录、社区
-assets/app-ui.js      视图渲染与交互
-relay/server.js       自建服务（零依赖 Node）
-relay/config.json     接口地址、微信 AppID
+index.html            # 主页面（GitHub Pages 入口）
+latest.html           # 同内容副本（旧链接兜底）
+assets/app.css        # 全部样式（深浅主题变量、播放器、弹层、社区、我的）
+assets/app-core.js    # 数据层：配置 / 账号 / 接口 / 播放器 / 登录 / 社区
+assets/app-ui.js      # 视图层：渲染与交互、播放器翻页与取色
+relay/server.js       # 后端（零依赖 Node ≥18）
+relay/config.json     # 端口 / 网易云主机 / QQ 元数据主机
+relay/data/           # 运行时数据：users.json、posts.json、sessions.json（自动生成）
 ```
 
-## 一、直接用线上版
+---
 
-打开 https://dodk3.github.io/liutiyun-music-v2/ 就能网易云搜索、热门歌单、扫码登录、播放、看歌词评论。
-
-QQ 音乐的**搜索和歌词**也能直接用；但 **QQ 播放 / QQ 扫码** 需要下面的自建服务，因为浏览器拿不到 QQ 的 Cookie。
-
-## 二、自建服务（QQ 扫码 + 局域网）
+## 跑后端
 
 ```bash
 cd relay
 node server.js            # 默认 0.0.0.0:8088
-# 端口被占用：PORT=8090 node server.js
+PORT=9000 node server.js  # 换端口
 ```
 
-启动后会打印本机与局域网地址，例如：
+启动后会打印本机与局域网地址，手机连同一个 Wi-Fi 打开 `http://192.168.x.x:8088` 即可（页面和后端同源，不用再填地址）。
+想让它常驻：`nohup node server.js > server.log 2>&1 &`，或交给 systemd / pm2。
 
-```
-本机：   http://localhost:8088
-局域网： http://192.168.1.20:8088
-```
+数据全部是 JSON 文件，备份就是拷 `relay/data/`。
 
-手机连同一个 WiFi，打开那个 `192.168.x.x:8088` 就是完整版（页面由服务自己发，不存在跨域与 https 混用问题）。
+### 放到公网（可选）
 
-**注意**：GitHub Pages 是 `https`，如果从线上页面去连 `http://192.168.x.x:8088`，浏览器会按「混合内容」拦掉。所以局域网玩法请直接用服务的地址打开页面；线上页面里填服务地址只适合服务本身有 https 域名的情况。
+GitHub Pages 是 https，浏览器会拦截指向 `http://` 局域网的请求。要公网可用，把 `relay/` 放到任意一台有公网 IP 或域名的机器（或 Docker / VPS / 内网穿透），配 https 后：
 
-## 三、微信扫码登录
-
-1. 微信开放平台 → 网站应用 → 拿到 `AppID` / `AppSecret`。
-2. 填进 `relay/config.json`：
-
-```json
-{
-  "wxAppId": "wx1234567890abcdef",
-  "wxAppSecret": "xxxxxxxxxxxxxxxx",
-  "publicUrl": "http://192.168.1.20:8088"
-}
+```bash
+node server.js
+# 打开 https://你的域名/?relay=https://你的域名
 ```
 
-3. 在开放平台把「授权回调域」配成 `publicUrl` 的域名（局域网 IP 只能自己测试用，正式要用域名）。
-4. 重启服务，「我的 → 微信 → 扫码登录」，页面会嵌入微信二维码，扫码后回调 `/api/wx/callback` 换取用户信息。
+也可以直接把整个仓库放到这台机器上跑，前后端同源，连 `?relay` 都不用。
 
-## 四、接口说明
+---
 
-| 用途 | 地址 | 说明 |
-| --- | --- | --- |
-| 网易云 | `https://zm.wwoyun.cn` | 你的 API 主机，搜索/歌单/取流/歌词/评论/扫码登录 |
-| QQ 搜索歌词 | `https://api.vkeys.cn` | 服务端也会代理一份 |
-| QQ 播放 / QQ 扫码 / 社区 | 自建服务 | `relay/server.js` |
+## 后端接口
 
-自建服务暴露的接口：
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/ping` | 健康检查：版本、用户数、帖子数 |
+| POST | `/api/auth/register` | `{username, password, nickname}` → `{token, user}` |
+| POST | `/api/auth/login` | `{username, password}` → `{token, user}` |
+| GET | `/api/auth/me` | 需 `Authorization: Bearer <token>` |
+| POST | `/api/auth/logout` | 注销当前 token |
+| GET | `/api/comm/list?limit=60` | 全站时间线（带 token 时返回 `liked/mine`） |
+| POST | `/api/comm/post` | `{text, song}`，需登录 |
+| POST | `/api/comm/like` | `{id}`，点赞/取消，需登录 |
+| POST | `/api/comm/del` | `{id}`，只能删自己的 |
+| GET | `/api/ncm/*` | 原样代理网易云 API（`/api/ncm/cloudsearch?keywords=`…） |
+| GET | `/api/qq/search?k=&n=` | QQ 搜索（走 vkeys 元数据） |
+| GET | `/api/qq/lyric?id=` | QQ 歌词 |
+| GET | `/api/qq/url?mid=&ck=&uin=` | 取 QQ 播放地址（带登录 Cookie 才有正式码率） |
+| GET | `/api/qq/qr` | 生成 QQ 登录二维码 `{sid, img(base64 png)}` |
+| GET | `/api/qq/check?sid=` | 轮询：`wait / scanned / ok / expired`，ok 时回 Cookie |
 
-```
-GET  /api/ping                     健康检查
-GET  /api/ncm/<path>               代理网易云（/api/ncm/cloudsearch?...）
-GET  /api/qq/search?k=&n=          QQ 搜索
-GET  /api/qq/lyric?id=             QQ 歌词
-GET  /api/qq/url?mid=&ck=          QQ 播放地址（无 Cookie 只给试听片段）
-GET  /api/qq/qr                    生成 QQ 扫码会话 {sid,img}
-GET  /api/qq/check?sid=            轮询 {state: wait|scanned|ok|expired, cookie}
-GET  /api/wx/qr                    微信二维码 {sid,url,img}
-GET  /api/wx/check?sid=            微信轮询
-GET  /api/comm/list|post|del|like  社区同步
-```
+账号密码：`scrypt(password, salt)` 存哈希，永不落明文；会话 token 30 天过期，存在 `sessions.json`。
 
-## 五、已知限制
+---
 
-- QQ 音乐：未登录时服务端只能拿到 128k 试听片段；VIP 曲目即使登录也可能无地址，会给出明确提示。
-- QQ 扫码依赖腾讯 `ptlogin2` 的页面结构，若腾讯改版需要跟着调整 `relay/server.js` 里的 `qqQrCreate` / `qqQrCheck`。
-- 网易云接口的可用性取决于你的 API 主机，换地址在「我的 → 设置」里改。
-- 8000 首是前端本地限流，超过部分不再加载，避免一次拉十几万首把手机拖死。
+## 播放器怎么用
+
+- 点任意歌曲 → 全屏播放器；**左滑**（或点底部小圆点）到第二页看歌词和评论。
+- 封面会取主色，生成漂浮光斑和渐变底色，跟着歌换；歌词当前行放大高亮，点一行可跳转。
+- 底部：进度条（可拖）、顺序/单曲/随机、上一首/播放/下一首、♡ 收藏（收藏出现在「我的」）。
+- QQ 曲目没登录时只能听 60 秒试听，右上角标签会写「试听 60s」；登录后按会员权益走。
+
+## 登录 / 账号
+
+1. **社区账号**（自己的账号体系）：右上角「登录」→ 先「注册」填昵称/账号/密码 → 之后用同一账号登录。连了后端就是全站共享账号；没连后端是本机账号。
+2. **网易云**：我的 → 网易云音乐 → 扫码，Cookie 存本机，用于歌单、VIP 曲目、评论。
+3. **QQ 音乐**：我的 → QQ 音乐 → 后端生成二维码 → **用另一台手机的 QQ 扫**（同一台手机扫自己屏幕基本扫不到）。
+
+---
+
+## 已知限制
+
+- QQ 播放依赖登录 Cookie。匿名只能拿试听地址；付费/会员曲目需要对应会员。
+- QQ 元数据走第三方（`api.vkeys.cn`），搜索/歌词可用，直链仍需自己后端换。
+- 网易云接口是用户自有主机 `https://zm.wwoyun.cn`，如失效在「服务与接口」里改。
+- 社区是单机 JSON 存储，适合个人/小圈子；要多人高并发请换数据库。
+- 旧版社区数据在已下线的旧后端上，无法迁移；新版从空开始。
+
+## 更新记录
+
+- **V3.2**（2026-12-12）：删掉微信；后端上线（账号/会话/社区/QQ/代理）；前端注册+登录；社区改成全用户共享并支持点赞、删自己的、挂歌；播放器重做为双页滑动 + 封面取色光斑 + 歌词高亮 + 评论；设置页支持后端地址与 `?relay=` 直连。
+- **V3.1**：`latest.html` 同步新版，静态资源加版本号破缓存。
+- **V3.0**：全新 UI、开场动画、黑白主题、歌单详情、搜索先查后选源、QQ 扫码、局域网 relay。

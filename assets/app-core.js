@@ -1,17 +1,16 @@
-/* 流体云音乐 v3 · 核心层（配置 / 数据 / 播放 / 登录 / 社区） */
+/* 流体云音乐 V3.2 · 核心层（账号 / 数据 / 播放 / 登录 / 社区） */
 (function (w) {
   'use strict';
 
-  /* ---------------- 存储 & 配置 ---------------- */
   var LS = {
     theme: 'fc3.theme', cfg: 'fc3.cfg', ncm: 'fc3.ncmCk', qq: 'fc3.qqCk',
-    recent: 'fc3.recent', comm: 'fc3.comm', me: 'fc3.me', vol: 'fc3.vol', loop: 'fc3.loop', wx: 'fc3.wx'
+    recent: 'fc3.recent', comm: 'fc3.comm', vol: 'fc3.vol', loop: 'fc3.loop',
+    token: 'fc3.token', user: 'fc3.user', users: 'fc3.localUsers'
   };
   var DEF = {
-    netease: 'https://zm.wwoyun.cn',   // 你的网易云 API 主机
-    qqMeta: 'https://api.vkeys.cn',    // QQ 元数据（搜索/歌词）
-    relay: '',                          // 自建服务地址，如 http://192.168.1.20:8088
-    wxAppId: ''                         // 微信开放平台 AppID（公众号扫码登录用）
+    netease: 'https://zm.wwoyun.cn',
+    qqMeta: 'https://api.vkeys.cn',
+    relay: ''
   };
 
   function read(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
@@ -22,11 +21,18 @@
   function cfg(k, v) {
     if (v === undefined) return CFG[k] || '';
     CFG[k] = String(v || '').trim().replace(/\/+$/, '');
-    var o = {}; Object.keys(DEF).forEach(function (x) { o[x] = CFG[x]; });
-    write(LS.cfg, JSON.stringify(o));
+    write(LS.cfg, JSON.stringify(CFG));
     return CFG[k];
   }
-  function relay() { var r = CFG.relay || ''; return r.replace(/\/+$/, ''); }
+  /* 支持 ?relay=http://host:8088 直接带后端地址打开（方便分享局域网地址） */
+  try {
+    var qp = new URLSearchParams(location.search);
+    if (qp.get('relay')) cfg('relay', qp.get('relay'));
+    if (qp.get('ncm')) cfg('netease', qp.get('ncm'));
+  } catch (e) {}
+
+  function relay() { return (CFG.relay || '').replace(/\/+$/, ''); }
+  function online() { return !!relay(); }
 
   /* ---------------- 主题 ---------------- */
   var theme = read(LS.theme, '') || (w.matchMedia && w.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -71,19 +77,95 @@
     var o = Object.assign({ cache: 'no-store', signal: ctl.signal }, opt || {});
     return fetch(url, o).then(function (r) {
       clearTimeout(t);
-      if (!r.ok) throw new Error('接口 ' + r.status);
-      return r.json();
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok || (j && j.ok === false)) {
+          throw new Error((j && (j.err || j.message)) || ('接口 ' + r.status));
+        }
+        if (!j) throw new Error('返回内容不是 JSON');
+        return j;
+      });
     }, function (e) { clearTimeout(t); throw new Error(e.name === 'AbortError' ? '请求超时' : '网络异常'); });
+  }
+  function api(path, opt) {
+    var r = relay();
+    if (!r) return Promise.reject(new Error('未连接后端'));
+    var o = Object.assign({}, opt || {});
+    o.headers = Object.assign({}, o.headers || {});
+    if (AUTH.token && AUTH.token !== 'local') o.headers.Authorization = 'Bearer ' + AUTH.token;
+    return http(r + path, o, 20000);
   }
 
   /* ---------------- 状态 ---------------- */
   var S = {
     view: 'home', queue: [], qi: -1, playing: false, trial: false, br: 0,
-    ncmCk: read(LS.ncm, ''), qqCk: read(LS.qq, ''), wxUser: readJSON(LS.wx, null),
+    ncmCk: read(LS.ncm, ''), qqCk: read(LS.qq, ''),
     recent: readJSON(LS.recent, []), loop: read(LS.loop, 'seq'), vol: Number(read(LS.vol, '0.7')),
     search: { q: '', src: 'netease', res: { netease: null, qq: null }, err: { netease: '', qq: '' }, loading: { netease: false, qq: false } },
-    pl: { id: '', name: '', cover: '', songs: [], loaded: 0, total: 0, loading: false, done: false, shown: 0 }
+    pl: { id: '', name: '', cover: '', songs: [], done: false, fetching: false, rendered: 0, ids: {}, total: 0 }
   };
+
+  /* ---------------- 账号（先注册后登录） ---------------- */
+  var AUTH = { token: read(LS.token, ''), user: readJSON(LS.user, null) };
+  function authSet(token, user) {
+    AUTH.token = token || ''; AUTH.user = user || null;
+    write(LS.token, AUTH.token);
+    write(LS.user, JSON.stringify(AUTH.user));
+    emit('auth', AUTH.user);
+  }
+  function currentUser() { return AUTH.user; }
+
+  function register(username, password, nickname) {
+    username = String(username || '').trim();
+    nickname = String(nickname || '').trim() || username;
+    if (!/^[A-Za-z0-9_]{2,20}$/.test(username)) return Promise.reject(new Error('账号 2–20 位，只能是字母、数字、下划线'));
+    if (String(password || '').length < 6) return Promise.reject(new Error('密码至少 6 位'));
+
+    if (!online()) {
+      var db = readJSON(LS.users, {});
+      if (db[username]) return Promise.reject(new Error('这个账号已存在（本地）'));
+      db[username] = { nickname: nickname, p: btoa(unescape(encodeURIComponent(password))) };
+      write(LS.users, JSON.stringify(db));
+      var lu = { id: 'local_' + username, username: username, nickname: nickname, color: '#7280ff', local: true };
+      authSet('local', lu);
+      return Promise.resolve(lu);
+    }
+    return api('/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, password: password, nickname: nickname })
+    }).then(function (j) { authSet(j.token, j.user); return j.user; });
+  }
+
+  function login(username, password) {
+    username = String(username || '').trim();
+    if (!online()) {
+      var db = readJSON(LS.users, {});
+      var rec = db[username];
+      if (!rec) return Promise.reject(new Error('本地没有这个账号，先注册'));
+      if (rec.p !== btoa(unescape(encodeURIComponent(String(password || ''))))) return Promise.reject(new Error('密码不对'));
+      var lu = { id: 'local_' + username, username: username, nickname: rec.nickname, color: '#7280ff', local: true };
+      authSet('local', lu);
+      return Promise.resolve(lu);
+    }
+    return api('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, password: password })
+    }).then(function (j) { authSet(j.token, j.user); return j.user; });
+  }
+
+  function logout() {
+    if (online() && AUTH.token && AUTH.token !== 'local') {
+      api('/api/auth/logout', { method: 'POST' }).catch(function () {});
+    }
+    authSet('', null);
+    return Promise.resolve();
+  }
+
+  function refreshMe() {
+    if (!online() || !AUTH.token || AUTH.token === 'local') return Promise.resolve(AUTH.user);
+    return api('/api/auth/me').then(function (j) { authSet(AUTH.token, j.user); return j.user; }).catch(function () { return AUTH.user; });
+  }
 
   /* ---------------- 网易云 API ---------------- */
   function ncm(path, params) {
@@ -103,11 +185,11 @@
     };
   }
 
-  /* ---------------- QQ 音乐 API ---------------- */
+  /* ---------------- QQ 音乐 ---------------- */
   function qqSearch(kw, n) {
     n = n || 40;
     if (relay()) {
-      return http(relay() + '/api/qq/search?k=' + encodeURIComponent(kw) + '&n=' + n).then(function (j) {
+      return api('/api/qq/search?k=' + encodeURIComponent(kw) + '&n=' + n).then(function (j) {
         return (j.songs || []).map(function (x) {
           return { id: String(x.id || x.mid), mid: x.mid, src: 'qq', name: x.name, artist: x.artist || '未知歌手', album: x.album || '', cover: https(x.cover || ''), dur: Number(x.dur) || 0, vip: true };
         });
@@ -125,13 +207,9 @@
     });
   }
   function qqLyric(song) {
-    var u = relay()
-      ? relay() + '/api/qq/lyric?id=' + encodeURIComponent(song.id)
+    var u = relay() ? relay() + '/api/qq/lyric?id=' + encodeURIComponent(song.id)
       : cfg('qqMeta') + '/v2/music/tencent/lyric?id=' + encodeURIComponent(song.id);
-    return http(u).then(function (j) {
-      var d = j.data || j;
-      return (d && (d.lrc || d.lyric)) || '';
-    });
+    return http(u).then(function (j) { var d = j.data || j; return (d && (d.lrc || d.lyric)) || ''; });
   }
 
   /* ---------------- 播放地址 ---------------- */
@@ -140,9 +218,7 @@
     var key = song.src + ':' + song.id;
     if (urlCache[key]) return Promise.resolve(urlCache[key]);
     if (song.src === 'qq') {
-      if (!relay()) {
-        return Promise.reject(new Error('QQ 播放需要自建服务：我的 → 服务地址 填 http://你的主机:8088'));
-      }
+      if (!relay()) return Promise.reject(new Error('QQ 播放需要后端：我的 → 服务地址 填 http://你的主机:8088'));
       return http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
         if (!j.url) throw new Error(j.note || 'QQ 返回无地址（可能需登录或为 VIP 曲目）');
         var r = { url: j.url, trial: !!j.trial, cap: j.cap || 0 };
@@ -150,8 +226,7 @@
         return r;
       });
     }
-    var p = { id: song.id, br: 320000 };
-    return ncm('/song/url', p).then(function (j) {
+    return ncm('/song/url', { id: song.id, br: 320000 }).then(function (j) {
       var d = (j.data || [])[0];
       if (d && d.url) return { url: https(d.url), br: d.br || 0 };
       if (!S.ncmCk) throw new Error('这首歌要登录后才能播放（右上角登录网易云）');
@@ -166,7 +241,6 @@
   /* ---------------- 播放器 ---------------- */
   var audio = document.getElementById('audio');
   var PLAY_TOKEN = 0;
-
   function current() { return S.queue[S.qi] || null; }
 
   function playList(list, index) {
@@ -254,16 +328,14 @@
   /* ---------------- 歌词 / 评论 ---------------- */
   var lyricFor = '', lyr = [];
   function parseLRC(txt) {
-    var out = [], lines = String(txt || '').split(/\r?\n/);
-    lines.forEach(function (ln) {
+    var out = [];
+    String(txt || '').split(/\r?\n/).forEach(function (ln) {
       var m = ln.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
       if (!m) return;
-      var t = Number(m[1]) * 60 + Number(m[2]);
       var s = m[3].replace(/\[.*?\]/g, '').trim();
-      if (s) out.push({ t: t, s: s });
+      if (s) out.push({ t: Number(m[1]) * 60 + Number(m[2]), s: s });
     });
-    out.sort(function (a, b) { return a.t - b.t; });
-    return out;
+    return out.sort(function (a, b) { return a.t - b.t; });
   }
   function loadLyric(song) {
     lyr = []; lyricFor = song.id + song.src; emit('lyric', lyr);
@@ -336,7 +408,7 @@
   }
   function account() { return S.account || null; }
 
-  /* ---------------- 登录：网易云 ---------------- */
+  /* ---------------- 音乐账号 ---------------- */
   function ncmQR() {
     return http(cfg('netease') + '/login/qr/key?t=' + Date.now()).then(function (j) {
       var key = j.data && j.data.unikey;
@@ -346,88 +418,69 @@
       });
     });
   }
-  function ncmQRCheck(key) {
-    return http(cfg('netease') + '/login/qr/check?key=' + encodeURIComponent(key) + '&t=' + Date.now());
-  }
-  function saveNcmCookie(ck) { S.ncmCk = ck || ''; write(LS.ncm, S.ncmCk); emit('auth', 'netease'); }
-  function saveQQCookie(ck) { S.qqCk = ck || ''; write(LS.qq, S.qqCk); emit('auth', 'qq'); }
+  function ncmQRCheck(key) { return http(cfg('netease') + '/login/qr/check?key=' + encodeURIComponent(key) + '&t=' + Date.now()); }
+  function saveNcmCookie(ck) { S.ncmCk = ck || ''; write(LS.ncm, S.ncmCk); emit('auth', AUTH.user); }
+  function saveQQCookie(ck) { S.qqCk = ck || ''; write(LS.qq, S.qqCk); emit('auth', AUTH.user); }
 
-  /* ---------------- 登录：QQ（走自建服务） ---------------- */
   function qqQR() {
-    if (!relay()) return Promise.reject(new Error('QQ 扫码需要在「我的 → 服务地址」填写自建服务地址'));
+    if (!relay()) return Promise.reject(new Error('QQ 扫码需要后端：我的 → 服务地址填 http://你的主机:8088'));
     return http(relay() + '/api/qq/qr', null, 20000).then(function (j) {
       if (!j.img) throw new Error('二维码没有生成');
-      return j; // {sid, img, tip}
+      return j;
     });
   }
-  function qqQRCheck(sid) {
-    return http(relay() + '/api/qq/check?sid=' + encodeURIComponent(sid), null, 20000);
-  }
-
-  /* ---------------- 登录：微信（需 AppID） ---------------- */
-  function wxAvailable() { return !!cfg('wxAppId'); }
-  function wxQR() {
-    if (!relay()) return Promise.reject(new Error('微信登录需要自建服务'));
-    return http(relay() + '/api/wx/qr', null, 20000);
-  }
-  function wxCheck(sid) {
-    return http(relay() + '/api/wx/check?sid=' + encodeURIComponent(sid), null, 20000);
-  }
-  function setWxUser(u) { S.wxUser = u; write(LS.wx, JSON.stringify(u || null)); emit('auth', 'wechat'); }
+  function qqQRCheck(sid) { return http(relay() + '/api/qq/check?sid=' + encodeURIComponent(sid), null, 20000); }
 
   /* ---------------- 社区 ---------------- */
-  var COMM_KEY = LS.comm;
-  function localPosts() { return readJSON(COMM_KEY, []); }
-  function saveLocal(list) { write(COMM_KEY, JSON.stringify(list.slice(0, 200))); }
+  function localPosts() { return readJSON(LS.comm, []); }
+  function saveLocal(list) { write(LS.comm, JSON.stringify(list.slice(0, 200))); }
 
   function commList() {
-    var local = localPosts();
-    if (!relay()) return Promise.resolve(local);
-    return http(relay() + '/api/comm/list', null, 12000).then(function (j) {
-      var remote = (j.posts || []);
-      var ids = {};
-      remote.forEach(function (p) { ids[p.id] = 1; });
-      var merged = remote.concat(local.filter(function (p) { return !ids[p.id]; }));
-      merged.sort(function (a, b) { return b.ts - a.ts; });
-      return merged;
-    }).catch(function () { return local; });
+    if (!relay()) return Promise.resolve(localPosts());
+    return api('/api/comm/list').then(function (j) { return j.posts || []; })
+      .catch(function () { return localPosts(); });
   }
   function commPost(text, song) {
-    var me = S.account || S.wxUser || {};
-    var p = {
-      id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6),
-      uid: me.uid || 'local',
-      name: me.nickname || (me.nick || '我'),
-      avatar: me.avatar || '',
-      text: String(text || '').slice(0, 500),
-      song: song ? { id: song.id, src: song.src, mid: song.mid, name: song.name, artist: song.artist, cover: song.cover } : null,
-      ts: Date.now(), likes: 0, liked: false, mine: true
-    };
-    var local = localPosts(); local.unshift(p); saveLocal(local);
-    if (relay()) http(relay() + '/api/comm/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).catch(function () {});
-    return p;
+    var me = AUTH.user;
+    if (!me) return Promise.reject(new Error('请先注册 / 登录'));
+    var clean = song ? { id: song.id, src: song.src, mid: song.mid, name: song.name, artist: song.artist, cover: song.cover } : null;
+    if (!online()) {
+      var p = {
+        id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6),
+        uid: me.id, name: me.nickname, color: me.color, text: String(text || '').slice(0, 500),
+        song: song ? clean : null, ts: Date.now(), likes: 0, liked: false, mine: true
+      };
+      var local = localPosts(); local.unshift(p); saveLocal(local);
+      return Promise.resolve(p);
+    }
+    return api('/api/comm/post', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: String(text || '').slice(0, 500), song: song ? clean : null })
+    }).then(function (j) { return j.post; });
   }
   function commDel(id) {
-    saveLocal(localPosts().filter(function (p) { return p.id !== id; }));
-    if (relay()) http(relay() + '/api/comm/del?id=' + encodeURIComponent(id), { method: 'POST' }).catch(function () {});
+    if (!online()) { saveLocal(localPosts().filter(function (p) { return p.id !== id; })); return Promise.resolve(); }
+    return api('/api/comm/del', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
   }
   function commLike(id) {
-    var local = localPosts();
-    var hit = null;
-    local = local.map(function (p) {
-      if (p.id !== id) return p;
-      hit = p; p.liked = !p.liked; p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1)); return p;
-    });
-    saveLocal(local);
-    if (relay()) http(relay() + '/api/comm/like?id=' + encodeURIComponent(id), { method: 'POST' }).catch(function () {});
-    return hit;
+    if (!online()) {
+      var local = localPosts().map(function (p) {
+        if (p.id !== id) return p;
+        p.liked = !p.liked; p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
+        return p;
+      });
+      saveLocal(local);
+      return Promise.resolve();
+    }
+    return api('/api/comm/like', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
   }
 
   /* ---------------- 导出 ---------------- */
   w.App = {
-    LS: LS, S: S, cfg: cfg, CFG: CFG, relay: relay,
+    LS: LS, S: S, cfg: cfg, CFG: CFG, relay: relay, online: online,
     on: on, emit: emit, theme: function () { return theme; }, applyTheme: applyTheme, toggleTheme: toggleTheme,
-    esc: esc, https: https, fmt: fmt, ago: ago, bigNum: bigNum, parseInterval: parseInterval,
+    esc: esc, https: https, fmt: fmt, ago: ago, bigNum: bigNum, parseInterval: parseInterval, http: http,
+    register: register, login: login, logout: logout, refreshMe: refreshMe, user: currentUser,
     ncm: ncm, mapNcmSong: mapNcmSong, qqSearch: qqSearch, songURL: songURL,
     topPlaylists: topPlaylists, newSongs: newSongs, myPlaylists: myPlaylists,
     playlistDetail: playlistDetail, playlistTracks: playlistTracks, account: account,
@@ -435,8 +488,7 @@
     current: current, setSeek: setSeek, setVol: setVol, setLoop: setLoop, audio: audio,
     lyric: function () { return lyr; }, loadComments: loadComments,
     ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie,
-    qqQR: qqQR, qqQRCheck: qqQRCheck, wxAvailable: wxAvailable, wxQR: wxQR, wxCheck: wxCheck, setWxUser: setWxUser,
-    commList: commList, commPost: commPost, commDel: commDel, commLike: commLike,
-    crypto: null
+    qqQR: qqQR, qqQRCheck: qqQRCheck,
+    commList: commList, commPost: commPost, commDel: commDel, commLike: commLike
   };
 })(window);
