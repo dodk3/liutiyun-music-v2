@@ -238,6 +238,7 @@ function qqLyric(id) {
   return getJSON(base + '/v2/music/tencent/lyric?id=' + encodeURIComponent(id));
 }
 async function qqUrl(mid, cookie, uin) {
+  const logged = !!(cookie && /qm_keyst=|uin=o?\d+/.test(cookie));
   const body = JSON.stringify({
     req_0: {
       module: 'vkey.GetVkeyServer', method: 'CgiGetVkey',
@@ -251,9 +252,21 @@ async function qqUrl(mid, cookie, uin) {
   const d = (j.req_0 && j.req_0.data) || {};
   const info = (d.midurlinfo || [])[0] || {};
   const sip = (d.sip || [])[0] || '';
-  if (info.purl) return { url: sip + info.purl, trial: false };
-  if (d.testfilewifi) return { url: sip + d.testfilewifi, trial: true, cap: 60, note: '未登录或非免费曲目，仅能试听' };
-  return { url: '', trial: false, note: '需要 QQ 音乐会员，或 Cookie 已失效' };
+  const httpsify = (u) => String(u || '').replace(/^http:\/\//, 'https://');
+  if (info.purl) {
+    return { url: httpsify(sip + info.purl), trial: false, cap: 0, logged, vip: true, note: '' };
+  }
+  const test = d.testfilewifi || d.testfile || '';
+  if (test) {
+    return {
+      url: httpsify(sip + test), trial: true, cap: 60, logged, vip: false,
+      note: logged ? '这个账号没有该曲目的完整权限（会员专享）' : '未登录：先试听 60 秒'
+    };
+  }
+  return {
+    url: '', trial: false, cap: 0, logged, vip: false,
+    note: logged ? '没有可用地址（版权或会员限制）' : '未登录且无试听文件，请登录 QQ 音乐'
+  };
 }
 
 /* QQ 扫码 */

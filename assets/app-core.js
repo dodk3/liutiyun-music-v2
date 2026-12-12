@@ -110,7 +110,7 @@
 
   /* ---------------- 状态 ---------------- */
   var S = {
-    view: 'home', queue: [], qi: -1, playing: false, trial: false, br: 0,
+    view: 'home', queue: [], qi: -1, playing: false, trial: false, cap: 0, trialEnded: false, br: 0, note: '',
     ncmCk: read(LS.ncm, ''), qqCk: read(LS.qq, ''),
     recent: readJSON(LS.recent, []), loop: read(LS.loop, 'seq'), vol: Number(read(LS.vol, '0.7')),
     search: { q: '', src: 'netease', res: { netease: null, qq: null }, err: { netease: '', qq: '' }, loading: { netease: false, qq: false } },
@@ -232,7 +232,7 @@
       if (!relay()) return Promise.reject(new Error('QQ 播放需要后端：我的 → 服务地址 填 http://你的主机:8088'));
       return http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
         if (!j.url) throw new Error(j.note || 'QQ 返回无地址（可能需登录或为 VIP 曲目）');
-        var r = { url: j.url, trial: !!j.trial, cap: j.cap || 0 };
+        var r = { url: https(j.url), trial: !!j.trial, cap: j.cap || 0, vip: !!j.vip, note: j.note || '' };
         if (!r.trial) urlCache[key] = r;
         return r;
       });
@@ -264,19 +264,20 @@
     if (i < 0) i = S.queue.length - 1;
     if (i >= S.queue.length) i = 0;
     var s = S.queue[i]; if (!s) return;
-    S.qi = i; S.trial = false; S.br = 0;
+    S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0;
     var token = ++PLAY_TOKEN;
     emit('song', s);
     audio.pause();
     emit('loading', true);
     songURL(s).then(function (r) {
       if (token !== PLAY_TOKEN) return;
-      S.trial = !!r.trial; S.br = r.br || 0;
+      S.trial = !!r.trial; S.cap = r.cap || 0; S.trialEnded = false; S.br = r.br || 0; S.note = r.note || '';
       audio.src = r.url;
       audio.volume = S.vol;
       var p = audio.play();
       if (p && p.catch) p.catch(function () { emit('needtap'); });
       emit('loading', false);
+      emit('meta');
       pushRecent(s);
       setupMedia(s);
       loadLyric(s);
@@ -308,7 +309,16 @@
   function setSeek(t) { try { audio.currentTime = t; } catch (e) {} }
   function setVol(v) { S.vol = Math.max(0, Math.min(1, v)); audio.volume = S.vol; write(LS.vol, String(S.vol)); emit('vol', S.vol); }
 
-  audio.addEventListener('timeupdate', function () { emit('time', { t: audio.currentTime, d: audio.duration || 0 }); });
+  audio.addEventListener('timeupdate', function () {
+    var t = audio.currentTime, d = audio.duration || 0;
+    if (S.trial && S.cap && !S.trialEnded && t >= S.cap - 0.3) {
+      S.trialEnded = true;
+      audio.pause();
+      try { audio.currentTime = Math.min(S.cap, d || S.cap); } catch (e) {}
+      emit('trialend', { cap: S.cap });
+    }
+    emit('time', { t: t, d: d });
+  });
   audio.addEventListener('play', function () { S.playing = true; emit('playing', true); });
   audio.addEventListener('pause', function () { S.playing = false; emit('playing', false); });
   audio.addEventListener('ended', function () { next(true); });

@@ -7,12 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>流体云音乐 V3</title>
-<meta name="build" content="v3.2.1-20261212">
+<meta name="build" content="v3.3-20261212">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237280ff'/%3E%3Cstop offset='1' stop-color='%233fd8c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2307080d'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='15' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
 <link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=33">
+<link rel="stylesheet" href="assets/app.css?v=34">
 </head>
 <body>
 
@@ -200,6 +200,15 @@
 
     <div class="p-dots" id="pDots"><i class="on"></i><i></i></div>
 
+    <div class="p-trial" id="pTrial">
+      <div class="pt-card">
+        <b>试听到这里</b>
+        <small>QQ 音乐未登录只能听 60 秒；登录后会员账号可听完整版</small>
+        <button class="btn-primary" id="pTrialBtn">用 QQ 扫码登录</button>
+        <button class="btn-ghost" id="pTrialClose">先听别的</button>
+      </div>
+    </div>
+
     <div class="p-foot">
       <div class="seek" id="seek"><div class="bar"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>
       <div class="times"><span id="tNow">00:00</span><span id="tAll">00:00</span></div>
@@ -293,8 +302,8 @@
   <div id="toast"></div>
 </div>
 
-<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
-<script src="assets/app-core.js?v=33"></script>
-<script src="assets/app-ui.js?v=33"></script>
+<audio id="audio" preload="metadata"></audio>
+<script src="assets/app-core.js?v=34"></script>
+<script src="assets/app-ui.js?v=34"></script>
 </body>
 </html>

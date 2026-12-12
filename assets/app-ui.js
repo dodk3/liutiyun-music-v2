@@ -327,6 +327,7 @@
     $('#pBg').style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : '';
     $$('#pBlobs i').forEach(function (b) { b.style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : ''; });
     $('#btnFav').textContent = isFav(s) ? '♥' : '♡';
+    $('#pTrial').classList.remove('on');
     paintBadges('');
     setPage(0);
     showPanel('lyr');
@@ -351,7 +352,7 @@
   function paintBadges(extra) {
     var s = App.current(); if (!s) return;
     var b = [];
-    if (S.trial) b.push('<span class="bg warn">试听 60s</span>');
+    if (S.trial) b.push('<span class="bg warn" id="pTrialTag">试听 ' + (S.cap || 60) + 's</span>');
     else if (S.br) b.push('<span class="bg">' + Math.round(S.br / 1000) + 'kbps</span>');
     if (s.src === 'qq') b.push('<span class="bg">QQ</span>');
     if (extra) b.push('<span class="bg warn">' + esc(extra) + '</span>');
@@ -359,6 +360,10 @@
   }
 
   function paintTime(t, d) {
+    if (S.trial) {
+      var tag = $('#pTrialTag');
+      if (tag) tag.textContent = S.cap ? ('试听 · 剩 ' + Math.max(0, Math.ceil(S.cap - t)) + 's') : '试听';
+    }
     $('#tNow').textContent = fmt(t);
     $('#tAll').textContent = fmt(d);
     var pct = d ? (t / d) * 100 : 0;
@@ -602,7 +607,14 @@
             stopQR();
             App.saveQQCookie(r.cookie || '');
             st.textContent = '登录成功 ✓' + (r.warn ? '（' + r.warn + '）' : '');
-            setTimeout(function () { $('#loginSheet').classList.remove('on'); renderMe(); toast('QQ 音乐已登录'); }, 900);
+            setTimeout(function () {
+              $('#loginSheet').classList.remove('on');
+              $('#pTrial').classList.remove('on');
+              renderMe();
+              toast('QQ 音乐已登录');
+              var cur = App.current();
+              if (cur && cur.src === 'qq') App.playAt(App.S.qi);
+            }, 900);
           }
         }).catch(function () {});
       }, 2200);
@@ -866,10 +878,27 @@
     App.on('vol', paintVol);
     App.on('lyric', function () { lyrItems = []; if (page === 1) paintLyric(App.audio.currentTime || 0); });
     App.on('comments', paintComments);
+    App.on('meta', function () { paintBadges(''); });
     App.on('error', function (m) { toast(m); });
     App.on('loading', function (on) { $('#qTag').textContent = on ? '加载中' : '标准'; });
     App.on('needtap', function () { $('#qTag').textContent = '点播放'; });
     App.on('recent', paintRecent);
+    $('#pTrialBtn').onclick = function () {
+      $('#pTrial').classList.remove('on');
+      openLogin('qq');
+    };
+    $('#pTrialClose').onclick = function () { $('#pTrial').classList.remove('on'); };
+    App.on('trialend', function () {
+      var tip = $('#pTrial .pt-card small');
+      if (tip) {
+        tip.textContent = /会员/.test(S.note || '')
+          ? '这个 QQ 账号没有该曲目的完整权限，需要开通会员才能听完整版'
+          : '未登录只能试听 60 秒；扫码登录后，会员账号可听完整版';
+      }
+      $('#pTrial').classList.add('on');
+      paintBadges('');
+      toast('QQ 试听 60 秒到头了');
+    });
     App.on('auth', function () { paintHeader(); if (S.view === 'me') renderMe(); });
   }
 
