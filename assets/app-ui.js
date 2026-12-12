@@ -588,7 +588,7 @@
   var qrTimer = null;
   function openLogin(prov) {
     $('#loginSheet').classList.add('on');
-    prov = prov || 'netease';
+    prov = prov || 'qq';   /* 默认直接进 QQ 音乐扫码 */
     $$('#loginSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.p === prov); });
     startLogin(prov);
   }
