@@ -239,12 +239,17 @@ function qqLyric(id) {
 }
 async function qqUrl(mid, cookie, uin) {
   const logged = !!(cookie && /qm_keyst=|uin=o?\d+/.test(cookie));
+  let u = String(uin || '').replace(/\D/g, '');
+  if (!u && cookie) {
+    const m = String(cookie).match(/uin=o?(\d+)/);
+    if (m) u = m[1];
+  }
   const body = JSON.stringify({
     req_0: {
       module: 'vkey.GetVkeyServer', method: 'CgiGetVkey',
-      param: { guid: String(Date.now() % 10000000000), songmid: [mid], songtype: [0], uin: uin || '0', loginflag: 1, platform: '20' }
+      param: { guid: String(Date.now() % 10000000000), songmid: [mid], songtype: [0], uin: u || '0', loginflag: 1, platform: '20' }
     },
-    comm: { uin: Number(uin || 0) || 0, format: 'json', ct: 24, cv: 0 }
+    comm: { uin: Number(u) || 0, format: 'json', ct: 24, cv: 0 }
   });
   const headers = { 'User-Agent': UA_PC, Referer: 'https://y.qq.com/' };
   if (cookie) headers.Cookie = cookie;
