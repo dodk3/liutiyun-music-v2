@@ -45,6 +45,14 @@
     }).catch(function () { return false; });
   }
 
+  var BV = null;
+  function backendVer() {
+    if (!relay()) return Promise.resolve('');
+    if (BV !== null) return Promise.resolve(BV);
+    return http(relay() + '/api/ver', null, 5000).then(function (j) { BV = (j && j.ver) || '?'; return BV; })
+      .catch(function () { BV = ''; return ''; });
+  }
+
   /* ---------------- 主题 ---------------- */
   var theme = read(LS.theme, '') || (w.matchMedia && w.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   function applyTheme(t) {
@@ -508,7 +516,7 @@
     playList: playList, playAt: playAt, toggle: toggle, next: next, prev: prev,
     current: current, setSeek: setSeek, setVol: setVol, setLoop: setLoop, audio: audio,
     lyric: function () { return lyr; }, loadComments: loadComments,
-    ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie,
+    backendVer: backendVer, getBVer: function () { return BV; }, ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie,
     qqQR: qqQR, qqQRCheck: qqQRCheck,
     commList: commList, commPost: commPost, commDel: commDel, commLike: commLike
   };

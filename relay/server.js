@@ -21,6 +21,7 @@ const crypto = require('crypto');
 const { URL } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
+const RELAY_VER = '3.3.3';
 const CONF_PATH = path.join(__dirname, 'config.json');
 let CONF = { port: 8088, host: '0.0.0.0', netease: 'https://zm.wwoyun.cn', qqMeta: 'https://api.vkeys.cn' };
 try { Object.assign(CONF, JSON.parse(fs.readFileSync(CONF_PATH, 'utf8'))); } catch (e) {}
@@ -405,6 +406,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    if (p === '/api/ver') return json(res, { ok: true, name: 'liutiyun-relay', ver: RELAY_VER, features: ['ping', 'auth', 'comm', 'ncm', 'qq', 'qqqr', 'img'] });
     if (p === '/api/ping') {
       return json(res, { ok: true, name: 'liutiyun-backend', version: '3.2', ts: Date.now(), users: USERS.data.users.length, posts: POSTS.data.posts.length });
     }

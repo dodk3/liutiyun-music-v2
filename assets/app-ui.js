@@ -509,7 +509,9 @@
         : '<div class="empty sm">播放时点 ♡ 就会出现在这里</div>') + '</div>');
 
     rows.push('<div class="me-sec"><h4>服务</h4>' +
-      '<div class="li" id="liSrv"><div class="lt"><b>后端</b><small>' + (App.online() ? esc(App.relay()) : '未连接（账号/社区仅本机，QQ 扫码不可用）') + '</small></div><span class="st ' + (App.online() ? 'on' : '') + '">' + (App.online() ? '已连接' : '未连接') + '</span></div>' +
+      '<div class="li" id="liSrv"><div class="lt"><b>后端</b><small>' + (App.online()
+        ? esc(App.relay()) + (App.getBVer() ? ' · relay v' + esc(App.getBVer()) : (App.getBVer() === '' ? ' · 旧版（缺 QQ 扫码接口，更新 relay/server.js）' : ''))
+        : '未连接（账号/社区仅本机，QQ 扫码不可用）') + '</small></div><span class="st ' + (App.online() ? 'on' : '') + '">' + (App.online() ? '已连接' : '未连接') + '</span></div>' +
       '<div class="li" id="liTheme"><div class="lt"><b>主题</b><small>' + (App.theme() === 'dark' ? '深色' : '浅色') + '</small></div><span class="st">切换</span></div>' +
       '<div class="li" id="liSet"><div class="lt"><b>服务与接口</b><small>后端地址 / 网易云 API / QQ 元数据</small></div><span class="st">设置</span></div>' +
       '</div>');
@@ -657,7 +659,30 @@
         }).catch(function () {});
       }, 2200);
     }).catch(function (e) {
-      body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+      var msg = String(e.message || e);
+      var is404 = /404/.test(msg);
+      body.innerHTML = '<div class="empty">' + (is404 ? '这个后端还不会生成 QQ 二维码（接口 404）' : esc(msg)) + '</div>' +
+        (is404
+          ? '<div class="tiny dim" style="margin-top:10px;line-height:1.75">它跑的是旧版 relay，没有 <b>/api/qq/qr</b>。<br>把最新 <b>relay/server.js</b> 覆盖过去、重启一次就有了：</div>' +
+            '<div class="tiny dim" style="margin-top:6px;word-break:break-all;line-height:1.6;opacity:.85">curl -o relay/server.js https://raw.githubusercontent.com/dodk3/liutiyun-music-v2/main/relay/server.js</div>' +
+            '<button class="btn-ghost" id="qqVerBtn" style="margin-top:10px;padding:9px 18px;font-size:12.5px">检测后端版本</button>'
+          : '<button class="btn-ghost" id="qqVerBtn" style="margin-top:10px;padding:9px 18px;font-size:12.5px">重新试一次</button>');
+      var vb = body.querySelector('#qqVerBtn');
+      if (vb) vb.onclick = function () {
+        if (!is404) { startLogin('qq'); return; }
+        vb.textContent = '检测中…';
+        var base = String(App.relay() || '').replace(/\/+$/, '');
+        fetch(base + '/api/ver', { cache: 'no-store' }).then(function (r) {
+          return r.text().then(function (t) { return { st: r.status, t: t }; });
+        }).then(function (o) {
+          if (o.st === 200) {
+            var j = {}; try { j = JSON.parse(o.t); } catch (x) {}
+            vb.textContent = '后端版本 ' + (j.ver || '未知') + ' · 接口齐了，点「QQ 音乐」标签重试';
+          } else {
+            vb.textContent = '没有 /api/ver（' + o.st + '）：确认是旧版后端';
+          }
+        }).catch(function () { vb.textContent = '连不上这个后端地址'; });
+      };
     });
     note.innerHTML = '二维码由你的后端实时向 <b>ssl.ptlogin2.qq.com</b> 申请（appid 716027609），扫码后后端用 qm_keyst 换播放地址。';
   }
@@ -968,6 +993,7 @@
       App.refreshMe().then(function () { paintHeader(); });
     });
     App.newSongs(8).then(function (list) { if (!S.queue.length) S.queue = list; }).catch(function () {});
+    App.backendVer().then(function (v) { if (v !== null && S.view === 'me') renderMe(); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
