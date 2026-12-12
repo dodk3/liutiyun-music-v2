@@ -46,6 +46,14 @@
   }
 
   var BV = null;
+  function probeRelay() {
+    var base = String(relay() || '').replace(/\/+$/, '');
+    if (!base) return Promise.resolve({ kind: 'none' });
+    return http(base + '/api/ping', null, 5000).then(function (j) {
+      if (j && j.ok) return backendVer().then(function (v) { return { kind: 'ok', ver: v }; });
+      return { kind: 'not-relay' };
+    }).catch(function () { return { kind: 'not-relay' }; });
+  }
   function backendVer() {
     if (!relay()) return Promise.resolve('');
     if (BV !== null) return Promise.resolve(BV);
@@ -516,7 +524,7 @@
     playList: playList, playAt: playAt, toggle: toggle, next: next, prev: prev,
     current: current, setSeek: setSeek, setVol: setVol, setLoop: setLoop, audio: audio,
     lyric: function () { return lyr; }, loadComments: loadComments,
-    backendVer: backendVer, getBVer: function () { return BV; }, ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie,
+    backendVer: backendVer, probeRelay: probeRelay, getBVer: function () { return BV; }, ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie,
     qqQR: qqQR, qqQRCheck: qqQRCheck,
     commList: commList, commPost: commPost, commDel: commDel, commLike: commLike
   };
