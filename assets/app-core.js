@@ -325,6 +325,11 @@
     if (urlCache[key]) return Promise.resolve(urlCache[key]);
     if (song.src === 'qq') {
       if (!relay()) return ncmMatch(song).catch(function () { return Promise.reject(new Error('QQ 播放需要后端')); });
+      if (!S.qqCk) {
+        var ne = new Error('QQ 音乐需要扫码登录才能放（未登录 QQ 只给空试听文件）');
+        ne.needQQ = true;
+        return Promise.reject(ne);
+      }
       return http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
         if (j.url && !j.trial) {
           var r = { url: https(j.url), trial: false, cap: 0, br: j.br || 0, note: j.note || '' };
@@ -383,7 +388,7 @@
     }).catch(function (e) {
       if (token !== PLAY_TOKEN) return;
       emit('loading', false);
-      emit('error', e.message || '播放失败');
+      emit('error', (e && e.needQQ) ? e : (e.message || '播放失败'));
     });
   }
 

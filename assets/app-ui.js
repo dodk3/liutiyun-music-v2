@@ -539,6 +539,7 @@
     if (page === 1) paintLyric(t);
   }
 
+  var pendingQQPlay = -1;
   var lyrItems = [];
   var lastLyrIdx = -2;
   var lyrCur = 0, lyrTarget = 0, lyrRaf = 0, lyrKey = '', lyrPauseUntil = 0, lyrDragging = false;
@@ -986,7 +987,9 @@
             App.qqProfile().then(function () {
               renderQQAccount();
               var cur = App.current();
-              if (cur && cur.src === 'qq') App.playAt(App.S.qi);
+              var i = (typeof pendingQQPlay === 'number' && pendingQQPlay >= 0) ? pendingQQPlay : App.S.qi;
+              pendingQQPlay = -1;
+              if (cur && cur.src === 'qq') App.playAt(i);
             });
           }
         }).catch(function () {});
@@ -1285,7 +1288,15 @@
     App.on('comments', paintComments);
     App.on('meta', function () { paintBadges(''); });
     App.on('error', function (m) {
-      var t = String(m || '');
+      var t = String((m && m.message) || m || '');
+      if (m && m.needQQ) {
+        /* QQ 没登录：直接把扫码卡片弹出来，扫完自动续播 */
+        pendingQQPlay = App.S.qi;
+        $('#loginSheet').classList.add('on');
+        startLogin('qq');
+        paintBadges('扫完码自动播放');
+        return;
+      }
       toast(t);
       paintBadges(/后端|relay|服务地址/i.test(t) ? '需要连后端才能播' : (t.length > 16 ? t.slice(0, 16) + '…' : t));
     });
