@@ -454,3 +454,5 @@ html[data-theme=light] #toast{background:rgba(20,24,40,.9)}
 #slideLyr{overflow:hidden}
 #lyrBox{touch-action:none;user-select:none}
 .p-panel{-webkit-mask-image:none;mask-image:none}
+.diagbox{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+  font-size:11.5px;line-height:1.75;color:var(--dim);word-break:break-all}

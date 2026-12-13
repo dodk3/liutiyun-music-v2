@@ -720,7 +720,7 @@
 
   /* ================= 我的 ================= */
   function qqSub() {
-    var u = App.qqAccount() || {}, uin = App.qqUin() || u.uin || '';
+    var u = App.qqAccount() || {}, uin = String(App.qqUin() || u.uin || '').replace(/^0+/, '');
     return (u.nick ? esc(u.nick) : 'QQ 音乐已登录') + (uin ? ' · ' + uin : '');
   }
 
@@ -848,13 +848,14 @@
   function renderQQAccount() {
     var body = $('#loginBody'), note = $('#loginNote');
     var u = App.qqAccount() || {};
-    var uin = App.qqUin() || u.uin || '';
+    var uin = String(App.qqUin() || u.uin || '').replace(/^0+/, '') || '';
     var nick = u.nick || 'QQ 音乐用户';
     body.innerHTML = acctCard({
       avatar: u.avatar, nick: nick,
       sub: (uin ? 'QQ ' + uin + ' · ' : '') + '会员曲目按账号权益播放',
       btns: '<div class="acbtns"><button class="btn-primary" id="qqGoPl">我的 QQ 歌单</button>' +
         '<button class="btn-ghost" id="qqOut">退出登录</button></div>' +
+        '<button class="btn-ghost" id="qqDbg" style="width:100%;margin-top:8px">诊断登录态</button>' +
         (u.nick ? '' : '<button class="btn-ghost" id="qqRef" style="width:100%;margin-top:8px">刷新头像昵称</button>')
     });
     note.innerHTML = '登录态只保存在这台设备；退出后 QQ 曲目回到 60 秒试听。';
@@ -868,6 +869,19 @@
     };
     var gp = $('#qqGoPl');
     if (gp) gp.onclick = function () { $('#loginSheet').classList.remove('on'); go('pl'); };
+    var dg = $('#qqDbg');
+    if (dg) dg.onclick = function () {
+      dg.textContent = '诊断中…';
+      App.qqDebug().then(function (d) {
+        dg.textContent = '诊断登录态';
+        var p = d.profile || {};
+        note.innerHTML = '<div class="diagbox">uin ' + esc(String(d.uin)) + ' · cookie ' + d.cookieLen + 'B · logged ' + d.logged +
+          '<br>keys: ' + esc((d.keys || []).join(',')) +
+          '<br>昵称: ' + esc(p.nick || '(空)') + ' / diag ' + esc(p.diag || '-') +
+          '<br>歌单 upcode ' + d.playlists_upcode + ' · 数量 ' + d.playlists_n +
+          '<br>取流 trial ' + d.vkey_trial + ' · logged ' + d.vkey_logged + '</div>';
+      }).catch(function (e) { dg.textContent = '诊断登录态'; toast(e.message || '诊断失败'); });
+    };
     var rf = $('#qqRef');
     if (rf) rf.onclick = function () {
       rf.textContent = '读取中…';

@@ -251,6 +251,10 @@
   }
   /* QQ 登录后读自己的歌单：cookie 里带 uin */
   function qqUin() { var m = String(S.qqCk || '').match(/uin=o?(\d+)/); return m ? m[1] : ''; }
+  function qqDebug() {
+    if (!relay() || !S.qqCk) return Promise.reject(new Error('未登录 QQ 音乐'));
+    return http(relay() + '/api/qq/debug?uin=' + encodeURIComponent(qqUin()) + '&ck=' + encodeURIComponent(S.qqCk), null, 40000);
+  }
   function qqPlaylists() {
     if (!relay()) return Promise.reject(new Error('QQ 歌单需要后端'));
     if (!S.qqCk) return Promise.reject(new Error('先扫码登录 QQ 音乐'));
@@ -626,7 +630,7 @@
     on: on, emit: emit, theme: function () { return theme; }, applyTheme: applyTheme, toggleTheme: toggleTheme,
     esc: esc, https: https, fmt: fmt, ago: ago, bigNum: bigNum, parseInterval: parseInterval, http: http,
     register: register, login: login, logout: logout, refreshMe: refreshMe, user: currentUser,
-    ncm: ncm, mapNcmSong: mapNcmSong, qqSearch: qqSearch, qqPlaylists: qqPlaylists, qqPlaylistSongs: qqPlaylistSongs, qqUin: qqUin, songURL: songURL,
+    ncm: ncm, mapNcmSong: mapNcmSong, qqSearch: qqSearch, qqDebug: qqDebug, qqPlaylists: qqPlaylists, qqPlaylistSongs: qqPlaylistSongs, qqUin: qqUin, songURL: songURL,
     topPlaylists: topPlaylists, newSongs: newSongs, myPlaylists: myPlaylists,
     playlistDetail: playlistDetail, playlistTracks: playlistTracks, account: account,
     playList: playList, playAt: playAt, toggle: toggle, next: next, prev: prev,
