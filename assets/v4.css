@@ -21,11 +21,11 @@ body{background:
   background-attachment:fixed;}
 
 /* 卡片、歌单、列表行 */
-.hero,.card .cv,.row,.hero .miniplay,.acct,.acctCard,.diagbox,.plhead,.plcard{
+.card .cv,.row,.hero .miniplay,.acct,.acctCard,.diagbox,.plhead,.plcard{
   backdrop-filter:blur(26px) saturate(180%);
   -webkit-backdrop-filter:blur(26px) saturate(180%);
 }
-.hero,.row,.hero .miniplay{
+.row,.hero .miniplay{
   background:linear-gradient(150deg,var(--glass-hi),var(--glass) 55%,rgba(255,255,255,.04));
   border:1px solid var(--glass-line);
   box-shadow:var(--glass-shadow);
@@ -39,11 +39,16 @@ body{background:
 [data-theme="light"] .hd{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.4))}
 .tabbar{
   left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));
-  border-radius:22px;border:1px solid var(--glass-line);
-  background:linear-gradient(160deg,var(--glass-hi),var(--glass));
-  box-shadow:0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.28);
+  border-radius:22px;border:1px solid rgba(255,255,255,.1);
+  background:linear-gradient(160deg,rgba(30,33,44,.86),rgba(15,17,24,.92));
+  box-shadow:0 18px 44px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12);
   backdrop-filter:blur(32px) saturate(190%);-webkit-backdrop-filter:blur(32px) saturate(190%);
   padding:8px 10px;
+}
+[data-theme="light"] .tabbar{
+  background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(248,249,255,.92));
+  border-color:rgba(18,24,48,.08);
+  box-shadow:0 18px 44px rgba(24,32,64,.16), inset 0 1px 0 rgba(255,255,255,.9);
 }
 
 /* 迷你播放器：液态玻璃药丸 */
