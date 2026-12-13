@@ -299,18 +299,41 @@
 
   /* ---------------- 播放地址 ---------------- */
   var urlCache = {};
+  /* QQ 歌 → 网易云同名曲兜底（QQ 未登录/VIP 限制时，直接把歌放出来） */
+  function ncmMatch(song) {
+    var kw = (song.name || '') + ' ' + (song.artist || '').split(' / ')[0];
+    return ncm('/search', { keywords: kw.trim(), limit: 6, type: 1 }).then(function (j) {
+      var list = ((j.result || {}).songs) || [];
+      if (!list.length) throw new Error('网易云没找到同名曲');
+      var want = String(song.name || '').replace(/\s/g, '').toLowerCase();
+      var pick = null;
+      for (var i = 0; i < list.length; i++) {
+        var nm = String(list[i].name || '').replace(/\s/g, '').toLowerCase();
+        if (nm === want) { pick = list[i]; break; }
+      }
+      if (!pick) pick = list[0];
+      return ncm('/song/url', { id: pick.id, br: 320000 }).then(function (u) {
+        var d = (u.data || [])[0];
+        if (!d || !d.url) throw new Error('网易云同名曲也没版权');
+        return { url: https(d.url), br: d.br || 0, trial: false, cap: 0, note: '网易云同名曲', alt: 'ncm' };
+      });
+    });
+  }
+
   function songURL(song) {
     var key = song.src + ':' + song.id;
     if (urlCache[key]) return Promise.resolve(urlCache[key]);
     if (song.src === 'qq') {
-      if (!relay()) return Promise.reject(new Error('QQ 播放需要后端：我的 → 服务地址 填 http://你的主机:8088'));
-      if (!S.qqCk) return Promise.reject(new Error('QQ 音乐必须登录后才能取流（未登录没有试听地址），去「我的 → 音乐账号」扫码'));
+      if (!relay()) return ncmMatch(song).catch(function () { return Promise.reject(new Error('QQ 播放需要后端')); });
       return http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
-        if (!j.url) throw new Error(j.note || 'QQ 返回无地址（可能需登录或为 VIP 曲目）');
-        var r = { url: https(j.url), trial: !!j.trial, cap: j.cap || 0, vip: !!j.vip, note: j.note || '' };
-        if (!r.trial) urlCache[key] = r;
-        return r;
-      });
+        if (j.url && !j.trial) {
+          var r = { url: https(j.url), trial: false, cap: 0, br: j.br || 0, note: j.note || '' };
+          urlCache[key] = r;
+          return r;
+        }
+        /* 未登录或 VIP 受限：QQ 给的试听地址是空壳，直接走网易云同名 */
+        return ncmMatch(song);
+      }).catch(function () { return ncmMatch(song); });
     }
     return ncm('/song/url', { id: song.id, br: 320000 }).then(function (j) {
       var d = (j.data || [])[0];

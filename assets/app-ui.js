@@ -517,6 +517,7 @@
     else if (s.src === 'qq' && S.qqCk) b.push('<span class="bg">完整</span>');
     else if (S.br) b.push('<span class="bg">' + Math.round(S.br / 1000) + 'kbps</span>');
     if (s.src === 'qq') b.push('<span class="bg">QQ</span>');
+    if (S.note && s.src === 'qq') b.push('<span class="bg">' + esc(S.note) + '</span>');
     if (extra) b.push('<span class="bg warn">' + esc(extra) + '</span>');
     $('#pBadges').innerHTML = b.join('');
   }
