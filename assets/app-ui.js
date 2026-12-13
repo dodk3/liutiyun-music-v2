@@ -1396,6 +1396,11 @@
   }
 
   function boot() {
+    /* 旧版登录只拿到 QQ 互联票（没有 qm_keyst），留着只会一首首失败，启动时直接清掉逼重扫 */
+    try {
+      var oldCk = String(App.S.qqCk || '');
+      if (oldCk && oldCk.indexOf('qm_keyst=') < 0 && oldCk.indexOf('qqmusic_key=') < 0) App.saveQQCookie('');
+    } catch (e) {}
     App.applyTheme(App.theme());
     paintHeader(); paintLoop(); paintVol();
     bind();
