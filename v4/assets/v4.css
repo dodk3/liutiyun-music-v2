@@ -137,3 +137,55 @@ body{background:
 /* 歌单详情等浮层页里，小窗也要浮在最上层 */
 #mini{z-index:45 !important}
 .detail ~ #mini,.page.show ~ #mini{display:flex}
+
+/* ============ V4.7 播放器整体重做（参考 VoiceHub 播放器布局） ============ */
+#player{background:#050609;overflow:hidden}
+/* 背景：整张封面高斯模糊 + 暗角，随歌曲变化 */
+#pBg{position:absolute;inset:-18%;filter:blur(72px) saturate(180%) brightness(.62);transform:scale(1.25);opacity:.9;transition:opacity .6s}
+#pBg::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,transparent 20%,rgba(0,0,0,.55) 70%),linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.82))}
+#pBlobs{opacity:.28;mix-blend-mode:screen}
+#pWash{background:linear-gradient(180deg,rgba(6,7,10,.15) 0%,rgba(6,7,10,.55) 55%,rgba(6,7,10,.92) 100%)}
+
+/* 顶栏 */
+#player .p-top{padding:calc(10px + env(safe-area-inset-top)) 18px 0}
+#player .pbtn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);color:#fff;font-size:15px}
+#pSrc{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+
+/* 封面页 */
+#player .p-page.pp1{padding:6px 24px 0;justify-content:flex-start;gap:clamp(18px,4vh,34px)}
+#pArt{width:min(74vw,300px);aspect-ratio:1;border-radius:22px;box-shadow:0 30px 70px -20px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.08) inset;transform:scale(.97);transition:transform .5s cubic-bezier(.22,.9,.25,1),box-shadow .5s}
+#player.playing #pArt{transform:scale(1);box-shadow:0 40px 90px -22px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.1) inset}
+#pArt img{border-radius:22px}
+#player .p-title{font-size:clamp(21px,5.6vw,26px);font-weight:700;letter-spacing:-.01em;line-height:1.25}
+#player .p-artist{color:rgba(255,255,255,.6);font-size:13.5px;margin-top:5px}
+#player .p-meta{margin-top:2px}
+#player .p-hint{color:rgba(255,255,255,.34);font-size:11.5px;letter-spacing:.04em}
+
+/* 歌词页：Apple Music 式逐行 */
+#player .p-seg{margin:0 auto 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px}
+#player .p-seg button{border-radius:999px;padding:6px 16px;font-size:12.5px;color:rgba(255,255,255,.66)}
+#player .p-seg button.on{background:rgba(255,255,255,.92);color:#0a0b10;font-weight:600}
+#player .lyr{padding:0 22px}
+#lyrTrack{padding:32vh 0 40vh;transform:translateZ(0)}
+#lyrTrack b,#lyrTrack .ln{display:block;font-size:17px;line-height:1.55;font-weight:600;color:rgba(255,255,255,.34);margin:14px 0;transition:color .35s,transform .45s cubic-bezier(.22,.9,.25,1),opacity .35s;transform-origin:left center}
+#lyrTrack b.on,#lyrTrack .ln.on{color:#fff;font-size:21px;transform:scale(1.02);text-shadow:0 0 30px rgba(255,255,255,.35)}
+#lyrTrack b.on::before,#lyrTrack .ln.on::before{content:"";display:inline-block;width:3px;height:15px;border-radius:2px;background:linear-gradient(180deg,#7b8cff,#57e0d8);margin-right:9px;vertical-align:-2px}
+#player .lyr-focus{display:none}
+
+/* 进度条：细线 + 拖拽圆点 */
+#player .seek{padding:0 2px}
+#player .seek .bar{height:3px;background:rgba(255,255,255,.18);border-radius:99px}
+#player .seek .fill{background:linear-gradient(90deg,#8ea0ff,#4fe3d6);border-radius:99px}
+#player .seek .knob{width:11px;height:11px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);opacity:0;transition:opacity .2s}
+#player .seek:hover .knob,#player .seek.drag .knob{opacity:1}
+#player .times{color:rgba(255,255,255,.5);font-size:11px;letter-spacing:.04em;margin-top:7px}
+
+/* 控制区 */
+#player .p-ctrl{gap:clamp(14px,6vw,30px);margin-top:14px;align-items:center}
+#player .ib{color:rgba(255,255,255,.85)}
+#player .ib svg{width:26px;height:26px;fill:currentColor}
+#player .playbtn{width:64px;height:64px;border-radius:50%;background:linear-gradient(160deg,#fff,#e8ebff);box-shadow:0 12px 34px -8px rgba(120,140,255,.7),0 0 0 1px rgba(255,255,255,.5) inset;color:#0b0d16}
+#player .playbtn svg{width:26px;height:26px;fill:#0b0d16}
+#player .playbtn:active{transform:scale(.95)}
+#player .p-extra{color:rgba(255,255,255,.45);font-size:11px;margin-top:10px}
+#player .p-foot{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
