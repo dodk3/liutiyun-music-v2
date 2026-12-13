@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
 <link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=2">
-<link rel="stylesheet" href="assets/v4.css?v=2">
+<link rel="stylesheet" href="assets/app.css?v=3">
+<link rel="stylesheet" href="assets/v4.css?v=3">
 </head>
 <body>
 
@@ -99,6 +99,7 @@
         <button data-f="confession">表白墙</button>
         <button data-f="daily">日常</button>
         <button data-f="music">音乐分享</button>
+        <button data-f="friends">好友</button>
       </div>
       <div id="commBody"></div>
     </section>
@@ -300,6 +301,16 @@
     </div>
   </div>
 
+  <!-- 私聊弹层 -->
+  <div class="sheet" id="chatSheet">
+    <div class="mask" data-close></div>
+    <div class="panel">
+      <div class="ph"><div><b id="chatTitle">私聊</b><small id="chatSub">消息存在后端，换设备也在</small></div><button class="x" data-close>✕</button></div>
+      <div id="chatList" class="chatlist"></div>
+      <div class="chatbar"><input id="chatInput" maxlength="500" placeholder="说点什么…"><button class="btn-primary" id="chatSend">发送</button></div>
+    </div>
+  </div>
+
   <!-- 设置弹层 -->
   <div class="sheet" id="settings">
     <div class="mask" data-close></div>
@@ -323,7 +334,7 @@
 </div>
 
 <audio id="audio" preload="metadata"></audio>
-<script src="assets/app-core.js?v=2"></script>
-<script src="assets/app-ui.js?v=2"></script>
+<script src="assets/app-core.js?v=3"></script>
+<script src="assets/app-ui.js?v=3"></script>
 </body>
 </html>

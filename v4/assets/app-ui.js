@@ -345,6 +345,53 @@
   /* ================= 社区 ================= */
   var commFilter = 'all', commCache = [];
 
+  var chatPeer = null, chatTimer = null;
+  function renderFriends() {
+    var box = $('#commBody');
+    if (!App.user()) { box.innerHTML = '<div class="empty">登录后可加好友、私聊</div>'; return; }
+    box.innerHTML = '<div class="fadd"><input id="fPhone" maxlength="11" placeholder="对方手机号"><button class="btn-primary" id="fAdd">加好友</button></div><div id="fList"><div class="empty">读取中…</div></div>';
+    $('#fAdd').onclick = function () {
+      var v = $('#fPhone').value.trim();
+      App.friendAdd(v).then(function (j) { toast('已加上 ' + (j.friend && j.friend.nick || '')); renderFriends(); })
+        .catch(function (e) { toast(e.message); });
+    };
+    App.friendsList().then(function (j) {
+      var list = j.list || [];
+      $('#fList').innerHTML = list.length
+        ? list.map(function (f) {
+            return '<div class="fitem" data-peer="' + f.id + '" data-nick="' + esc(f.nick) + '">' +
+              '<div class="fav">' + esc((f.nick || '友').slice(0, 1)) + '</div><div><b>' + esc(f.nick) + '</b>' +
+              '<small style="display:block;color:var(--dim);font-size:11px">' + esc(f.phone || '') + '</small></div></div>';
+          }).join('')
+        : '<div class="empty">还没有好友，上面输入对方手机号加一个</div>';
+      $('#fList').onclick = function (e) {
+        var it = e.target.closest('[data-peer]'); if (!it) return;
+        openChat(it.dataset.peer, it.dataset.nick);
+      };
+    }).catch(function (e) { $('#fList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+  }
+
+  function openChat(peer, nick) {
+    chatPeer = peer;
+    $('#chatTitle').textContent = nick || '私聊';
+    $('#chatSheet').classList.add('on');
+    pullChat();
+    clearInterval(chatTimer);
+    chatTimer = setInterval(pullChat, 5000);
+  }
+  function pullChat() {
+    if (!chatPeer) return;
+    App.messagesOf(chatPeer).then(function (j) {
+      var me = App.user() || {};
+      var list = (j.list || []).slice().reverse();
+      var box = $('#chatList');
+      box.innerHTML = list.length ? list.map(function (m) {
+        return '<div class="m' + (m.from === me.id ? ' me' : '') + '">' + esc(m.text) + '</div>';
+      }).join('') : '<div class="empty">还没有消息，打个招呼</div>';
+      box.scrollTop = box.scrollHeight;
+    }).catch(function () {});
+  }
+
   function renderPet() {
     var box = $('#petCard');
     if (!box) return;
@@ -375,6 +422,7 @@
     $('#btnCommAuth').textContent = me ? ('已登录 · ' + me.nickname) : '登录 / 注册';
     $('#btnCommAuth').style.display = me ? 'none' : '';
     var box = $('#commBody');
+    if (commFilter === 'friends') { renderFriends(); renderPet(); return; }
     box.innerHTML = '<div class="empty">读取中…</div>';
     App.commList(commFilter).then(function (list) {
       commCache = list;
@@ -1165,6 +1213,15 @@
       setAuthMode(b.dataset.mode);
     };
     $('#authGo').onclick = submitAuth;
+    $('#chatSend').onclick = function () {
+      var v = $('#chatInput').value.trim();
+      if (!v || !chatPeer) return;
+      $('#chatInput').value = '';
+      App.sendMessage(chatPeer, v).then(pullChat).catch(function (e) { toast(e.message); });
+    };
+    $('#chatSheet').addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { clearInterval(chatTimer); chatPeer = null; }
+    });
     $('#auPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitAuth(); });
 
     $('#loginSeg').onclick = function (e) {

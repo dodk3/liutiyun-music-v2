@@ -108,3 +108,16 @@ body{background:
 .petcard .pc-btns button{font-size:11px;padding:6px 10px;border-radius:10px;border:1px solid var(--glass-line);
   background:var(--glass);color:var(--txt);font-family:inherit}
 .anonline{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin:6px 0 10px}
+
+/* 好友 & 私聊 */
+.chatlist{height:44vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 10px}
+.chatlist .m{max-width:78%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.5;
+  background:var(--glass);border:1px solid var(--glass-line);align-self:flex-start}
+.chatlist .m.me{align-self:flex-end;background:linear-gradient(140deg,rgba(114,128,255,.85),rgba(90,103,242,.8));border:0;color:#fff}
+.chatbar{display:flex;gap:8px;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.chatbar input{flex:1;padding:12px 14px;border-radius:14px;border:1px solid var(--glass-line);background:var(--glass);color:var(--txt);font-family:inherit;font-size:14px}
+.fadd{display:flex;gap:8px;margin:0 0 12px}
+.fadd input{flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--glass-line);background:var(--glass);color:var(--txt);font-family:inherit}
+.fitem{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;margin:6px 0;
+  background:linear-gradient(150deg,var(--glass-hi),var(--glass));border:1px solid var(--glass-line);cursor:pointer}
+.fitem .fav{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(114,128,255,.25)}
