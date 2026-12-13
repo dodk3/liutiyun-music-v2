@@ -133,3 +133,7 @@ body{background:
 #lyrTrack .ln{transition:opacity .3s,filter .3s,transform .3s}
 #lyrTrack .ln.on{text-shadow:0 0 26px rgba(114,128,255,.55)}
 .p-seg{margin-top:4px}
+
+/* 歌单详情等浮层页里，小窗也要浮在最上层 */
+#mini{z-index:45 !important}
+.detail ~ #mini,.page.show ~ #mini{display:flex}
