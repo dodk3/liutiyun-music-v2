@@ -496,6 +496,8 @@
     page = Math.max(0, Math.min(1, n));
     $('#pPages').style.transform = 'translateX(' + (-page * 50) + '%)';
     $$('#pDots i').forEach(function (d, i) { d.classList.toggle('on', i === page); });
+    var foot = $('#pFoot');
+    if (foot) foot.classList.toggle('hidden', page === 1);
     if (page === 1) {
       lyrKey = '';
       requestAnimationFrame(function () {
@@ -577,8 +579,7 @@
   function paintSong(s) {
     var pl = $('#player');
     $('#pTitle').textContent = s.name;
-    $('#pArtist').textContent = s.artist + (s.album ? ' · ' + s.album : '');
-    $('#pSrc').textContent = s.src === 'qq' ? 'QQ 音乐' : '网易云';
+    $('#pArtist').textContent = s.artist;
     var img = $('#pArtImg'), art = $('#pArt');
     art.classList.toggle('noimg', !s.cover);
     img.onload = function () { art.classList.remove('noimg'); };
@@ -586,7 +587,6 @@
     if (s.cover) img.src = s.cover; else { img.removeAttribute('src'); }
     $('#pBg').style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : '';
     $$('#pBlobs i').forEach(function (b) { b.style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : ''; });
-    $('#btnFav').textContent = isFav(s) ? '♥' : '♡';
     $('#pTrial').classList.remove('on');
     paintBadges('');
     /* 同步歌词屏顶部小封面条 */
@@ -617,11 +617,11 @@
   function paintBadges(extra) {
     var s = App.current(); if (!s) return;
     var b = [];
-    if (S.trial) b.push('<span class="bg warn" id="pTrialTag">试听 ' + (S.cap || 60) + 's</span>');
-    else if (s.src === 'qq' && S.qqCk) b.push('<span class="bg">完整</span>');
-    else if (S.br) b.push('<span class="bg">' + Math.round(S.br / 1000) + 'kbps</span>');
-    if (s.src === 'qq') b.push('<span class="bg">QQ</span>');
-    if (S.note && s.src === 'qq') b.push('<span class="bg">' + esc(S.note) + '</span>');
+    var q = S.br ? (S.br >= 320 ? 'HQ极高' : Math.round(S.br / 1000) + 'kbps') : 'HQ极高';
+    b.push('<span class="bg">' + esc(q) + '</span>');
+    var lyc = s.src === 'qq' ? 'Vkeys·LRC' : '网易云·LRC';
+    b.push('<span class="bg lyric-src"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>' + esc(lyc) + '</span>');
+    if (S.trial) b.push('<span class="bg warn">试听 ' + (S.cap || 60) + 's</span>');
     if (extra) b.push('<span class="bg warn">' + esc(extra) + '</span>');
     $('#pBadges').innerHTML = b.join('');
   }
@@ -809,8 +809,10 @@
   }
 
   function paintLoop() {
-    var m = { seq: '顺序', one: '单曲', rand: '随机' }[S.loop] || '顺序';
-    var el = $('#btnLoop'); if (el) el.textContent = m;
+    var el = $('#btnLoop'); if (!el) return;
+    var t = { seq: '顺序播放', one: '单曲循环', rand: '随机播放' }[S.loop] || '顺序播放';
+    el.title = t;
+    el.classList.toggle('active', S.loop !== 'seq');
   }
 
   function paintVol() {
@@ -1323,13 +1325,6 @@
       var order = ['seq', 'one', 'rand'], i = order.indexOf(S.loop);
       App.setLoop(order[(i + 1) % 3]);
     };
-    $('#btnFav').onclick = toggleFav;
-    $('#pShare').onclick = function () {
-      var s = App.current(); if (!s) return;
-      var text = s.name + ' - ' + s.artist + ' · 流体云音乐';
-      if (navigator.share) navigator.share({ title: text, text: text, url: location.href }).catch(function () {});
-      else { if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + location.href); toast('已复制分享文案'); }
-    };
 
     /* 进度条 */
     var seeking = false;
@@ -1419,8 +1414,6 @@
       toast(t);
       paintBadges(/后端|relay|服务地址/i.test(t) ? '需要连后端才能播' : (t.length > 16 ? t.slice(0, 16) + '…' : t));
     });
-    App.on('loading', function (on) { $('#qTag').textContent = on ? '加载中' : '标准'; });
-    App.on('needtap', function () { $('#qTag').textContent = '点播放'; });
     App.on('recent', paintRecent);
     $('#pTrialBtn').onclick = function () {
       $('#pTrial').classList.remove('on');

@@ -121,42 +121,19 @@ body{background:
 .detail ~ #mini,.page.show ~ #mini{display:flex}
 
 
-/* ============ VoiceHub 播放器覆盖（桌面双栏 / 移动两页） ============ */
+/* ============ VoiceHub 播放器覆盖（移动两页） ============ */
 #player{background:#05060a;color:#fff;--dim:rgba(255,255,255,.62);--dim2:rgba(255,255,255,.42)}
 #player .pwash::after{background:linear-gradient(180deg,rgba(4,5,9,.2),rgba(4,5,9,.06) 30%,rgba(4,5,9,.9))}
-#pBg{filter:blur(64px) saturate(175%) brightness(.55);transform:scale(1.22);opacity:.95}
+#pBg{filter:blur(60px) saturate(1.4) brightness(.4);transform:scale(1.3);opacity:1}
 #pBg::after{background:radial-gradient(120% 90% at 22% 8%,rgba(0,0,0,.1),transparent 55%),linear-gradient(180deg,rgba(4,5,9,.42),rgba(4,5,9,.55) 46%,rgba(4,5,9,.94))}
 #player .p-art.noimg,#player .lh-art.noimg{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.05))}
 #player .p-art.noimg .art-ph{color:rgba(255,255,255,.3);background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.05))}
 #player .pbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(20px)}
-#player .p-src{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.72)}
-
-/* 底部：直接控制栏 + 细线进度，无玻璃卡片 */
-#player .p-foot{background:none;padding:0 clamp(14px,3vw,30px) calc(14px + env(safe-area-inset-bottom))}
-.p-dock{max-width:1080px;margin:0 auto}
-#player .p-ctrl{margin-top:2px}
-#player .ib{color:rgba(255,255,255,.86)}
-#player .ib svg{width:22px;height:22px}
-#player .playbtn{width:58px;height:58px;color:#0a0b12;background:linear-gradient(160deg,#fff,#e6eaff);box-shadow:0 16px 40px -12px rgba(130,150,255,.75),0 0 0 1px rgba(255,255,255,.6) inset}
-#player .playbtn svg{width:24px;height:24px;fill:#0a0b12}
-#player .playbtn:active{transform:scale(.95)}
-#player .seek .bar{background:rgba(255,255,255,.22)}
-#player .seek .fill{background:#fff}
-#player .times{color:rgba(255,255,255,.46)}
-#player .vol{color:rgba(255,255,255,.42)}
-#player .vol .track{background:rgba(255,255,255,.2)}
-#player .vol .track i{background:rgba(255,255,255,.75)}
 
 /* 两页横滑（应用壳为窄栏，始终单列布局） */
 #player .p-pages{width:200%}
 #player .p-page{flex:0 0 50%;width:50%}
-#player .pp1{gap:clamp(16px,3.6vh,28px)}
-#player .p-art{width:min(64%,228px);border-radius:20px}
-#player .p-title{font-size:22px}
-#player .p-meta{margin-top:4px}
+#player .pp1{gap:2.5rem}
 #player #lyrTrack{padding:30% 16px 36%}
 #player .lrc-line .content{font-size:16px}
 #player .lrc-line.on .content{font-size:20px}
-#player .pc-side .vol{display:none}
-#player .playbtn{width:54px;height:54px}
-#player .ib{width:38px;height:38px}
