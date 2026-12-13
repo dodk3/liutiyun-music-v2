@@ -93,10 +93,12 @@
           <button class="btn-ghost" id="btnCommAuth">登录 / 注册</button>
         </div>
       </div>
+      <div id="petCard" class="petcard"></div>
       <div class="comm-filter" id="commFilter">
         <button class="on" data-f="all">全部</button>
-        <button data-f="mine">我的</button>
-        <button data-f="song">带歌</button>
+        <button data-f="confession">表白墙</button>
+        <button data-f="daily">日常</button>
+        <button data-f="music">音乐分享</button>
       </div>
       <div id="commBody"></div>
     </section>
@@ -256,7 +258,7 @@
         <button data-mode="login">登录</button>
       </div>
       <div class="field" id="fNick"><label>昵称</label><input id="auNick" maxlength="20" placeholder="社区里显示的名字"></div>
-      <div class="field"><label>账号</label><input id="auName" maxlength="20" placeholder="2–20 位字母 / 数字 / 下划线" autocomplete="username"></div>
+      <div class="field"><label>手机号</label><input id="auName" maxlength="20" placeholder="11 位手机号" autocomplete="username"></div>
       <div class="field"><label>密码</label><input id="auPass" type="password" maxlength="32" placeholder="至少 6 位" autocomplete="current-password"></div>
       <div class="rowbtns"><button class="btn-primary" id="authGo">注册并登录</button></div>
       <div class="tiny" id="authNote"></div>
@@ -286,7 +288,14 @@
     <div class="panel">
       <div class="ph"><div><b>发一条</b><small>分享此刻在听的歌</small></div><button class="x" data-close>✕</button></div>
       <div id="cpSong" style="margin-bottom:10px"></div>
+      <div class="field"><label>发到</label>
+        <select id="cpKind">
+          <option value="daily">日常分享</option>
+          <option value="confession">表白墙</option>
+          <option value="music">音乐分享</option>
+        </select></div>
       <div class="field"><textarea id="cpText" rows="4" maxlength="500" placeholder="说点什么…"></textarea></div>
+      <label class="anonline"><input type="checkbox" id="cpAnon"> 匿名发布（表白墙常用）</label>
       <div class="rowbtns"><button class="btn-primary" id="cpSend">发布</button></div>
     </div>
   </div>

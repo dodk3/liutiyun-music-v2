@@ -135,7 +135,7 @@
     if (!r) return Promise.reject(new Error('未连接后端'));
     var o = Object.assign({}, opt || {});
     o.headers = Object.assign({}, o.headers || {});
-    if (AUTH.token && AUTH.token !== 'local') o.headers.Authorization = 'Bearer ' + AUTH.token;
+    if (AUTH.token && AUTH.token !== 'local') o.headers['X-Token'] = AUTH.token;
     return http(r + path, o, 20000);
   }
 
@@ -158,47 +158,34 @@
   }
   function currentUser() { return AUTH.user; }
 
-  function register(username, password, nickname) {
-    username = String(username || '').trim();
-    nickname = String(nickname || '').trim() || username;
-    if (!/^[A-Za-z0-9_]{2,20}$/.test(username)) return Promise.reject(new Error('账号 2–20 位，只能是字母、数字、下划线'));
+  function normUser(u) {
+    return { id: u.id, phone: u.phone || '', nickname: u.nick || u.nickname || ('云友' + u.id), avatar: u.avatar || '', bio: u.bio || '' };
+  }
+  function register(phone, password, nickname) {
+    phone = String(phone || '').trim();
+    nickname = String(nickname || '').trim();
+    if (!/^1\d{10}$/.test(phone)) return Promise.reject(new Error('手机号要 11 位，且以 1 开头'));
     if (String(password || '').length < 6) return Promise.reject(new Error('密码至少 6 位'));
-
-    if (!online()) {
-      var db = readJSON(LS.users, {});
-      if (db[username]) return Promise.reject(new Error('这个账号已存在（本地）'));
-      db[username] = { nickname: nickname, p: btoa(unescape(encodeURIComponent(password))) };
-      write(LS.users, JSON.stringify(db));
-      var lu = { id: 'local_' + username, username: username, nickname: nickname, color: '#7280ff', local: true };
-      authSet('local', lu);
-      return Promise.resolve(lu);
-    }
-    return api('/api/auth/register', {
+    if (!online()) return Promise.reject(new Error('没连后端，账号必须存后端'));
+    return api('/api/v4/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username, password: password, nickname: nickname })
-    }).then(function (j) { authSet(j.token, j.user); return j.user; });
+      body: JSON.stringify({ phone: phone, pass: password, nick: nickname })
+    }).then(function (j) { authSet(j.token, normUser(j.user)); return AUTH.user; });
   }
 
-  function login(username, password) {
-    username = String(username || '').trim();
-    if (!online()) {
-      var db = readJSON(LS.users, {});
-      var rec = db[username];
-      if (!rec) return Promise.reject(new Error('本地没有这个账号，先注册'));
-      if (rec.p !== btoa(unescape(encodeURIComponent(String(password || ''))))) return Promise.reject(new Error('密码不对'));
-      var lu = { id: 'local_' + username, username: username, nickname: rec.nickname, color: '#7280ff', local: true };
-      authSet('local', lu);
-      return Promise.resolve(lu);
-    }
-    return api('/api/auth/login', {
+  function login(phone, password) {
+    phone = String(phone || '').trim();
+    if (!phone) return Promise.reject(new Error('先填手机号'));
+    if (!online()) return Promise.reject(new Error('没连后端，账号必须存后端'));
+    return api('/api/v4/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username, password: password })
-    }).then(function (j) { authSet(j.token, j.user); return j.user; });
+      body: JSON.stringify({ phone: phone, pass: password })
+    }).then(function (j) { authSet(j.token, normUser(j.user)); return AUTH.user; });
   }
 
   function logout() {
     if (online() && AUTH.token && AUTH.token !== 'local') {
-      api('/api/auth/logout', { method: 'POST' }).catch(function () {});
+      api('/api/v4/auth/logout', { method: 'POST' }).catch(function () {});
     }
     authSet('', null);
     return Promise.resolve();
@@ -206,7 +193,7 @@
 
   function refreshMe() {
     if (!online() || !AUTH.token || AUTH.token === 'local') return Promise.resolve(AUTH.user);
-    return api('/api/auth/me').then(function (j) { authSet(AUTH.token, j.user); return j.user; }).catch(function () { return AUTH.user; });
+    return api('/api/v4/auth/me').then(function (j) { authSet(AUTH.token, normUser(j.user)); return AUTH.user; }).catch(function () { return AUTH.user; });
   }
 
   /* ---------------- 网易云 API ---------------- */
@@ -627,44 +614,61 @@
   function localPosts() { return readJSON(LS.comm, []); }
   function saveLocal(list) { write(LS.comm, JSON.stringify(list.slice(0, 200))); }
 
-  function commList() {
-    if (!relay()) return Promise.resolve(localPosts());
-    return api('/api/comm/list').then(function (j) { return j.posts || []; })
-      .catch(function () { return localPosts(); });
+  function mapPost(p) {
+    var me = AUTH.user;
+    return {
+      id: p.id, uid: p.author && p.author.id, name: (p.author && p.author.nick) || '云友',
+      color: '#7280ff', text: p.text || '', song: p.song && p.song.id ? p.song : null,
+      ts: (p.ts || 0) * 1000, likes: p.likes || 0, liked: false,
+      kind: p.kind, anon: p.anon, mine: !!(me && p.author && p.author.id === me.id && !p.anon)
+    };
   }
-  function commPost(text, song) {
+  function commList(kind) {
+    if (!relay()) return Promise.resolve([]);
+    return api('/api/v4/community/feed?kind=' + encodeURIComponent(kind || 'all') + '&limit=50')
+      .then(function (j) { return (j.list || []).map(mapPost); })
+      .catch(function () { return []; });
+  }
+  function commPost(text, song, extra) {
     var me = AUTH.user;
     if (!me) return Promise.reject(new Error('请先注册 / 登录'));
-    var clean = song ? { id: song.id, src: song.src, mid: song.mid, name: song.name, artist: song.artist, cover: song.cover } : null;
-    if (!online()) {
-      var p = {
-        id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6),
-        uid: me.id, name: me.nickname, color: me.color, text: String(text || '').slice(0, 500),
-        song: song ? clean : null, ts: Date.now(), likes: 0, liked: false, mine: true
-      };
-      var local = localPosts(); local.unshift(p); saveLocal(local);
-      return Promise.resolve(p);
-    }
-    return api('/api/comm/post', {
+    extra = extra || {};
+    var kind = extra.kind || (song ? 'music' : 'daily');
+    var clean = song ? { id: song.id, src: song.src, name: song.name, artist: song.artist, cover: song.cover } : null;
+    return api('/api/v4/community/post', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: String(text || '').slice(0, 500), song: song ? clean : null })
-    }).then(function (j) { return j.post; });
+      body: JSON.stringify({ kind: kind, text: String(text || '').slice(0, 500), anon: extra.anon ? 1 : 0, song: clean })
+    }).then(function () { return commList(); });
   }
   function commDel(id) {
-    if (!online()) { saveLocal(localPosts().filter(function (p) { return p.id !== id; })); return Promise.resolve(); }
-    return api('/api/comm/del', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+    return api('/api/v4/community/del', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id) })
+    });
   }
   function commLike(id) {
-    if (!online()) {
-      var local = localPosts().map(function (p) {
-        if (p.id !== id) return p;
-        p.liked = !p.liked; p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
-        return p;
-      });
-      saveLocal(local);
-      return Promise.resolve();
-    }
-    return api('/api/comm/like', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+    return api('/api/v4/community/like', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ post_id: Number(id) })
+    }).then(function (j) { return j.likes; });
+  }
+  function petGet() { return api('/api/v4/pet'); }
+  function petAct(act, name) {
+    return api('/api/v4/pet/action', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ act: act, name: name || '' })
+    }).then(function (j) { return j.pet; });
+  }
+  function friendsList() { return api('/api/v4/friends'); }
+  function friendAdd(phone) {
+    return api('/api/v4/friends/add', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: phone })
+    });
+  }
+  function chatsList() { return api('/api/v4/messages'); }
+  function messagesOf(peer) { return api('/api/v4/messages?peer=' + encodeURIComponent(peer)); }
+  function sendMessage(to, text) {
+    return api('/api/v4/messages/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: Number(to), text: text })
+    });
   }
 
   /* ---------------- 导出 ---------------- */
@@ -681,6 +685,7 @@
     lyric: function () { return lyr; }, loadComments: loadComments,
     backendVer: backendVer, probeRelay: probeRelay, getBVer: function () { return BV; }, ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie, qqProfile: qqProfile, qqAccount: qqAccount, qqLogout: qqLogout, ncmLogout: ncmLogout, ncmProfile: ncmProfile,
     qqQR: qqQR, qqQRCheck: qqQRCheck,
-    commList: commList, commPost: commPost, commDel: commDel, commLike: commLike
+    commList: commList, petGet: petGet, petAct: petAct, friendsList: friendsList, friendAdd: friendAdd,
+    chatsList: chatsList, messagesOf: messagesOf, sendMessage: sendMessage, commPost: commPost, commDel: commDel, commLike: commLike
   };
 })(window);

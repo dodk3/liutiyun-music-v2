@@ -89,3 +89,22 @@ body{background:
 
 /* V4 小窗播放提示 */
 #mini .v4tip{font-size:9.5px;letter-spacing:.5px;color:var(--dim2)}
+
+/* 宠物卡 + 匿名行 */
+.petcard{margin:14px 0 12px}
+.petcard .pc-in{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;
+  background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.07));
+  border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);
+  backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%)}
+.petcard .pc-av{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:26px;
+  background:radial-gradient(circle at 30% 25%,rgba(114,128,255,.5),rgba(63,216,201,.35))}
+.petcard .pc-main{flex:1;min-width:0}
+.petcard .pc-main b{display:block;font-size:14px}
+.petcard .pc-main small{display:block;font-size:11px;color:var(--dim);margin-top:3px}
+.petcard .pc-bars{display:flex;gap:10px;margin-top:6px}
+.petcard .pc-bar{flex:1;height:5px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.petcard .pc-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.petcard .pc-btns{display:flex;flex-direction:column;gap:6px}
+.petcard .pc-btns button{font-size:11px;padding:6px 10px;border-radius:10px;border:1px solid var(--glass-line);
+  background:var(--glass);color:var(--txt);font-family:inherit}
+.anonline{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin:6px 0 10px}

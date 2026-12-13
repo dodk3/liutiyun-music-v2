@@ -345,6 +345,28 @@
   /* ================= 社区 ================= */
   var commFilter = 'all', commCache = [];
 
+  function renderPet() {
+    var box = $('#petCard');
+    if (!box) return;
+    if (!App.user()) { box.innerHTML = ''; return; }
+    App.petGet().then(function (j) {
+      var p = j.pet || {};
+      box.innerHTML = '<div class="pc-in"><div class="pc-av">☁️</div>' +
+        '<div class="pc-main"><b>' + esc(p.name || '小云') + ' · Lv.' + (p.level || 1) + '</b>' +
+        '<small>经验 ' + (p.exp || 0) + '/' + (p.next_exp || 100) + '</small>' +
+        '<div class="pc-bars"><div class="pc-bar" title="饱食"><i style="width:' + (p.hunger || 0) + '%"></i></div>' +
+        '<div class="pc-bar" title="心情"><i style="width:' + (p.mood || 0) + '%"></i></div></div></div>' +
+        '<div class="pc-btns"><button data-pet="feed">喂一口</button><button data-pet="play">陪它玩</button></div></div>';
+      box.onclick = function (e) {
+        var b = e.target.closest('[data-pet]');
+        if (!b) return;
+        b.disabled = true;
+        App.petAct(b.dataset.pet).then(function () { renderPet(); toast(b.dataset.pet === 'feed' ? '它吃饱啦' : '它开心了一点'); })
+          .catch(function (err) { b.disabled = false; toast(err.message); });
+      };
+    }).catch(function () { box.innerHTML = ''; });
+  }
+
   function renderComm() {
     var me = App.user();
     $('#commSub').textContent = App.online()
@@ -354,19 +376,16 @@
     $('#btnCommAuth').style.display = me ? 'none' : '';
     var box = $('#commBody');
     box.innerHTML = '<div class="empty">读取中…</div>';
-    App.commList().then(function (list) {
+    App.commList(commFilter).then(function (list) {
       commCache = list;
       paintComm();
     }).catch(function () { box.innerHTML = '<div class="empty">社区读取失败</div>'; });
+    renderPet();
   }
 
   function paintComm() {
     var me = App.user();
-    var list = commCache.filter(function (p) {
-      if (commFilter === 'mine') return me && p.uid === me.id;
-      if (commFilter === 'song') return !!p.song;
-      return true;
-    });
+    var list = commCache;
     var box = $('#commBody');
     if (!list.length) {
       box.innerHTML = '<div class="empty">' + (commFilter === 'mine' ? '你还没发过，点「发一条」' : '还没有动态，做第一个') + '</div>';
@@ -1093,6 +1112,7 @@
       var b = e.target.closest('[data-f]'); if (!b) return;
       commFilter = b.dataset.f;
       $$('#commFilter button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderComm(); return;
       paintComm();
     };
     $('#commBody').onclick = function (e) {
@@ -1129,7 +1149,9 @@
       if (!txt) return toast('写点什么再发');
       var btn = this;
       btn.disabled = true;
-      App.commPost(txt, App.current()).then(function () {
+      var kd = $('#cpKind') ? $('#cpKind').value : 'daily';
+      var an = $('#cpAnon') && $('#cpAnon').checked;
+      App.commPost(txt, (kd === 'music' ? App.current() : null), { kind: kd, anon: an }).then(function () {
         btn.disabled = false;
         $('#composer').classList.remove('on');
         toast('已发布');
