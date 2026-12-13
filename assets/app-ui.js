@@ -325,7 +325,11 @@
       var list = r.songs || [];
       if (!list.length) {
         c.done = true;
-        if (!c.songs.length) $('#dtList').innerHTML = '<div class="empty sm">这个歌单没读到歌（可能全是版权受限曲目，或登录已过期）</div>';
+        if (!c.songs.length) {
+          $('#dtList').innerHTML = '<div class="empty sm">这个歌单没读到歌（可能全是版权受限曲目，或登录已过期）<br><button class="btn-ghost" id="plRetry" style="margin-top:10px">重新读取</button></div>';
+          var rt = $('#plRetry');
+          if (rt) rt.onclick = function () { c.done = false; c.page = 1; loadQQPlPage(c); };
+        }
         return;
       }
       var offset = c.songs.length;
@@ -510,6 +514,7 @@
     var s = App.current(); if (!s) return;
     var b = [];
     if (S.trial) b.push('<span class="bg warn" id="pTrialTag">试听 ' + (S.cap || 60) + 's</span>');
+    else if (s.src === 'qq' && S.qqCk) b.push('<span class="bg">完整</span>');
     else if (S.br) b.push('<span class="bg">' + Math.round(S.br / 1000) + 'kbps</span>');
     if (s.src === 'qq') b.push('<span class="bg">QQ</span>');
     if (extra) b.push('<span class="bg warn">' + esc(extra) + '</span>');
