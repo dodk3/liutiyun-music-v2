@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>流体云音乐 V4</title>
-<meta name="build" content="v6.0.0-20261213">
+<meta name="build" content="v6.3.0-20261213">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237280ff'/%3E%3Cstop offset='1' stop-color='%233fd8c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2307080d'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='15' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
 <link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=11">
-<link rel="stylesheet" href="assets/v4.css?v=11">
+<link rel="stylesheet" href="assets/app.css?v=12">
+<link rel="stylesheet" href="assets/v4.css?v=12">
 </head>
 <body>
 
@@ -184,6 +184,7 @@
     </div>
 
     <div class="p-pages" id="pPages">
+      <!-- 屏1 唱片封面 -->
       <section class="p-page pp1">
         <div class="p-art noimg" id="pArt"><i class="art-ph">♪</i><img id="pArtImg" alt=""></div>
         <div class="p-meta">
@@ -191,28 +192,30 @@
           <p class="p-artist" id="pArtist">选一首歌开始</p>
           <div class="p-badges" id="pBadges"></div>
         </div>
-        <div class="p-hint">左滑看歌词与评论 →</div>
       </section>
 
+      <!-- 屏2 歌词 -->
       <section class="p-page pp2">
-        <div class="p-seg" id="pSeg">
-          <button class="on" data-tab="lyr">歌词</button>
-          <button data-tab="cmt">评论 <em id="cmtN">0</em></button>
+        <div class="lyr-head" id="lyrHead">
+          <div class="lh-art noimg" id="lhArt"><img id="lhArtImg" alt=""></div>
+          <div class="lh-meta"><b id="lhTitle">未播放</b><i id="lhArtist">选一首歌开始</i></div>
         </div>
-        <div class="lyr-mini" id="lyrMini" style="display:none"><b id="lyrMiniNow">—</b><i id="lyrMiniNext"></i></div>
-        <div class="p-panel" id="pPanel">
-          <div class="p-slide" id="slideLyr">
-            <div class="lyr" id="lyrBox"><div class="lyr-track" id="lyrTrack"><b class="on">暂无歌词</b></div></div>
-          </div>
-          <div class="p-slide" id="slideCmt">
-            <div class="cmt" id="cmtBox"></div>
-          </div>
+        <div class="p-slide slide-lyr" id="slideLyr">
+          <div class="lyr" id="lyrBox"><div class="lyr-track" id="lyrTrack"><b class="on">暂无歌词</b></div></div>
         </div>
         <div class="lyr-focus" id="lyrFocus"></div>
       </section>
+
+      <!-- 屏3 评论 -->
+      <section class="p-page pp3">
+        <div class="cmt-head"><b>评论</b><em id="cmtN">0</em></div>
+        <div class="p-slide slide-cmt" id="slideCmt">
+          <div class="cmt" id="cmtBox"></div>
+        </div>
+      </section>
     </div>
 
-    <div class="p-dots" id="pDots"><i class="on"></i><i></i></div>
+    <div class="p-dots" id="pDots"><i class="on"></i><i></i><i></i></div>
 
     <div class="p-trial" id="pTrial">
       <div class="pt-card">
@@ -342,7 +345,7 @@
 </div>
 
 <audio id="audio" preload="metadata"></audio>
-<script src="assets/app-core.js?v=11"></script>
-<script src="assets/app-ui.js?v=11"></script>
+<script src="assets/app-core.js?v=12"></script>
+<script src="assets/app-ui.js?v=12"></script>
 </body>
 </html>
