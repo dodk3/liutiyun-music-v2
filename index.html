@@ -6,13 +6,14 @@
 <meta name="theme-color" content="#06070b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>流体云音乐 V3</title>
-<meta name="build" content="v3.8.1-20261213">
+<title>流体云音乐 V4</title>
+<meta name="build" content="v6.0.0-20261213">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237280ff'/%3E%3Cstop offset='1' stop-color='%233fd8c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2307080d'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='15' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
 <link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=60">
+<link rel="stylesheet" href="assets/app.css?v=11">
+<link rel="stylesheet" href="assets/v4.css?v=11">
 </head>
 <body>
 
@@ -25,7 +26,7 @@
       <div class="sp-core">流</div>
     </div>
     <div class="sp-name">流体云<em>·</em>音乐</div>
-    <div class="sp-sub">L I U T I Y U N &nbsp; V 3</div>
+    <div class="sp-sub">L I U T I Y U N &nbsp; V 4</div>
     <div class="sp-bar"><i></i></div>
   </div>
 </div>
@@ -34,7 +35,7 @@
 
 <div id="app">
   <header class="hd">
-    <div class="brand"><span class="dot"></span>流体云<small>V3</small></div>
+    <div class="brand"><span class="dot"></span>流体云<small>V4</small></div>
     <div class="grow"></div>
     <button class="hbtn" id="btnTheme" title="黑白主题">☾</button>
     <button class="hbtn" id="btnLogin" title="登录">登录</button>
@@ -92,10 +93,13 @@
           <button class="btn-ghost" id="btnCommAuth">登录 / 注册</button>
         </div>
       </div>
+      <div id="petCard" class="petcard"></div>
       <div class="comm-filter" id="commFilter">
         <button class="on" data-f="all">全部</button>
-        <button data-f="mine">我的</button>
-        <button data-f="song">带歌</button>
+        <button data-f="confession">表白墙</button>
+        <button data-f="daily">日常</button>
+        <button data-f="music">音乐分享</button>
+        <button data-f="friends">好友</button>
       </div>
       <div id="commBody"></div>
     </section>
@@ -220,24 +224,32 @@
     </div>
 
     <div class="p-foot">
-      <div class="seek" id="seek"><div class="bar"><div class="fill" id="seekFill"></div><i class="capmark" id="capMark"></i><div class="knob" id="seekKnob"></div></div></div>
-      <div class="times"><span id="tNow">00:00</span><span id="tAll">00:00</span></div>
-      <div class="p-ctrl">
-        <button class="ib" id="btnLoop" aria-label="循环模式">顺序</button>
-        <button class="ib" id="btnPrev" aria-label="上一首">
-          <svg viewBox="0 0 24 24"><path d="M7 6h2.5v12H7zM19 6.2 9.5 12 19 17.8z"/></svg>
-        </button>
-        <button class="playbtn" id="btnPlay" aria-label="播放">
-          <span id="btnPlayIcon"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-        </button>
-        <button class="ib" id="btnNext" aria-label="下一首">
-          <svg viewBox="0 0 24 24"><path d="M14.5 6H17v12h-2.5zM5 6.2 14.5 12 5 17.8z"/></svg>
-        </button>
-        <button class="ib" id="btnFav" aria-label="收藏">♡</button>
-      </div>
-      <div class="p-extra">
-        <div class="vol"><span>音量</span><div class="track" id="volTrack"><i id="volFill"></i></div></div>
-        <span id="qTag">标准</span>
+      <div class="p-dock">
+        <div class="p-progress">
+          <div class="seek" id="seek"><div class="bar"><div class="fill" id="seekFill"></div><i class="capmark" id="capMark"></i><div class="knob" id="seekKnob"></div></div></div>
+          <div class="times"><span id="tNow">00:00</span><span id="tAll">00:00</span></div>
+        </div>
+        <div class="p-ctrl">
+          <div class="pc-side">
+            <button class="ib pill" id="btnLoop" aria-label="循环模式">顺序</button>
+          </div>
+          <div class="pc-mid">
+            <button class="ib" id="btnPrev" aria-label="上一首">
+              <svg viewBox="0 0 24 24"><path d="M7 6h2.5v12H7zM19 6.2 9.5 12 19 17.8z"/></svg>
+            </button>
+            <button class="playbtn" id="btnPlay" aria-label="播放">
+              <span id="btnPlayIcon"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+            </button>
+            <button class="ib" id="btnNext" aria-label="下一首">
+              <svg viewBox="0 0 24 24"><path d="M14.5 6H17v12h-2.5zM5 6.2 14.5 12 5 17.8z"/></svg>
+            </button>
+          </div>
+          <div class="pc-side end">
+            <button class="ib" id="btnFav" aria-label="收藏">♡</button>
+            <div class="vol"><span>音量</span><div class="track" id="volTrack"><i id="volFill"></i></div></div>
+            <span id="qTag">标准</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -255,7 +267,7 @@
         <button data-mode="login">登录</button>
       </div>
       <div class="field" id="fNick"><label>昵称</label><input id="auNick" maxlength="20" placeholder="社区里显示的名字"></div>
-      <div class="field"><label>账号</label><input id="auName" maxlength="20" placeholder="2–20 位字母 / 数字 / 下划线" autocomplete="username"></div>
+      <div class="field"><label>手机号</label><input id="auName" maxlength="20" placeholder="11 位手机号" autocomplete="username"></div>
       <div class="field"><label>密码</label><input id="auPass" type="password" maxlength="32" placeholder="至少 6 位" autocomplete="current-password"></div>
       <div class="rowbtns"><button class="btn-primary" id="authGo">注册并登录</button></div>
       <div class="tiny" id="authNote"></div>
@@ -285,8 +297,25 @@
     <div class="panel">
       <div class="ph"><div><b>发一条</b><small>分享此刻在听的歌</small></div><button class="x" data-close>✕</button></div>
       <div id="cpSong" style="margin-bottom:10px"></div>
+      <div class="field"><label>发到</label>
+        <select id="cpKind">
+          <option value="daily">日常分享</option>
+          <option value="confession">表白墙</option>
+          <option value="music">音乐分享</option>
+        </select></div>
       <div class="field"><textarea id="cpText" rows="4" maxlength="500" placeholder="说点什么…"></textarea></div>
+      <label class="anonline"><input type="checkbox" id="cpAnon"> 匿名发布（表白墙常用）</label>
       <div class="rowbtns"><button class="btn-primary" id="cpSend">发布</button></div>
+    </div>
+  </div>
+
+  <!-- 私聊弹层 -->
+  <div class="sheet" id="chatSheet">
+    <div class="mask" data-close></div>
+    <div class="panel">
+      <div class="ph"><div><b id="chatTitle">私聊</b><small id="chatSub">消息存在后端，换设备也在</small></div><button class="x" data-close>✕</button></div>
+      <div id="chatList" class="chatlist"></div>
+      <div class="chatbar"><input id="chatInput" maxlength="500" placeholder="说点什么…"><button class="btn-primary" id="chatSend">发送</button></div>
     </div>
   </div>
 
@@ -313,7 +342,7 @@
 </div>
 
 <audio id="audio" preload="metadata"></audio>
-<script src="assets/app-core.js?v=60"></script>
-<script src="assets/app-ui.js?v=60"></script>
+<script src="assets/app-core.js?v=11"></script>
+<script src="assets/app-ui.js?v=11"></script>
 </body>
 </html>
