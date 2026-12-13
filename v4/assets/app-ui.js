@@ -470,6 +470,14 @@
 
   /* ================= 播放器 ================= */
   var TINT = {}, page = 0, lastPanel = 'lyr';
+  function popMini() {
+    var m = document.getElementById('mini');
+    if (!m) return;
+    m.classList.remove('v4in');
+    void m.offsetWidth;
+    m.classList.add('v4in');
+  }
+
   function openPlayer() {
     $('#player').classList.add('on');
     document.body.style.overflow = 'hidden';

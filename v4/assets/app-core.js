@@ -361,6 +361,10 @@
     S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0;
     var token = ++PLAY_TOKEN;
     emit('song', s);
+    try {
+      var mm = document.getElementById('mini');
+      if (mm) { mm.classList.remove('v4in'); void mm.offsetWidth; mm.classList.add('v4in'); mm.style.display = ''; }
+    } catch (e) {}
     audio.pause();
     emit('loading', true);
     songURL(s).then(function (r) {

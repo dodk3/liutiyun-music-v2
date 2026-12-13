@@ -121,3 +121,15 @@ body{background:
 .fitem{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;margin:6px 0;
   background:linear-gradient(150deg,var(--glass-hi),var(--glass));border:1px solid var(--glass-line);cursor:pointer}
 .fitem .fav{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(114,128,255,.25)}
+
+/* 小窗：点歌后从底部滑出并常驻 */
+#mini{transition:transform .42s cubic-bezier(.22,.9,.25,1.1),opacity .3s}
+#mini.v4in{animation:miniIn .46s cubic-bezier(.22,.9,.25,1.05)}
+@keyframes miniIn{0%{transform:translateY(120%) scale(.94);opacity:0}60%{transform:translateY(-4px) scale(1.01);opacity:1}100%{transform:none;opacity:1}}
+
+/* 歌词排版：更松更亮的玻璃卡 */
+.p-slide .lyrbox,#lyrBox{margin-top:6px}
+#lyrTrack{padding:18px 6px}
+#lyrTrack .ln{transition:opacity .3s,filter .3s,transform .3s}
+#lyrTrack .ln.on{text-shadow:0 0 26px rgba(114,128,255,.55)}
+.p-seg{margin-top:4px}
