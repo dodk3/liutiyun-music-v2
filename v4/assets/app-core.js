@@ -363,7 +363,16 @@
     emit('song', s);
     try {
       var mm = document.getElementById('mini');
-      if (mm) { mm.classList.remove('v4in'); void mm.offsetWidth; mm.classList.add('v4in'); mm.style.display = ''; }
+      if (mm) {
+        var wasPlaying = !audio.paused;
+        mm.style.display = '';
+        mm.classList.add('show');
+        if (wasPlaying) {
+          mm.classList.remove('v4in');
+        } else {
+          mm.classList.remove('v4in'); void mm.offsetWidth; mm.classList.add('v4in');
+        }
+      }
     } catch (e) {}
     audio.pause();
     emit('loading', true);
