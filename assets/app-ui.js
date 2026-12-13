@@ -470,6 +470,12 @@
 
   /* ================= 播放器 ================= */
   var TINT = {}, page = 0, lastPanel = 'lyr', activePanel = 'lyr';
+  var lyrSet = (function () {
+    var d = { fontSize: 16, offset: 0, trans: false, roma: false };
+    try { return Object.assign(d, JSON.parse(localStorage.getItem('fc3.lyrset') || '{}')); } catch (e) { return d; }
+  })();
+  function saveLyrSet() { try { localStorage.setItem('fc3.lyrset', JSON.stringify(lyrSet)); } catch (e) {} }
+  function applyLyrFont() { var tr = lyrTrackEl(); if (tr) tr.style.setProperty('--lyr-font', lyrSet.fontSize + 'px'); }
   function popMini() {
     var m = document.getElementById('mini');
     if (!m) return;
@@ -681,6 +687,7 @@
     var list = cleanLyric(App.lyric());
     var box = $('#lyrBox'), track = lyrTrackEl();
     if (!box || !track) return;
+    applyLyrFont();
     if (!list.length) {
       if (lyrKey !== 'empty') {
         track.innerHTML = '<div class="lyric-message-container"><span class="message-text">这似乎是一首纯音乐呢，请尽情欣赏它吧！</span></div>';
@@ -703,8 +710,9 @@
       void track.offsetWidth;
       track.classList.add('lyr-in');
     }
+    var eff = t - lyrSet.offset / 1000;
     var idx = -1;
-    for (var i = 0; i < list.length; i++) { if (list[i].t <= t) idx = i; else break; }
+    for (var i = 0; i < list.length; i++) { if (list[i].t <= eff) idx = i; else break; }
     if (idx !== lastLyrIdx) {
       lastLyrIdx = idx;
       lyrItems.forEach(function (el, j) {
@@ -808,11 +816,18 @@
     if (b) b.innerHTML = svg;
   }
 
+  var LOOP_ICONS = {
+    seq: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+    one: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M12 9.5v5M9.75 9.5h4.5" stroke-width="1.6"/></svg>',
+    rand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>'
+  };
   function paintLoop() {
     var el = $('#btnLoop'); if (!el) return;
-    var t = { seq: '顺序播放', one: '单曲循环', rand: '随机播放' }[S.loop] || '顺序播放';
+    var m = S.loop || 'seq';
+    var t = { seq: '顺序播放', one: '单曲循环', rand: '随机播放' }[m] || '顺序播放';
     el.title = t;
-    el.classList.toggle('active', S.loop !== 'seq');
+    el.innerHTML = LOOP_ICONS[m] || LOOP_ICONS.seq;
+    el.classList.toggle('active', m !== 'seq');
   }
 
   function paintVol() {
@@ -1326,6 +1341,28 @@
       App.setLoop(order[(i + 1) % 3]);
     };
 
+    /* 歌词设置面板 */
+    var lyrPop = $('#lyrSetPop'), gear = $('#btnLyrSet');
+    function syncLyrSetUI() {
+      var fv = $('#lsFontVal'), ov = $('#lsOffVal');
+      if (fv) fv.textContent = lyrSet.fontSize;
+      if (ov) ov.textContent = (lyrSet.offset > 0 ? '+' : '') + lyrSet.offset + 'ms';
+      var tr = $('#lsTrans'), rm = $('#lsRoma');
+      if (tr) tr.classList.toggle('on', lyrSet.trans);
+      if (rm) rm.classList.toggle('on', lyrSet.roma);
+    }
+    function refreshLyr() { if (page === 1) paintLyric(App.audio.currentTime || 0); }
+    if (gear && lyrPop) {
+      gear.onclick = function (e) { e.stopPropagation(); lyrPop.hidden = !lyrPop.hidden; syncLyrSetUI(); };
+      lyrPop.addEventListener('click', function (e) { e.stopPropagation(); });
+      $('#lsFontMinus').onclick = function () { lyrSet.fontSize = Math.max(12, lyrSet.fontSize - 1); saveLyrSet(); applyLyrFont(); syncLyrSetUI(); };
+      $('#lsFontPlus').onclick = function () { lyrSet.fontSize = Math.min(28, lyrSet.fontSize + 1); saveLyrSet(); applyLyrFont(); syncLyrSetUI(); };
+      $('#lsOffMinus').onclick = function () { lyrSet.offset = Math.max(-500, lyrSet.offset - 100); saveLyrSet(); syncLyrSetUI(); refreshLyr(); };
+      $('#lsOffPlus').onclick = function () { lyrSet.offset = Math.min(500, lyrSet.offset + 100); saveLyrSet(); syncLyrSetUI(); refreshLyr(); };
+      $('#lsTrans').onclick = function () { lyrSet.trans = !lyrSet.trans; saveLyrSet(); syncLyrSetUI(); if (lyrSet.trans) toast('翻译需数据源提供，暂未展示'); };
+      $('#lsRoma').onclick = function () { lyrSet.roma = !lyrSet.roma; saveLyrSet(); syncLyrSetUI(); };
+    }
+
     /* 进度条 */
     var seeking = false;
     function seekAt(e) {
@@ -1345,7 +1382,14 @@
       var x = (e.touches ? e.touches[0].clientX : e.clientX) - box.left;
       App.setVol(Math.max(0, Math.min(1, x / box.width)));
     }
-    $('#volTrack').addEventListener('pointerdown', function (e) { voling = true; volAt(e); });
+    var volBtn = $('#volBtn'), volBox = $('.vol');
+    if (volBtn && volBox) {
+      volBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        volBox.classList.toggle('open');
+      });
+    }
+    $('#volTrack').addEventListener('pointerdown', function (e) { e.stopPropagation(); voling = true; volAt(e); });
     window.addEventListener('pointermove', function (e) { if (voling) volAt(e); });
     window.addEventListener('pointerup', function () { voling = false; });
 

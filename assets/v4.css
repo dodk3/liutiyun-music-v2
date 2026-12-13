@@ -135,5 +135,5 @@ body{background:
 #player .p-page{flex:0 0 50%;width:50%}
 #player .pp1{gap:2.5rem}
 #player #lyrTrack{padding:30% 16px 36%}
-#player .lrc-line .content{font-size:16px}
-#player .lrc-line.on .content{font-size:20px}
+#player .lrc-line .content{font-size:var(--lyr-font,16px)}
+#player .lrc-line.on .content{font-size:calc(var(--lyr-font,16px) + 4px)}
