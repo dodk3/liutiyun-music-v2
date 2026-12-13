@@ -258,9 +258,12 @@
       .then(function (j) {
         if (j.need_login) throw new Error('QQ 登录已过期，重新扫码');
         if (j.ok === false) throw new Error(j.err || 'QQ 歌单读取失败');
-        return (j.list || []).map(function (p) {
+        var out = (j.list || []).map(function (p) {
           return { id: String(p.id), src: 'qq', name: p.name, cover: https(p.cover || ''), count: p.count || 0 };
         });
+        out.note = j.note || '';
+        out.upcode = j.upcode;
+        return out;
       });
   }
   function qqPlaylistSongs(id, page, n) {
@@ -321,7 +324,7 @@
     if (i < 0) i = S.queue.length - 1;
     if (i >= S.queue.length) i = 0;
     var s = S.queue[i]; if (!s) return;
-    S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0;
+    S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0;
     var token = ++PLAY_TOKEN;
     emit('song', s);
     audio.pause();
@@ -379,7 +382,33 @@
   audio.addEventListener('play', function () { S.playing = true; emit('playing', true); });
   audio.addEventListener('pause', function () { S.playing = false; emit('playing', false); });
   audio.addEventListener('ended', function () { next(true); });
-  audio.addEventListener('error', function () { if (audio.src) emit('error', '音频加载失败，试试下一首'); });
+  /* QQ 取流偶发 403/空流：换新 vkey 自动重试一次，失败再报错 */
+  audio.addEventListener('error', function () {
+    if (!audio.src) return;
+    var s = current();
+    if (s && s.src === 'qq' && !S.retryQQ) {
+      S.retryQQ = 1;
+      emit('loading', true);
+      var token = PLAY_TOKEN;
+      var key = 'qq:' + s.id;
+      delete urlCache[key];
+      songURL(s).then(function (r) {
+        if (token !== PLAY_TOKEN) return;
+        S.trial = !!r.trial; S.cap = r.cap || 0; S.br = r.br || 0; S.note = r.note || '';
+        audio.src = r.url + (r.url.indexOf('?') > -1 ? '&' : '?') + '_retry=' + Date.now();
+        var p = audio.play();
+        if (p && p.catch) p.catch(function () { emit('needtap'); });
+        emit('loading', false);
+        emit('meta');
+      }).catch(function (e) {
+        if (token !== PLAY_TOKEN) return;
+        emit('loading', false);
+        emit('error', (e && e.message) || 'QQ 取流失败，换一首试试');
+      });
+      return;
+    }
+    emit('error', '音频加载失败，试试下一首');
+  });
 
   function setupMedia(s) {
     if (!('mediaSession' in navigator)) return;
@@ -507,7 +536,7 @@
     return http(relay() + '/api/qq/profile?uin=' + encodeURIComponent(qqUin()) + '&ck=' + encodeURIComponent(S.qqCk), null, 15000)
       .then(function (j) {
         if (!j || j.ok === false) return QQU;
-        QQU = { nick: j.nick || (QQU && QQU.nick) || '', avatar: https(j.avatar || ''), uin: j.uin || qqUin() };
+        QQU = { nick: j.nick || (QQU && QQU.nick) || '', avatar: https(j.avatar || ''), uin: j.uin || qqUin(), diag: j.diag || '' };
         write(LS.qqUser, JSON.stringify(QQU));
         emit('auth', AUTH.user);
         return QQU;

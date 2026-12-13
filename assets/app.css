@@ -231,23 +231,27 @@ html[data-theme=light] .pwash::after{background:linear-gradient(180deg,rgba(255,
 .p-seg button{flex:1;border:0;background:none;color:var(--dim);font-size:12.5px;padding:9px;border-radius:9px;cursor:pointer;font-weight:600;font-family:inherit}
 .p-seg button.on{background:var(--card-solid);color:var(--txt);box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .p-seg em{font-style:normal;font-size:10px;color:var(--dim2);margin-left:3px}
-.p-panel{flex:1;min-height:0;overflow-y:auto;padding:6px 4px 10px;scrollbar-width:none}
-.p-panel::-webkit-scrollbar{width:0}
+.p-panel{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;padding:6px 0 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none}
+.p-panel::-webkit-scrollbar{width:0;height:0}
+.p-slide{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;padding:0 4px;scrollbar-width:none}
+.p-slide::-webkit-scrollbar{width:0}
 
 /* 歌词：渐变遮罩 + 焦点线 + 平滑缩放 */
 .p-panel{position:relative;-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.35) 12%,#000 30%,#000 74%,rgba(0,0,0,.35) 90%,transparent 100%);
   mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.35) 12%,#000 30%,#000 74%,rgba(0,0,0,.35) 90%,transparent 100%)}
-.lyr{display:flex;flex-direction:column;gap:6px;padding:42% 0 46%;text-align:center;scroll-behavior:smooth}
-.lyr span{display:block;font-size:15px;line-height:1.62;color:var(--dim2);font-weight:600;padding:7px 14px;
+.lyr{position:relative;height:100%;overflow:hidden;text-align:center}
+.lyr-track{display:flex;flex-direction:column;gap:6px;padding:42% 0 46%;will-change:transform}
+.lyr-track.live{transition:transform .12s linear}
+.lyr-track span{display:block;font-size:15px;line-height:1.62;color:var(--dim2);font-weight:600;padding:7px 14px;
   transition:color .42s cubic-bezier(.22,.7,.3,1),transform .42s cubic-bezier(.22,.7,.3,1),opacity .42s cubic-bezier(.22,.7,.3,1),filter .42s cubic-bezier(.22,.7,.3,1),letter-spacing .42s;
   transform:scale(.965);opacity:.42;filter:blur(1.1px);cursor:pointer;will-change:transform,opacity,filter}
-.lyr span:hover{opacity:.72;filter:blur(0)}
-.lyr span.past{opacity:.22;filter:blur(1.6px)}
-.lyr span.on{color:var(--txt);font-size:19.5px;font-weight:800;letter-spacing:.4px;transform:scale(1);opacity:1;filter:none;
+.lyr-track span:hover{opacity:.72;filter:blur(0)}
+.lyr-track span.past{opacity:.22;filter:blur(1.6px)}
+.lyr-track span.on{color:var(--txt);font-size:19.5px;font-weight:800;letter-spacing:.4px;transform:scale(1);opacity:1;filter:none;
   text-shadow:0 0 26px var(--glow),0 2px 18px rgba(0,0,0,.35)}
-.lyr span.on::after{content:'';display:block;width:22px;height:2px;margin:9px auto 0;border-radius:2px;
+.lyr-track span.on::after{content:'';display:block;width:22px;height:2px;margin:9px auto 0;border-radius:2px;
   background:linear-gradient(90deg,var(--acc),var(--acc2));opacity:.85}
-.lyr b{display:block;font-size:13px;color:var(--dim2);padding:30% 0}
+.lyr-track b{display:block;font-size:13px;color:var(--dim2);padding:30% 0}
 /* 中央焦点：一条极淡的光带，滚动时歌词穿过它 */
 .lyr-focus{position:absolute;left:0;right:0;top:50%;height:1px;pointer-events:none;z-index:1;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.16) 22%,rgba(255,255,255,.24) 50%,rgba(255,255,255,.16) 78%,transparent)}
@@ -267,7 +271,7 @@ html[data-theme=light] .lyr-mini{background:linear-gradient(140deg,rgba(255,255,
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr-mini:empty{display:none}
 
-.cmt{display:flex;flex-direction:column;gap:12px}
+.cmt{display:flex;flex-direction:column;gap:12px;padding:10px 2px 26px}
 .cmt-i{display:flex;gap:10px}
 .cmt-i .ca{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;background:var(--card);display:grid;place-items:center;color:var(--dim2);font-size:12px}
 .cmt-i .ca img{width:100%;height:100%;object-fit:cover}
@@ -436,3 +440,17 @@ html[data-theme=light] #toast{background:rgba(20,24,40,.9)}
 .acct .acok{flex:none;font-size:11px;font-weight:700;color:var(--acc2);padding:4px 9px;border-radius:999px;background:var(--acc-soft)}
 .acbtns{display:flex;gap:10px;margin:4px 0 6px}
 .acbtns button{flex:1;padding:12px;border-radius:14px;font-size:13.5px;font-weight:700}
+
+/* 小播放器拖拽把手 */
+.mgrip{position:absolute;left:50%;top:-10px;transform:translateX(-50%);width:44px;height:18px;display:grid;place-items:center;
+  border-radius:9px;background:var(--bar);backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--line);color:var(--dim);
+  box-shadow:0 4px 12px rgba(0,0,0,.22);cursor:grab;touch-action:none;z-index:2;transition:transform .18s ease,color .18s ease,opacity .18s}
+.mgrip:active{transform:translateX(-50%) scale(.94);color:var(--txt)}
+.mini{overflow:visible!important;touch-action:none}
+.mini.grabbed{box-shadow:0 20px 44px rgba(0,0,0,.42);transform:scale(1.015)}
+.mini.dragging{cursor:grabbing;transition:none}
+.mini.dragging .mgrip{color:var(--acc);opacity:1}
+.mini{transition:box-shadow .2s ease,transform .18s ease}
+#slideLyr{overflow:hidden}
+#lyrBox{touch-action:none;user-select:none}
+.p-panel{-webkit-mask-image:none;mask-image:none}

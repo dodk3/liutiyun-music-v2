@@ -235,7 +235,10 @@
       App.qqPlaylists().then(function (list) {
         var g = $('#qqPlGrid'); if (!g) return;
         g.innerHTML = list.length ? list.map(function (p) { return plCard(p, 'qpl'); }).join('')
-          : '<div class="empty sm">没读到歌单：这个 QQ 号可能没有自建歌单，或登录已过期</div>';
+          : '<div class="empty sm">' + (list.note ? esc(list.note) : '没读到歌单：这个 QQ 号可能没有自建歌单，或登录已过期') +
+            '<br><button class="btn-ghost" id="qqPlRetry" style="margin-top:10px">重新读取</button></div>';
+        var rt = $('#qqPlRetry');
+        if (rt) rt.onclick = function () { renderPl(); };
       }).catch(function (e) {
         var g = $('#qqPlGrid'); if (g) g.innerHTML = '<div class="empty sm">' + esc(e.message) + '</div>';
       });
@@ -409,9 +412,11 @@
     $('#pPages').style.transform = 'translateX(' + (-page * 50) + '%)';
     $$('#pDots i').forEach(function (d, i) { d.classList.toggle('on', i === page); });
     if (page) {
-      showPanel(lastPanel);
-      lyrItems = [];
-      paintLyric(App.audio.currentTime || 0);
+      lyrKey = '';
+      requestAnimationFrame(function () {
+        showPanel(lastPanel, true);
+        paintLyric(App.audio.currentTime || 0);
+      });
     }
   }
 
@@ -530,35 +535,100 @@
 
   var lyrItems = [];
   var lastLyrIdx = -2;
+  var lyrCur = 0, lyrTarget = 0, lyrRaf = 0, lyrKey = '', lyrPauseUntil = 0, lyrDragging = false;
+
+  function lyrTrackEl() { return $('#lyrTrack'); }
+
+  function lyrStep() {
+    lyrRaf = 0;
+    var track = lyrTrackEl();
+    if (!track) return;
+    if (Date.now() < lyrPauseUntil || lyrDragging) return;
+    var d = lyrTarget - lyrCur;
+    if (Math.abs(d) < 0.35) {
+      lyrCur = lyrTarget;
+      track.style.transform = 'translate3d(0,' + (-lyrCur).toFixed(2) + 'px,0)';
+      return;
+    }
+    lyrCur += d * 0.16;
+    track.style.transform = 'translate3d(0,' + (-lyrCur).toFixed(2) + 'px,0)';
+    lyrRaf = requestAnimationFrame(lyrStep);
+  }
+
+  function lyrKick() { if (!lyrRaf) lyrRaf = requestAnimationFrame(lyrStep); }
+
   function paintLyric(t) {
     var list = App.lyric();
-    var box = $('#lyrBox');
+    var box = $('#lyrBox'), track = lyrTrackEl();
     var miniNow = $('#lyrMiniNow'), miniNext = $('#lyrMiniNext');
+    if (!box || !track) return;
     if (!list.length) {
-      box.innerHTML = '<b class="on">暂无歌词</b>'; lyrItems = [];
+      if (lyrKey !== 'empty') {
+        track.innerHTML = '<b class="on">暂无歌词</b>';
+        track.style.transform = 'translate3d(0,0,0)';
+        lyrKey = 'empty'; lyrItems = []; lyrCur = lyrTarget = 0;
+      }
       if (miniNow) { var c0 = App.current() || {}; miniNow.textContent = '♪ ' + (c0.name || '暂无歌词'); miniNext.textContent = c0.artist || ''; }
       return;
     }
-    if (lyrItems.length !== list.length) {
-      box.innerHTML = list.map(function (l, i) { return '<span data-t="' + l.t + '">' + esc(l.s || '♪') + '</span>'; }).join('');
-      lyrItems = $$('#lyrBox span');
+    var key = list.length + '|' + (list[0] && list[0].s) + '|' + (list[list.length - 1] && list[list.length - 1].s);
+    if (lyrKey !== key) {
+      track.innerHTML = list.map(function (l, i) { return '<span data-t="' + l.t + '">' + esc(l.s || '♪') + '</span>'; }).join('');
+      lyrItems = $$('#lyrTrack span');
+      lyrKey = key; lastLyrIdx = -2; lyrCur = 0; lyrTarget = 0;
+      track.style.transform = 'translate3d(0,0,0)';
     }
     var idx = -1;
     for (var i = 0; i < list.length; i++) { if (list[i].t <= t + 0.25) idx = i; else break; }
-    lyrItems.forEach(function (el, i) {
-      el.classList.toggle('on', i === idx);
-      el.classList.toggle('past', i < idx);
-    });
+    if (idx !== lastLyrIdx) {
+      lastLyrIdx = idx;
+      lyrItems.forEach(function (el, j) {
+        el.classList.toggle('on', j === idx);
+        el.classList.toggle('past', j < idx);
+      });
+    }
     if (miniNow && idx >= 0) {
       miniNow.textContent = list[idx].s;
       miniNext.textContent = (list[idx + 1] && list[idx + 1].s) || '';
     }
-    if (idx >= 0 && lyrItems[idx] && idx !== lastLyrIdx) {
-      lastLyrIdx = idx;
+    if (idx >= 0 && lyrItems[idx] && !lyrDragging && Date.now() >= lyrPauseUntil) {
       var el = lyrItems[idx];
-      var top = el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2;
-      box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      var boxH = box.clientHeight;
+      var maxY = Math.max(0, track.scrollHeight - boxH);
+      var want = el.offsetTop + el.offsetHeight / 2 - boxH / 2;
+      lyrTarget = Math.max(0, Math.min(want, maxY));
+      lyrKick();
     }
+  }
+
+  /* 歌词区手势：跟手拖动，松手 2.6s 后自动回到当前行 */
+  function initLyricDrag() {
+    var box = $('#lyrBox');
+    if (!box || box.dataset.dg) return;
+    box.dataset.dg = '1';
+    var startY = 0, baseY = 0, active = false, moved = false;
+    box.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('#lyrMini')) return;
+      startY = e.clientY; baseY = lyrCur; active = true; moved = false;
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (!active) return;
+      var dy = e.clientY - startY;
+      if (!moved && Math.abs(dy) < 8) return;
+      moved = true; lyrDragging = true;
+      var track = lyrTrackEl();
+      var maxY = Math.max(0, track.scrollHeight - box.clientHeight);
+      lyrCur = Math.max(0, Math.min(baseY - dy, maxY));
+      track.style.transform = 'translate3d(0,' + (-lyrCur).toFixed(2) + 'px,0)';
+    });
+    function up() {
+      if (!active) return;
+      active = false;
+      if (moved) { lyrDragging = false; lyrPauseUntil = Date.now() + 2600; lyrKick(); }
+    }
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    box.addEventListener('pointerleave', up);
   }
 
   function paintComments(d) {
@@ -579,10 +649,14 @@
     }).join('');
   }
 
-  function showPanel(which) {
+  function showPanel(which, silent) {
     lastPanel = which;
-    $('#lyrBox').style.display = which === 'lyr' ? '' : 'none';
-    $('#cmtBox').style.display = which === 'cmt' ? '' : 'none';
+    var panel = $('#pPanel');
+    if (panel) {
+      var w = panel.clientWidth || panel.offsetWidth;
+      try { panel.scrollTo({ left: which === 'cmt' ? w : 0, behavior: silent ? 'auto' : 'smooth' }); }
+      catch (e) { panel.scrollLeft = which === 'cmt' ? w : 0; }
+    }
     var mini = $('#lyrMini');
     if (mini) mini.style.display = which === 'cmt' ? '' : 'none';
     var focus = $('#lyrFocus');
@@ -590,6 +664,24 @@
     $$('#pSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === which); });
     if (which === 'cmt') paintLyric(App.audio.currentTime || 0);
   }
+
+  /* 手势横向滑动歌词/评论时，同步分段控件与迷你歌词 */
+  var panelSyncT = 0;
+  function initPanelSwipe() {
+    var panel = $('#pPanel');
+    if (!panel || panel.dataset.sw) return;
+    panel.dataset.sw = '1';
+    panel.addEventListener('scroll', function () {
+      clearTimeout(panelSyncT);
+      panelSyncT = setTimeout(function () {
+        var w = panel.clientWidth || 1;
+        var cmt = panel.scrollLeft > w * 0.45;
+        var which = cmt ? 'cmt' : 'lyr';
+        if (which !== lastPanel) showPanel(which, true);
+      }, 70);
+    }, { passive: true });
+  }
+
 
   function paintPlayIcon(on) {
     var svg = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>'
@@ -752,12 +844,13 @@
     var body = $('#loginBody'), note = $('#loginNote');
     var u = App.qqAccount() || {};
     var uin = App.qqUin() || u.uin || '';
-    var nick = u.nick || ('QQ ' + (uin ? uin : '用户'));
+    var nick = u.nick || 'QQ 音乐用户';
     body.innerHTML = acctCard({
       avatar: u.avatar, nick: nick,
       sub: (uin ? 'QQ ' + uin + ' · ' : '') + '会员曲目按账号权益播放',
       btns: '<div class="acbtns"><button class="btn-primary" id="qqGoPl">我的 QQ 歌单</button>' +
-        '<button class="btn-ghost" id="qqOut">退出登录</button></div>'
+        '<button class="btn-ghost" id="qqOut">退出登录</button></div>' +
+        (u.nick ? '' : '<button class="btn-ghost" id="qqRef" style="width:100%;margin-top:8px">刷新头像昵称</button>')
     });
     note.innerHTML = '登录态只保存在这台设备；退出后 QQ 曲目回到 60 秒试听。';
     var out = $('#qqOut');
@@ -770,6 +863,14 @@
     };
     var gp = $('#qqGoPl');
     if (gp) gp.onclick = function () { $('#loginSheet').classList.remove('on'); go('pl'); };
+    var rf = $('#qqRef');
+    if (rf) rf.onclick = function () {
+      rf.textContent = '读取中…';
+      App.qqProfile().then(function (p3) {
+        if (p3 && p3.nick) { toast('已更新：' + p3.nick); renderQQAccount(); renderMe(); }
+        else { rf.textContent = '还是没拿到昵称'; toast('这个登录态读不到昵称'); }
+      });
+    };
     if (!u.nick || !u.avatar) {
       App.qqProfile().then(function (p2) { if (p2 && (p2.nick || p2.avatar) && $('#loginBody').innerHTML.indexOf('acct') > -1) renderQQAccount(); });
     }
@@ -1063,6 +1164,8 @@
     /* 播放器 */
     $('#mini').onclick = function (e) { if (e.target.closest('button')) return; if (App.current()) openPlayer(); };
     initMiniDrag();
+    initLyricDrag();
+    initPanelSwipe();
     $('#miniPlay').onclick = function (e) { e.stopPropagation(); App.toggle(); };
     $('#miniNext').onclick = function (e) { e.stopPropagation(); App.next(false); };
     $('#pClose').onclick = closePlayer;
@@ -1129,7 +1232,10 @@
       var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
         if (dx < 0 && page === 0) setPage(1);
-        if (dx > 0 && page === 1) setPage(0);
+        if (dx > 0 && page === 1) {
+          var pn = $('#pPanel');
+          if (!pn || pn.scrollLeft <= 4) setPage(0);
+        }
       }
     });
     pages.addEventListener('wheel', function (e) {
@@ -1154,7 +1260,7 @@
     });
     App.on('loop', paintLoop);
     App.on('vol', paintVol);
-    App.on('lyric', function () { lyrItems = []; if (page === 1) paintLyric(App.audio.currentTime || 0); });
+    App.on('lyric', function () { lyrKey = ''; lyrItems = []; lastLyrIdx = -2; if (page === 1) paintLyric(App.audio.currentTime || 0); });
     App.on('comments', paintComments);
     App.on('meta', function () { paintBadges(''); });
     App.on('error', function (m) {
@@ -1228,7 +1334,16 @@
       el.classList.remove('dragging', 'grabbed');
       if (moved) {
         var r = el.getBoundingClientRect();
-        miniSave({ x: Math.round(r.left), y: Math.round(r.top) });
+        var snapX = Math.round(r.left);
+        var mid = window.innerWidth / 2;
+        if (snapX < 24) snapX = 10;
+        else if (snapX + r.width > window.innerWidth - 24) snapX = Math.round(window.innerWidth - r.width - 10);
+        if (Math.abs(snapX - r.left) > 0.5) {
+          el.style.transition = 'left .22s cubic-bezier(.2,.8,.2,1)';
+          el.style.left = snapX + 'px';
+          setTimeout(function () { el.style.transition = ''; }, 240);
+        }
+        miniSave({ x: snapX, y: Math.round(r.top) });
         setTimeout(function () { moved = false; }, 80);
       }
       try { el.releasePointerCapture(e.pointerId); } catch (er) {}
