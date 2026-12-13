@@ -852,9 +852,11 @@
     var u = App.qqAccount() || {};
     var uin = String(App.qqUin() || u.uin || '').replace(/^0+/, '') || '';
     var nick = u.nick || 'QQ 音乐用户';
+    var ck = String(App.S.qqCk || '');
+    var hasTicket = ck.indexOf('qm_keyst=') >= 0 || ck.indexOf('qqmusic_key=') >= 0;
     body.innerHTML = acctCard({
       avatar: u.avatar, nick: nick,
-      sub: (uin ? 'QQ ' + uin + ' · ' : '') + '会员曲目按账号权益播放',
+      sub: (uin ? 'QQ ' + uin + ' · ' : '') + (hasTicket ? '乐曲票已拿到' : '还没换到乐曲票，点「诊断登录态」重试扫码'),
       btns: '<div class="acbtns"><button class="btn-primary" id="qqGoPl">我的 QQ 歌单</button>' +
         '<button class="btn-ghost" id="qqOut">退出登录</button></div>' +
         '<button class="btn-ghost" id="qqDbg" style="width:100%;margin-top:8px">诊断登录态</button>' +
