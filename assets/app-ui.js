@@ -519,6 +519,10 @@
     var lyr = $('#slideLyr'), cmt = $('#slideCmt');
     if (lyr) lyr.hidden = panel !== 'lyr';
     if (cmt) cmt.hidden = panel !== 'cmt';
+    var head = $('#lyrHead');
+    if (head) head.style.display = panel === 'lyr' ? '' : 'none';
+    var pl = $('#player');
+    if (pl) pl.classList.toggle('is-cmt', panel === 'cmt');
     $$('#pSeg .seg-btn').forEach(function (b) {
       b.classList.toggle('on', b.dataset.panel === panel);
     });
@@ -664,7 +668,7 @@
     var maxY = Math.max(0, track.scrollHeight - boxH);
     var want = el.offsetTop + el.offsetHeight / 2 - boxH / 2;
     lyrCur = Math.max(0, Math.min(want, maxY));
-    track.style.transition = instant ? 'none' : 'transform .58s cubic-bezier(.22,.9,.25,1)';
+    track.style.transition = instant ? 'none' : 'transform .6s cubic-bezier(.25,.8,.3,1)';
     track.style.transform = 'translate3d(0,' + (-lyrCur).toFixed(2) + 'px,0)';
   }
 
