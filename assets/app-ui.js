@@ -978,6 +978,7 @@
             stopQR();
             App.saveQQCookie(r.cookie || '');
             st.textContent = '登录成功 ✓' + (r.warn ? '（' + r.warn + '）' : '');
+            if (App.qqRepair) App.qqRepair();
             $('#pTrial').classList.remove('on');
             toast('QQ 音乐已登录');
             renderMe(); paintHeader();
@@ -1182,6 +1183,12 @@
 
     /* 播放器 */
     $('#mini').onclick = function (e) { if (e.target.closest('button')) return; if (App.current()) openPlayer(); };
+    /* 老 cookie 只有 QQ互联那套键，自动换 QQ 音乐的 qm_keyst */
+    if (S.qqCk && App.qqRepair && S.qqCk.indexOf('qm_keyst=') < 0) {
+      App.qqRepair().then(function (fixed) {
+        if (fixed) App.qqProfile().then(function () { renderMe(); paintHeader(); });
+      });
+    }
     initMiniDrag();
     initLyricDrag();
     initPanelSwipe();
