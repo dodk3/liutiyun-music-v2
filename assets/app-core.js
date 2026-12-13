@@ -584,7 +584,7 @@
 
   function qqQR() {
     if (!relay()) return Promise.reject(new Error('QQ 扫码需要后端：我的 → 服务地址填 http://你的主机:8088'));
-    return http(relay() + '/api/qq/qr', null, 20000).then(function (j) {
+    return http(relay() + '/api/qq/qr', null, 35000).then(function (j) {
       if (!j.img) throw new Error('二维码没有生成');
       return j;
     });
