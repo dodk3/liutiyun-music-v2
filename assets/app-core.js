@@ -304,6 +304,7 @@
     if (urlCache[key]) return Promise.resolve(urlCache[key]);
     if (song.src === 'qq') {
       if (!relay()) return Promise.reject(new Error('QQ 播放需要后端：我的 → 服务地址 填 http://你的主机:8088'));
+      if (!S.qqCk) return Promise.reject(new Error('QQ 音乐必须登录后才能取流（未登录没有试听地址），去「我的 → 音乐账号」扫码'));
       return http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
         if (!j.url) throw new Error(j.note || 'QQ 返回无地址（可能需登录或为 VIP 曲目）');
         var r = { url: https(j.url), trial: !!j.trial, cap: j.cap || 0, vip: !!j.vip, note: j.note || '' };
