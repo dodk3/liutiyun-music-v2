@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06070b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>流体云音乐 V4</title>
+<meta name="build" content="v4.0.0-20261213">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237280ff'/%3E%3Cstop offset='1' stop-color='%233fd8c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2307080d'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='15' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
+<link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
+<link rel="preconnect" href="https://p1.music.126.net" crossorigin>
+<link rel="stylesheet" href="assets/app.css?v=1">
+<link rel="stylesheet" href="assets/v4.css?v=1">
+</head>
+<body>
+
+<!-- 开场动画 -->
+<div id="splash">
+  <div class="sp-in">
+    <div class="sp-drop">
+      <div class="sp-blob"></div>
+      <div class="sp-blob"></div>
+      <div class="sp-core">流</div>
+    </div>
+    <div class="sp-name">流体云<em>·</em>音乐</div>
+    <div class="sp-sub">L I U T I Y U N &nbsp; V 3</div>
+    <div class="sp-bar"><i></i></div>
+  </div>
+</div>
+
+<div class="aurora"><i></i><i></i><i></i></div>
+
+<div id="app">
+  <header class="hd">
+    <div class="brand"><span class="dot"></span>流体云<small>V3</small></div>
+    <div class="grow"></div>
+    <button class="hbtn" id="btnTheme" title="黑白主题">☾</button>
+    <button class="hbtn" id="btnLogin" title="登录">登录</button>
+    <div class="avatar" id="avatar">我</div>
+  </header>
+
+  <main id="stage">
+    <!-- 首页 -->
+    <section class="view on" id="v-home">
+      <div class="hero">
+        <h2 id="hiTitle">今晚想听点什么</h2>
+        <p id="hiSub">双源曲库 · 扫码用你自己的账号播放</p>
+        <button class="hero-tip" id="heroTip" style="display:none">未连接后端 · 点这里填地址</button>
+        <div class="miniplay" id="hiLast" style="display:none"></div>
+      </div>
+      <div class="sec"><h3>热门歌单</h3><small>网易云</small></div>
+      <div class="grid" id="hotPl">
+        <div class="sk" style="aspect-ratio:1"></div>
+        <div class="sk" style="aspect-ratio:1"></div>
+        <div class="sk" style="aspect-ratio:1"></div>
+      </div>
+      <div class="sec"><h3>新歌速递</h3><small>每日更新</small></div>
+      <div class="hrow" id="newRow"></div>
+      <div class="sec" id="recSec" style="display:none"><h3>最近播放</h3><span class="more" id="clearRecent">清空</span></div>
+      <div class="rows" id="recentBox"></div>
+    </section>
+
+    <!-- 搜索 -->
+    <section class="view" id="v-search">
+      <div class="sbox">
+        <svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 104.47 10.03l4.25 4.25 1.41-1.41-4.25-4.25A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
+        <input id="kw" placeholder="搜歌曲 / 歌手 / 专辑" autocomplete="off" enterkeyhint="search">
+        <button class="clear" id="kwClear">✕</button>
+        <button class="go" id="btnSearch">搜索</button>
+      </div>
+      <div class="hischips" id="searchHist"></div>
+      <div class="hintbar" id="searchHint">搜一次，两个源一起搜：点标签切换 <b>网易云</b> / <b>QQ音乐</b>。</div>
+      <div class="tabs" id="srcTabs"></div>
+      <div id="searchBody"></div>
+    </section>
+
+    <!-- 我的歌单 -->
+    <section class="view" id="v-pl">
+      <div class="plhead"><h3 style="margin:0 0 6px;font-size:16px">我的歌单</h3></div>
+      <div id="plBody"></div>
+    </section>
+
+    <!-- 社区 -->
+    <section class="view" id="v-comm">
+      <div class="comm-hero">
+        <h2>流体社区</h2>
+        <p id="commSub">所有注册用户共享一条时间线：发一首歌 + 一句话，别人点赞、点进去就能直接听。</p>
+        <div class="comm-actions">
+          <button class="btn-primary" id="btnPost">发一条</button>
+          <button class="btn-ghost" id="btnCommAuth">登录 / 注册</button>
+        </div>
+      </div>
+      <div class="comm-filter" id="commFilter">
+        <button class="on" data-f="all">全部</button>
+        <button data-f="mine">我的</button>
+        <button data-f="song">带歌</button>
+      </div>
+      <div id="commBody"></div>
+    </section>
+
+    <!-- 我的 -->
+    <section class="view" id="v-me">
+      <div id="meBody"></div>
+    </section>
+  </main>
+
+  <!-- 迷你播放条 -->
+  <div class="mini" id="mini">
+    <div class="mgrip" id="miniGrip" aria-label="拖动小播放器">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 13.5 12 9.5l4 4"/></svg>
+    </div>
+    <div class="cover" id="miniCover">♪</div>
+    <div class="rtxt"><b id="miniTitle">-</b><small id="miniArtist"></small></div>
+    <button class="mbtn" id="miniNext" aria-label="下一首">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14.5 6H17v12h-2.5zM5 6.2 14.5 12 5 17.8z"/></svg>
+    </button>
+    <button class="mbtn mplay" id="miniPlay" aria-label="播放">
+      <span id="miniPlayIcon"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+    </button>
+    <div class="prog"><i id="miniProg"></i></div>
+  </div>
+
+  <!-- 底部导航 -->
+  <nav class="tabbar">
+    <button data-v="home" class="on">
+      <svg viewBox="0 0 24 24"><path d="M12 3 2.5 10.3l1.2 1.6L12 5.2l8.3 6.7 1.2-1.6zM5 12v8h5v-5h4v5h5v-8l-7-5.6z"/></svg>首页
+    </button>
+    <button data-v="search">
+      <svg viewBox="0 0 24 24"><path d="M10 4a6 6 0 104.47 10.03l4.25 4.25 1.41-1.41-4.25-4.25A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>搜索
+    </button>
+    <button data-v="pl">
+      <svg viewBox="0 0 24 24"><path d="M4 5h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm12 0a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM18 3v11h-2V3z"/></svg>歌单
+    </button>
+    <button data-v="comm">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v9a2 2 0 01-2 2H9l-5 4V6a2 2 0 012-2zm3 5v2h10v-2zm0 4v2h7v-2z"/></svg>社区
+    </button>
+    <button data-v="me">
+      <svg viewBox="0 0 24 24"><path d="M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zm0 11c4.4 0 8 2.2 8 5v2H4v-2c0-2.8 3.6-5 8-5z"/></svg>我的
+    </button>
+  </nav>
+
+  <!-- 歌单详情 -->
+  <div class="detail" id="detail">
+    <div class="dt-hero">
+      <div class="bgimg" id="dtBg"></div>
+      <div class="mask"></div>
+      <div class="dt-top">
+        <button class="back" id="dtBack" aria-label="返回">←</button>
+        <div class="grow"></div>
+        <span class="p-src" id="dtCount">0 首</span>
+      </div>
+      <div class="dt-info">
+        <div class="art" id="dtArt">♪</div>
+        <div class="dt-meta">
+          <h2 id="dtName">歌单</h2>
+          <div class="sub" id="dtSub">正在读取…</div>
+        </div>
+      </div>
+      <div class="dt-actions">
+        <button class="playall" id="dtPlayAll">▶ 播放全部</button>
+        <button class="btn-ghost" id="dtShuffle">随机</button>
+      </div>
+    </div>
+    <div class="dt-list" id="dtList"></div>
+  </div>
+
+  <!-- 全屏播放器 -->
+  <div class="player" id="player">
+    <div class="pbg" id="pBg"></div>
+    <div class="pblobs" id="pBlobs"><i></i><i></i><i></i></div>
+    <div class="pwash" id="pWash"></div>
+
+    <div class="p-top">
+      <button class="pbtn" id="pClose" aria-label="收起">⌄</button>
+      <span class="p-src" id="pSrc">网易云</span>
+      <div class="grow"></div>
+      <button class="pbtn" id="pShare" aria-label="分享">↗</button>
+    </div>
+
+    <div class="p-pages" id="pPages">
+      <section class="p-page pp1">
+        <div class="p-art noimg" id="pArt"><i class="art-ph">♪</i><img id="pArtImg" alt=""></div>
+        <div class="p-meta">
+          <h2 class="p-title" id="pTitle">未播放</h2>
+          <p class="p-artist" id="pArtist">选一首歌开始</p>
+          <div class="p-badges" id="pBadges"></div>
+        </div>
+        <div class="p-hint">左滑看歌词与评论 →</div>
+      </section>
+
+      <section class="p-page pp2">
+        <div class="p-seg" id="pSeg">
+          <button class="on" data-tab="lyr">歌词</button>
+          <button data-tab="cmt">评论 <em id="cmtN">0</em></button>
+        </div>
+        <div class="lyr-mini" id="lyrMini" style="display:none"><b id="lyrMiniNow">—</b><i id="lyrMiniNext"></i></div>
+        <div class="p-panel" id="pPanel">
+          <div class="p-slide" id="slideLyr">
+            <div class="lyr" id="lyrBox"><div class="lyr-track" id="lyrTrack"><b class="on">暂无歌词</b></div></div>
+          </div>
+          <div class="p-slide" id="slideCmt">
+            <div class="cmt" id="cmtBox"></div>
+          </div>
+        </div>
+        <div class="lyr-focus" id="lyrFocus"></div>
+      </section>
+    </div>
+
+    <div class="p-dots" id="pDots"><i class="on"></i><i></i></div>
+
+    <div class="p-trial" id="pTrial">
+      <div class="pt-card">
+        <b>试听到这里</b>
+        <small>QQ 音乐未登录只能听 60 秒；登录后会员账号可听完整版</small>
+        <button class="btn-primary" id="pTrialBtn">用 QQ 扫码登录</button>
+        <button class="btn-ghost" id="pTrialClose">先听别的</button>
+      </div>
+    </div>
+
+    <div class="p-foot">
+      <div class="seek" id="seek"><div class="bar"><div class="fill" id="seekFill"></div><i class="capmark" id="capMark"></i><div class="knob" id="seekKnob"></div></div></div>
+      <div class="times"><span id="tNow">00:00</span><span id="tAll">00:00</span></div>
+      <div class="p-ctrl">
+        <button class="ib" id="btnLoop" aria-label="循环模式">顺序</button>
+        <button class="ib" id="btnPrev" aria-label="上一首">
+          <svg viewBox="0 0 24 24"><path d="M7 6h2.5v12H7zM19 6.2 9.5 12 19 17.8z"/></svg>
+        </button>
+        <button class="playbtn" id="btnPlay" aria-label="播放">
+          <span id="btnPlayIcon"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+        </button>
+        <button class="ib" id="btnNext" aria-label="下一首">
+          <svg viewBox="0 0 24 24"><path d="M14.5 6H17v12h-2.5zM5 6.2 14.5 12 5 17.8z"/></svg>
+        </button>
+        <button class="ib" id="btnFav" aria-label="收藏">♡</button>
+      </div>
+      <div class="p-extra">
+        <div class="vol"><span>音量</span><div class="track" id="volTrack"><i id="volFill"></i></div></div>
+        <span id="qTag">标准</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 社区账号：注册 / 登录 -->
+  <div class="sheet" id="authSheet">
+    <div class="mask" data-close></div>
+    <div class="panel">
+      <div class="ph">
+        <div><b id="authTitle">注册流体账号</b><small id="authSub">先注册，再登录</small></div>
+        <button class="x" data-close>✕</button>
+      </div>
+      <div class="seg" id="authSeg">
+        <button data-mode="reg" class="on">注册</button>
+        <button data-mode="login">登录</button>
+      </div>
+      <div class="field" id="fNick"><label>昵称</label><input id="auNick" maxlength="20" placeholder="社区里显示的名字"></div>
+      <div class="field"><label>账号</label><input id="auName" maxlength="20" placeholder="2–20 位字母 / 数字 / 下划线" autocomplete="username"></div>
+      <div class="field"><label>密码</label><input id="auPass" type="password" maxlength="32" placeholder="至少 6 位" autocomplete="current-password"></div>
+      <div class="rowbtns"><button class="btn-primary" id="authGo">注册并登录</button></div>
+      <div class="tiny" id="authNote"></div>
+    </div>
+  </div>
+
+  <!-- 音乐账号弹层 -->
+  <div class="sheet" id="loginSheet">
+    <div class="mask" data-close></div>
+    <div class="panel">
+      <div class="ph">
+        <div><b>音乐账号</b><small id="loginTip">扫码登录，用你自己的会员权益播放</small></div>
+        <button class="x" data-close>✕</button>
+      </div>
+      <div class="seg" id="loginSeg">
+        <button data-p="qq" class="on">QQ 音乐</button>
+        <button data-p="netease">网易云</button>
+      </div>
+      <div id="loginBody"></div>
+      <div class="tiny" id="loginNote"></div>
+    </div>
+  </div>
+
+  <!-- 发布弹层 -->
+  <div class="sheet" id="composer">
+    <div class="mask" data-close></div>
+    <div class="panel">
+      <div class="ph"><div><b>发一条</b><small>分享此刻在听的歌</small></div><button class="x" data-close>✕</button></div>
+      <div id="cpSong" style="margin-bottom:10px"></div>
+      <div class="field"><textarea id="cpText" rows="4" maxlength="500" placeholder="说点什么…"></textarea></div>
+      <div class="rowbtns"><button class="btn-primary" id="cpSend">发布</button></div>
+    </div>
+  </div>
+
+  <!-- 设置弹层 -->
+  <div class="sheet" id="settings">
+    <div class="mask" data-close></div>
+    <div class="panel">
+      <div class="ph"><div><b>服务与接口</b><small>后端地址 / API 主机</small></div><button class="x" data-close>✕</button></div>
+      <div class="field"><label>后端地址（账号、社区、QQ 扫码）</label>
+        <input id="stRelay" placeholder="http://192.168.1.20:8088"></div>
+      <div class="field"><label>网易云 API 主机</label>
+        <input id="stNcm" placeholder="https://zm.wwoyun.cn"></div>
+      <div class="field"><label>QQ 元数据主机</label>
+        <input id="stQQ" placeholder="https://api.vkeys.cn"></div>
+      <div class="rowbtns">
+        <button class="btn-ghost" id="stTest">测试连接</button>
+        <button class="btn-primary" id="stSave">保存</button>
+      </div>
+      <div class="tiny">后端：把仓库里的 relay 目录拷到任意一台机器，<b>node server.js</b> 就起来了。它同时是账号服务、社区存储、QQ 扫码网关、网易云 API 代理和静态站点，局域网手机直接访问 http://你的IP:8088。</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<script src="assets/app-core.js?v=1"></script>
+<script src="assets/app-ui.js?v=1"></script>
+</body>
+</html>
