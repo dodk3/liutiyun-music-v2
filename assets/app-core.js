@@ -331,14 +331,14 @@
         return Promise.reject(ne);
       }
       return http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
-        if (j.url && !j.trial) {
-          var r = { url: https(j.url), trial: false, cap: 0, br: j.br || 0, note: j.note || '' };
+        if (j && j.url) {
+          var r = { url: https(j.url), trial: !!j.trial, cap: j.cap || 0, br: j.br || 0, note: j.note || '' };
           urlCache[key] = r;
           return r;
         }
-        /* 未登录或 VIP 受限：QQ 给的试听地址是空壳，直接走网易云同名 */
-        return ncmMatch(song);
-      }).catch(function () { return ncmMatch(song); });
+        /* QQ 没给地址就直说，不再偷偷换网易云同名曲 */
+        throw new Error((j && j.note) || 'QQ 没返回播放地址');
+      });
     }
     return ncm('/song/url', { id: song.id, br: 320000 }).then(function (j) {
       var d = (j.data || [])[0];
@@ -570,7 +570,7 @@
   }
   function ncmQRCheck(key) { return http(cfg('netease') + '/login/qr/check?key=' + encodeURIComponent(key) + '&t=' + Date.now()); }
   function saveNcmCookie(ck) { S.ncmCk = ck || ''; write(LS.ncm, S.ncmCk); emit('auth', AUTH.user); }
-  function saveQQCookie(ck) { S.qqCk = ck || ''; write(LS.qq, S.qqCk); emit('auth', AUTH.user); }
+  function saveQQCookie(ck) { S.qqCk = ck || ''; write(LS.qq, S.qqCk); urlCache = {}; emit('auth', AUTH.user); }
 
   var QQU = readJSON(LS.qqUser, null);
   function qqAccount() { return QQU; }
