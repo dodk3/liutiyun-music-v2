@@ -469,7 +469,7 @@
   }
 
   /* ================= 播放器 ================= */
-  var TINT = {}, page = 0, lastPanel = 'lyr';
+  var TINT = {}, page = 0, lastPanel = 'lyr', activePanel = 'lyr';
   function popMini() {
     var m = document.getElementById('mini');
     if (!m) return;
@@ -493,10 +493,28 @@
   function closePlayer() { $('#player').classList.remove('on'); document.body.style.overflow = ''; }
 
   function setPage(n) {
-    page = Math.max(0, Math.min(2, n));
-    $('#pPages').style.transform = 'translateX(' + (-page * (100 / 3)) + '%)';
+    page = Math.max(0, Math.min(1, n));
+    $('#pPages').style.transform = 'translateX(' + (-page * 50) + '%)';
     $$('#pDots i').forEach(function (d, i) { d.classList.toggle('on', i === page); });
     if (page === 1) {
+      lyrKey = '';
+      requestAnimationFrame(function () {
+        lyrPlaced = false;
+        paintLyric(App.audio.currentTime || 0);
+      });
+    }
+  }
+
+  /* 歌词 / 评论 面板切换（同一页内） */
+  function switchPanel(panel) {
+    activePanel = panel; lastPanel = panel;
+    var lyr = $('#slideLyr'), cmt = $('#slideCmt');
+    if (lyr) lyr.hidden = panel !== 'lyr';
+    if (cmt) cmt.hidden = panel !== 'cmt';
+    $$('#pSeg .seg-btn').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.panel === panel);
+    });
+    if (panel === 'lyr') {
       lyrKey = '';
       requestAnimationFrame(function () {
         lyrPlaced = false;
@@ -640,7 +658,7 @@
     var maxY = Math.max(0, track.scrollHeight - boxH);
     var want = el.offsetTop + el.offsetHeight / 2 - boxH / 2;
     lyrCur = Math.max(0, Math.min(want, maxY));
-    track.style.transition = instant ? 'none' : 'transform .55s cubic-bezier(.22,.9,.25,1)';
+    track.style.transition = instant ? 'none' : 'transform .58s cubic-bezier(.22,.9,.25,1)';
     track.style.transform = 'translate3d(0,' + (-lyrCur).toFixed(2) + 'px,0)';
   }
 
@@ -657,6 +675,8 @@
     });
     return out;
   }
+
+  /* 三态景深：on 当前行 / near 邻行 / far 其余，class 切换由 CSS 过渡，不每帧写景深变量 */
   function paintLyric(t) {
     var list = cleanLyric(App.lyric());
     var box = $('#lyrBox'), track = lyrTrackEl();
@@ -672,7 +692,7 @@
     }
     var key = list.length + '|' + (list[0] && list[0].s) + '|' + (list[list.length - 1] && list[list.length - 1].s);
     if (lyrKey !== key) {
-      track.innerHTML = list.map(function (l, i) {
+      track.innerHTML = list.map(function (l) {
         return '<div class="lrc-line" data-t="' + l.t + '"><div class="content"><span class="content-text">' + esc(l.s || '♪') + '</span></div></div>';
       }).join('');
       lyrItems = $$('#lyrTrack .lrc-line');
@@ -689,7 +709,8 @@
       lastLyrIdx = idx;
       lyrItems.forEach(function (el, j) {
         el.classList.toggle('on', j === idx);
-        el.classList.toggle('is-lrc', j !== idx);
+        el.classList.toggle('near', j !== idx && Math.abs(j - idx) === 1);
+        el.classList.toggle('far', j !== idx && Math.abs(j - idx) > 1);
       });
     }
     if (idx >= 0 && lyrItems[idx] && !lyrDragging && Date.now() >= lyrPauseUntil) {
@@ -732,30 +753,43 @@
     box.addEventListener('pointerleave', up);
   }
 
+  function fmtCommentTime(ms) {
+    if (!ms) return '';
+    var d = new Date(Number(ms));
+    if (isNaN(d.getTime())) return '';
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
   function paintComments(d) {
     var box = $('#cmtBox');
-    $('#cmtN').textContent = d.total ? App.bigNum(d.total) : 0;
-    if (d.loading) { box.innerHTML = '<div class="empty">评论加载中…</div>'; return; }
+    var total = d.total ? App.bigNum(d.total) : 0;
+    $('#cmtN').textContent = total;
+    var segN = $('#segCmtN'); if (segN) segN.textContent = total;
+    if (d.loading) { box.innerHTML = '<div class="comment-state"><span>评论加载中…</span></div>'; return; }
     if (!d.list.length) {
       var cur = App.current() || {};
-      box.innerHTML = '<div class="empty">' + (cur.src === 'qq'
+      box.innerHTML = '<div class="comment-state"><span>' + (cur.src === 'qq'
         ? 'QQ 音乐这边没有评论数据；同名歌在网易云版的评论区里'
-        : '这首歌还没有评论，去网易云抢个沙发') + '</div>';
+        : '这首歌还没有评论，去网易云抢个沙发') + '</span></div>';
       return;
     }
     box.innerHTML = d.list.map(function (c) {
-      return '<div class="cmt-i"><div class="ca">' + (c.avatar ? '<img src="' + esc(c.avatar) + '" loading="lazy" alt="">' : '♪') + '</div>' +
-        '<div class="cb"><div class="ct"><b>' + esc(c.name) + '</b><small>' + (c.likes ? '♥ ' + c.likes : '') + '</small></div>' +
-        '<div class="cx">' + esc(c.text) + '</div></div></div>';
+      var avatar = c.avatar
+        ? '<img src="' + esc(c.avatar) + '" loading="lazy" referrerpolicy="no-referrer" alt="">'
+        : '<span class="avatar-fallback">♪</span>';
+      var time = c.time ? '<span class="comment-time">' + fmtCommentTime(c.time) + '</span>' : '';
+      var likes = c.likes ? '<span class="liked-count"><svg viewBox="0 0 24 24"><path d="M7 10v12H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h3zm2 0 4.8-8.4A1.8 1.8 0 0 1 17 2.8V7h4.1a2 2 0 0 1 1.9 2.5l-1.8 6A2 2 0 0 1 19.3 18H9V10z"/></svg>' + App.bigNum(c.likes) + '</span>' : '';
+      return '<article class="comment-item"><div class="avatar">' + avatar + '</div>' +
+        '<div class="comment-body"><div class="comment-meta"><div class="comment-user"><span class="nickname">' + esc(c.name) + '</span></div>' + time + '</div>' +
+        '<div class="comment-content"><span>' + esc(c.text) + '</span></div>' +
+        '<div class="comment-actions">' + likes + '</div></div></article>';
     }).join('');
   }
 
   function showPanel(which, silent) {
-    lastPanel = which;
-    var focus = $('#lyrFocus');
-    if (focus) focus.style.display = which === 'lyr' ? '' : 'none';
-    if (which === 'cmt') { setPage(2); paintLyric(App.audio.currentTime || 0); }
-    else setPage(1);
+    switchPanel(which === 'cmt' ? 'cmt' : 'lyr');
+    if (!silent) setPage(1);
   }
 
   /* 三屏已改为外层左右滑动，旧的面板内横滑同步不再需要 */
@@ -1327,7 +1361,12 @@
     };
     $$('#pDots i').forEach(function (d, i) { d.onclick = function () { setPage(i); }; });
 
-    /* 左右滑动三屏：唱片 → 歌词 → 评论 */
+    /* 歌词 / 评论 切换器 */
+    $$('#pSeg .seg-btn').forEach(function (b) {
+      b.onclick = function () { switchPanel(b.dataset.panel); };
+    });
+
+    /* 左右滑动两页：唱片 → 内容 */
     var sx = 0, sy = 0, swiping = false;
     var pages = $('#pPages');
     pages.addEventListener('touchstart', function (e) {
@@ -1338,13 +1377,13 @@
       swiping = false;
       var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0 && page < 2) setPage(page + 1);
+        if (dx < 0 && page < 1) setPage(page + 1);
         if (dx > 0 && page > 0) setPage(page - 1);
       }
     });
     pages.addEventListener('wheel', function (e) {
       if (Math.abs(e.deltaX) > 40) {
-        if (e.deltaX > 0 && page < 2) setPage(page + 1);
+        if (e.deltaX > 0 && page < 1) setPage(page + 1);
         if (e.deltaX < 0 && page > 0) setPage(page - 1);
       }
     }, { passive: true });

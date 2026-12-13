@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>流体云音乐 V4</title>
-<meta name="build" content="v6.3.0-20261213">
+<meta name="build" content="v6.5.0-20261213">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237280ff'/%3E%3Cstop offset='1' stop-color='%233fd8c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2307080d'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='15' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
 <link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=13">
-<link rel="stylesheet" href="assets/v4.css?v=13">
+<link rel="stylesheet" href="assets/app.css?v=14">
+<link rel="stylesheet" href="assets/v4.css?v=14">
 </head>
 <body>
 
@@ -184,7 +184,7 @@
     </div>
 
     <div class="p-pages" id="pPages">
-      <!-- 屏1 唱片封面 -->
+      <!-- 页1 唱片封面 -->
       <section class="p-page pp1">
         <div class="p-art noimg" id="pArt"><i class="art-ph">♪</i><img id="pArtImg" alt=""></div>
         <div class="p-meta">
@@ -194,30 +194,44 @@
         </div>
       </section>
 
-      <!-- 屏2 歌词 -->
+      <!-- 页2 内容：歌词 / 评论 切换 -->
       <section class="p-page pp2">
         <div class="lyr-head" id="lyrHead">
           <div class="lh-art noimg" id="lhArt"><img id="lhArtImg" alt=""></div>
           <div class="lh-meta"><b id="lhTitle">未播放</b><i id="lhArtist">选一首歌开始</i></div>
         </div>
-        <div class="p-slide slide-lyr" id="slideLyr">
-          <div class="lyr" id="lyrBox"><div class="lyr-track" id="lyrTrack"></div></div>
+
+        <div class="p-seg" id="pSeg">
+          <button class="seg-btn on" data-panel="lyr" id="segLyr">
+            <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+            <span>歌词</span>
+          </button>
+          <button class="seg-btn" data-panel="cmt" id="segCmt">
+            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>评论</span><em id="segCmtN">0</em>
+          </button>
         </div>
+
+        <div class="p-body">
+          <div class="p-slide panel-lyr" id="slideLyr">
+            <div class="lyr" id="lyrBox"><div class="lyr-track" id="lyrTrack"></div></div>
+          </div>
+          <div class="p-slide panel-cmt" id="slideCmt" hidden>
+            <div class="cmt-head">
+              <div class="cmt-head-txt"><span class="cmt-eyebrow">网易云评论</span><b>听友评论</b></div>
+              <em id="cmtN">0</em>
+            </div>
+            <div class="cmt" id="cmtBox"></div>
+          </div>
+        </div>
+
         <button class="lyr-toolbar-btn" id="btnLyrSet" aria-label="歌词设置">
           <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9.1 3.5 1.6-1.3-1.6-2.9-2 .4a7.6 7.6 0 0 0-1.7-1L16.7 4h-3.4l-.7 2.9a7.6 7.6 0 0 0-1.7 1l-2-.4-1.6 2.9L9 12l-1.7 1.3 1.6 2.9 2-.4c.5.4 1.1.8 1.7 1l.7 2.9h3.4l.7-2.9a7.6 7.6 0 0 0 1.7-1l2 .4z"/></svg>
         </button>
       </section>
-
-      <!-- 屏3 评论 -->
-      <section class="p-page pp3">
-        <div class="cmt-head"><b>评论</b><em id="cmtN">0</em></div>
-        <div class="p-slide slide-cmt" id="slideCmt">
-          <div class="cmt" id="cmtBox"></div>
-        </div>
-      </section>
     </div>
 
-    <div class="p-dots" id="pDots"><i class="on"></i><i></i><i></i></div>
+    <div class="p-dots" id="pDots"><i class="on"></i><i></i></div>
 
     <div class="p-trial" id="pTrial">
       <div class="pt-card">
@@ -347,7 +361,7 @@
 </div>
 
 <audio id="audio" preload="metadata"></audio>
-<script src="assets/app-core.js?v=13"></script>
-<script src="assets/app-ui.js?v=13"></script>
+<script src="assets/app-core.js?v=14"></script>
+<script src="assets/app-ui.js?v=14"></script>
 </body>
 </html>
