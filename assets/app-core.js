@@ -256,7 +256,6 @@
     return http(relay() + '/api/qq/repair?ck=' + encodeURIComponent(S.qqCk), null, 40000).then(function (j) {
       if (j && j.ok && j.cookie) {
         S.qqCk = j.cookie; write(LS.qqCk, j.cookie);
-        if (j.uin) { QQU.uin = j.uin; write(LS.qqUser, JSON.stringify(QQU)); }
         return true;
       }
       return false;
