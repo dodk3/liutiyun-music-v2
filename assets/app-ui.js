@@ -923,6 +923,11 @@
     return (u.nick ? esc(u.nick) : 'QQ 音乐已登录') + (uin ? ' · ' + uin : '');
   }
 
+  function buildVer() {
+    var m = document.querySelector('meta[name="build"]');
+    return m && m.content ? m.content : '本地未标记版本';
+  }
+
   function renderMe() {
     var me = App.user(), box = $('#meBody');
     var ncmOn = !!S.ncmCk, qqOn = !!S.qqCk;
@@ -957,6 +962,7 @@
         : (App.cfg('relay') ? '填了地址但连不上（' + esc(App.cfg('relay')) + '）——这个地址不是流体云后端？' : '未连接（账号/社区仅本机，QQ 扫码不可用）')) + '</small></div><span class="st ' + (App.online() ? 'on' : '') + '">' + (App.online() ? '已连接' : '未连接') + '</span></div>' +
       '<div class="li" id="liTheme"><div class="lt"><b>主题</b><small>' + (App.theme() === 'dark' ? '深色' : '浅色') + '</small></div><span class="st">切换</span></div>' +
       '<div class="li" id="liSet"><div class="lt"><b>服务与接口</b><small>后端地址 / 网易云 API / QQ 元数据</small></div><span class="st">设置</span></div>' +
+      '<div class="li"><div class="lt"><b>页面版本</b><small>' + esc(buildVer()) + ' · 长按可复制链接强制刷新</small></div><span class="st">' + (App.online() ? '在线' : '离线') + '</span></div>' +
       '</div>');
 
     box.innerHTML = head + rows.join('');
