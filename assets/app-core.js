@@ -232,7 +232,8 @@
     };
   }
   function qqSearch(kw, n, page) {
-    n = n || 40; page = page || 1;
+    /* vkeys 上游对 num>20 会直接报"没有找到相关歌曲"，这里压到 20 */
+    n = Math.min(n || 20, 20); page = page || 1;
     var direct = function () {
       return http(cfg('qqMeta') + '/v2/music/tencent?word=' + encodeURIComponent(kw) + '&num=' + n + '&page=' + page).then(function (j) {
         if (j.code !== 200 || !j.data) throw new Error(j.message || 'QQ 搜索失败');
@@ -241,8 +242,11 @@
     };
     if (relay() && LIVE !== false) {
       return api('/api/qq/search?k=' + encodeURIComponent(kw) + '&n=' + n + '&p=' + page).then(function (j) {
+        if (j.code && j.code !== 200) throw new Error(j.message || 'QQ 搜索失败');
         var arr = j.data || j.songs || [];
-        return arr.map(mapQQSong).filter(function (x) { return x.name && x.mid; });
+        var out = arr.map(mapQQSong).filter(function (x) { return x.name && x.mid; });
+        if (!out.length) throw new Error('empty');
+        return out;
       }).catch(direct);
     }
     return direct();
