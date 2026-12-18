@@ -2,7 +2,7 @@
 # 把当前这一版的 Pro 页 + 引擎同步到独立仓库 dodk3/tongziling-pro
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PRO="$ROOT/../pro-repo"
+PRO="$ROOT/../../pro-repo"
 TOKEN="$(grep oauth_token "$HOME/.config/gh/hosts.yml" | awk '{print $2}')"
 
 python3 "$ROOT/scripts/make-pro.py"
