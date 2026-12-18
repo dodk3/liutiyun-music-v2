@@ -502,6 +502,9 @@
     page = Math.max(0, Math.min(1, n));
     $('#pPages').style.transform = 'translateX(' + (-page * 50) + '%)';
     $$('#pDots i').forEach(function (d, i) { d.classList.toggle('on', i === page); });
+    var pl0 = $('#player');
+    if (pl0) pl0.classList.toggle('page1', page === 1);
+    var bt0 = document.querySelector('.badge-tip'); if (bt0) bt0.hidden = true;
     var foot = $('#pFoot');
     if (foot) foot.classList.toggle('hidden', page === 1);
     if (page === 1) {
@@ -523,6 +526,8 @@
     if (head) head.style.display = panel === 'lyr' ? '' : 'none';
     var pl = $('#player');
     if (pl) pl.classList.toggle('is-cmt', panel === 'cmt');
+    if (panel === 'cmt') paintCmtNow(App.audio.currentTime || 0);
+    var bt = document.querySelector('.badge-tip'); if (bt) bt.hidden = true;
     $$('#pSeg .seg-btn').forEach(function (b) {
       b.classList.toggle('on', b.dataset.panel === panel);
     });
@@ -592,6 +597,10 @@
     $('#pArtist').textContent = s.artist;
     var img = $('#pArtImg'), art = $('#pArt');
     art.classList.toggle('noimg', !s.cover);
+    art.classList.remove('art-in');
+    void art.offsetWidth;
+    art.classList.add('art-in');
+    setTimeout(function () { art.classList.remove('art-in'); }, 700);
     img.onload = function () { art.classList.remove('noimg'); };
     img.onerror = function () { art.classList.add('noimg'); };
     if (s.cover) img.src = s.cover; else { img.removeAttribute('src'); }
@@ -628,12 +637,42 @@
     var s = App.current(); if (!s) return;
     var b = [];
     var q = S.br ? (S.br >= 320 ? 'HQ极高' : Math.round(S.br / 1000) + 'kbps') : 'HQ极高';
-    b.push('<span class="bg">' + esc(q) + '</span>');
+    b.push('<span class="bg" data-badge="q">' + esc(q) + '</span>');
     var lyc = s.src === 'qq' ? 'Vkeys·LRC' : '网易云·LRC';
-    b.push('<span class="bg lyric-src"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>' + esc(lyc) + '</span>');
+    b.push('<span class="bg lyric-src" data-badge="l"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>' + esc(lyc) + '</span>');
     if (S.trial) b.push('<span class="bg warn">试听 ' + (S.cap || 60) + 's</span>');
     if (extra) b.push('<span class="bg warn">' + esc(extra) + '</span>');
     $('#pBadges').innerHTML = b.join('');
+  }
+
+  /* 徽章点开：展示音质 / 歌词源详情 */
+  function initBadgeTip() {
+    var box = $('#pBadges'); if (!box || box.dataset.tip) return;
+    box.dataset.tip = '1';
+    var tip = document.createElement('div');
+    tip.className = 'badge-tip'; tip.hidden = true;
+    document.body.appendChild(tip);
+    box.addEventListener('click', function (e) {
+      var el = e.target.closest('.bg[data-badge]');
+      if (!el) { tip.hidden = true; return; }
+      var s = App.current() || {};
+      var k = el.dataset.badge;
+      if (k === 'q') {
+        var br = (S && S.br) ? Math.round(S.br / 1000) + ' kbps' : '未知码率';
+        tip.innerHTML = '<b>' + (S && S.br >= 320 ? '极高音质' : '标准音质') + '</b>' +
+          '<p>码率 ' + br + ' · 音源 ' + (s.src === 'qq' ? 'QQ 音乐' : '网易云音乐') + '</p>';
+      } else {
+        tip.innerHTML = '<b>逐行 LRC 歌词</b><p>来源 ' + (s.src === 'qq' ? 'Vkeys 接口' : '网易云 /lyric') + '，支持翻译与罗马音</p>';
+      }
+      tip.hidden = false;
+      var r = el.getBoundingClientRect();
+      tip.style.top = (r.bottom + 8) + 'px';
+      var w = tip.offsetWidth || 220;
+      tip.style.left = Math.max(10, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 10)) + 'px';
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (!tip.hidden && !e.target.closest('#pBadges')) tip.hidden = true;
+    });
   }
 
   function paintTime(t, d) {
@@ -651,6 +690,7 @@
     $('#seekKnob').style.left = pct + '%';
     $('#miniProg').style.width = pct + '%';
     if (page === 1 || wide()) paintLyric(t);
+    paintCmtNow(t);
   }
 
   var pendingQQPlay = -1;
@@ -681,7 +721,7 @@
       if (LYRIC_CREDIT.test(t)) return;
       if (t === last) return;
       last = t;
-      out.push({ t: l.t, s: t });
+      out.push({ t: l.t, s: t, tr: l.tr || '', ro: l.ro || '' });
     });
     return out;
   }
@@ -701,10 +741,14 @@
       }
       return;
     }
-    var key = list.length + '|' + (list[0] && list[0].s) + '|' + (list[list.length - 1] && list[list.length - 1].s);
+    var key = list.length + '|' + (list[0] && list[0].s) + '|' + (list[list.length - 1] && list[list.length - 1].s) +
+      '|' + (lyrSet.trans ? 'T' : '') + (lyrSet.roma ? 'R' : '');
     if (lyrKey !== key) {
       track.innerHTML = list.map(function (l) {
-        return '<div class="lrc-line" data-t="' + l.t + '"><div class="content"><span class="content-text">' + esc(l.s || '♪') + '</span></div></div>';
+        var sub = '';
+        if (lyrSet.roma && l.ro && l.ro !== l.s && l.ro !== l.tr) sub += '<div class="content-sub ro">' + esc(l.ro) + '</div>';
+        if (lyrSet.trans && l.tr && l.tr !== l.s) sub += '<div class="content-sub tr">' + esc(l.tr) + '</div>';
+        return '<div class="lrc-line" data-t="' + l.t + '"><div class="content"><span class="content-text">' + esc(l.s || '♪') + '</span>' + sub + '</div></div>';
       }).join('');
       lyrItems = $$('#lyrTrack .lrc-line');
       lyrKey = key; lastLyrIdx = -2; lyrCur = 0; lyrPlaced = false;
@@ -770,7 +814,23 @@
     var d = new Date(Number(ms));
     if (isNaN(d.getTime())) return '';
     function p(n) { return (n < 10 ? '0' : '') + n; }
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    var y = d.getFullYear(), now = new Date().getFullYear();
+    var md = p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    return (y === now ? '' : y + '-') + md;
+  }
+
+  function paintCmtNow(t) {
+    var el = $('#cmtNow'), txt = $('#cmtNowTxt');
+    if (!el || !txt) return;
+    if (page !== 1 || activePanel !== 'cmt') return;
+    var list = cleanLyric(App.lyric());
+    if (!list.length) { el.hidden = true; return; }
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) { if (list[i].t <= t) idx = i; else break; }
+    if (idx < 0) { el.hidden = true; return; }
+    var s = list[idx].s || '';
+    if (txt.textContent !== s) txt.textContent = s;
+    el.hidden = false;
   }
 
   function paintComments(d) {
@@ -789,7 +849,7 @@
     box.innerHTML = d.list.map(function (c) {
       var avatar = c.avatar
         ? '<img src="' + esc(c.avatar) + '" loading="lazy" referrerpolicy="no-referrer" alt="">'
-        : '<span class="avatar-fallback">♪</span>';
+        : '<span class="avatar-fallback">' + esc(String(c.name || '♪').slice(0, 1)) + '</span>';
       var time = c.time ? '<span class="comment-time">' + fmtCommentTime(c.time) + '</span>' : '';
       var likes = c.likes ? '<span class="liked-count"><svg viewBox="0 0 24 24"><path d="M7 10v12H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h3zm2 0 4.8-8.4A1.8 1.8 0 0 1 17 2.8V7h4.1a2 2 0 0 1 1.9 2.5l-1.8 6A2 2 0 0 1 19.3 18H9V10z"/></svg>' + App.bigNum(c.likes) + '</span>' : '';
       return '<article class="comment-item"><div class="avatar">' + avatar + '</div>' +
@@ -1334,6 +1394,7 @@
     initMiniDrag();
     initLyricDrag();
     initPanelSwipe();
+    initBadgeTip();
     $('#miniPlay').onclick = function (e) { e.stopPropagation(); App.toggle(); };
     $('#miniNext').onclick = function (e) { e.stopPropagation(); App.next(false); };
     $('#pClose').onclick = closePlayer;
@@ -1363,8 +1424,9 @@
       $('#lsFontPlus').onclick = function () { lyrSet.fontSize = Math.min(28, lyrSet.fontSize + 1); saveLyrSet(); applyLyrFont(); syncLyrSetUI(); };
       $('#lsOffMinus').onclick = function () { lyrSet.offset = Math.max(-500, lyrSet.offset - 100); saveLyrSet(); syncLyrSetUI(); refreshLyr(); };
       $('#lsOffPlus').onclick = function () { lyrSet.offset = Math.min(500, lyrSet.offset + 100); saveLyrSet(); syncLyrSetUI(); refreshLyr(); };
-      $('#lsTrans').onclick = function () { lyrSet.trans = !lyrSet.trans; saveLyrSet(); syncLyrSetUI(); if (lyrSet.trans) toast('翻译需数据源提供，暂未展示'); };
-      $('#lsRoma').onclick = function () { lyrSet.roma = !lyrSet.roma; saveLyrSet(); syncLyrSetUI(); };
+      var swTr = $('#lsTrans'), swRm = $('#lsRoma');
+      if (swTr) swTr.onclick = function () { lyrSet.trans = !lyrSet.trans; saveLyrSet(); syncLyrSetUI(); lyrKey = ''; refreshLyr(); };
+      if (swRm) swRm.onclick = function () { lyrSet.roma = !lyrSet.roma; saveLyrSet(); syncLyrSetUI(); lyrKey = ''; refreshLyr(); };
     }
 
     /* 进度条 */
@@ -1447,7 +1509,16 @@
     App.on('loop', paintLoop);
     App.on('vol', paintVol);
     App.on('lyric', function () { lyrKey = ''; lyrItems = []; lastLyrIdx = -2; if (page === 1) paintLyric(App.audio.currentTime || 0); });
+    App.on('loading', function (on) {
+      var pl = $('#player');
+      if (pl) pl.classList.toggle('loading', !!on);
+      var mm = $('#mini');
+      if (mm) mm.classList.toggle('loading', !!on);
+      if (!on) { var pe = $('#pErr'); if (pe) pe.classList.remove('on'); }
+    });
     App.on('comments', paintComments);
+    var peEl = $('#pErr');
+    if (peEl) peEl.onclick = function () { peEl.classList.remove('on'); App.playAt(App.S.qi); };
     App.on('meta', function () { paintBadges(''); });
     App.on('error', function (m) {
       var t = String((m && m.message) || m || '');
@@ -1461,6 +1532,8 @@
       }
       toast(t);
       paintBadges(/后端|relay|服务地址/i.test(t) ? '需要连后端才能播' : (t.length > 16 ? t.slice(0, 16) + '…' : t));
+      var pe = $('#pErr');
+      if (pe && App.current()) pe.classList.add('on');
     });
     App.on('recent', paintRecent);
     $('#pTrialBtn').onclick = function () {

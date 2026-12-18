@@ -491,15 +491,39 @@
     });
     return out.sort(function (a, b) { return a.t - b.t; });
   }
+  /* 按时间戳给主歌词行贴副行（翻译/罗马音），±0.4s 容差 */
+  function attachSub(main, sub, field) {
+    if (!main.length || !sub.length) return;
+    for (var i = 0; i < main.length; i++) {
+      var best = null, bd = 5; /* 0.5s */
+      for (var j = 0; j < sub.length; j++) {
+        var d = Math.abs(sub[j].t - main[i].t);
+        if (d < bd) { bd = d; best = sub[j].s; }
+      }
+      if (best != null) main[i][field] = best;
+    }
+  }
   function loadLyric(song) {
     lyr = []; lyricFor = song.id + song.src; emit('lyric', lyr);
     var job = song.src === 'qq'
-      ? qqLyric(song).catch(function () { return ''; })
-      : ncm('/lyric', { id: song.id }).then(function (j) { return (j.lrc && j.lrc.lyric) || ''; });
-    job.then(function (txt) {
+      ? qqLyric(song).catch(function () { return ''; }).then(function (txt) {
+          return { main: txt, tr: '', ro: '' };
+        })
+      : ncm('/lyric', { id: song.id }).then(function (j) {
+          return {
+            main: (j.lrc && j.lrc.lyric) || '',
+            tr: (j.tlyric && j.tlyric.lyric) || '',
+            ro: (j.romalrc && j.romalrc.lyric) || ''
+          };
+        });
+    job.then(function (d) {
       if (lyricFor !== song.id + song.src) return;
-      lyr = parseLRC(txt);
+      var main = parseLRC(d.main);
+      if (d.tr) attachSub(main, parseLRC(d.tr), 'tr');
+      if (d.ro) attachSub(main, parseLRC(d.ro), 'ro');
+      lyr = main;
       emit('lyric', lyr);
+      emit('lyricsub', { tr: !!d.tr, ro: !!d.ro });
     }).catch(function () {});
   }
   var cmtFor = '';
