@@ -395,8 +395,8 @@
         return probeAudio(tu).then(function (ok) {
           if (!ok) throw new Error('会员专享：QQ 没给非会员试听片段，换一首或开通会员');
           return {
-            url: tu, trial: true, cap: 30, br: 128,
-            note: authst ? '会员专享：非会员 30 秒试听' : '未登录 QQ：30 秒试听'
+            url: tu, trial: true, cap: 60, br: 128,
+            note: authst ? '会员专享：非会员 60 秒试听' : '未登录 QQ：60 秒试听'
           };
         });
       }
@@ -510,7 +510,7 @@
   function setSeek(t) { try { audio.currentTime = t; } catch (e) {} }
   function setVol(v) { S.vol = Math.max(0, Math.min(1, v)); audio.volume = S.vol; write(LS.vol, String(S.vol)); emit('vol', S.vol); }
 
-  /* 试听片段本身可能不足 30 秒：按真实时长收紧 cap，避免"没播完就跳下一首" */
+  /* 试听片段本身可能不足 60 秒：按真实时长收紧 cap，避免"没播完就跳下一首" */
   audio.addEventListener('loadedmetadata', function () {
     if (S.trial && S.cap && isFinite(audio.duration) && audio.duration > 0 && audio.duration < S.cap) {
       S.cap = Math.max(1, audio.duration - 0.2);

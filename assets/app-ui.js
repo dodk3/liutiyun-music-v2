@@ -145,7 +145,7 @@
       bar = '<div class="qtools">' +
         '<button id="qqPlayAll">▶ 播放全部</button>' +
         (st.qqMore ? '<button id="qqMore">加载更多</button>' : '') +
-        '<span class="qs">QQ 音乐 · ' + (App.S.qqCk ? '已登录 · 免费曲完整播放 / 会员曲 30 秒试听' : '未登录 · QQ 曲目 30 秒试听') + '</span></div>';
+        '<span class="qs">QQ 音乐 · ' + (App.S.qqCk ? '已登录 · 免费曲完整播放 / 会员曲 60 秒试听' : '未登录 · QQ 曲目 60 秒试听') + '</span></div>';
     }
     box.innerHTML = bar + '<div class="rows">' + list.map(songRow).join('') + '</div>';
     box.onclick = function (e) {
@@ -645,7 +645,7 @@
     b.push('<span class="bg" data-badge="q">' + esc(q) + '</span>');
     var lyc = s.src === 'qq' ? 'Vkeys·LRC' : '网易云·LRC';
     b.push('<span class="bg lyric-src" data-badge="l"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>' + esc(lyc) + '</span>');
-    if (S.trial) b.push('<span class="bg warn">试听 ' + (S.cap || 30) + 's</span>');
+    if (S.trial) b.push('<span class="bg warn">试听 ' + (S.cap || 60) + 's</span>');
     if (extra) b.push('<span class="bg warn">' + esc(extra) + '</span>');
     $('#pBadges').innerHTML = b.join('');
   }
@@ -1064,7 +1064,7 @@
         '<button class="btn-ghost" id="qqDbg" style="width:100%;margin-top:8px">诊断登录态</button>' +
         (u.nick ? '' : '<button class="btn-ghost" id="qqRef" style="width:100%;margin-top:8px">刷新头像昵称</button>')
     });
-    note.innerHTML = '登录态只保存在这台设备；退出后 VIP 曲目回到 30 秒试听。';
+    note.innerHTML = '登录态只保存在这台设备；退出后 VIP 曲目回到 60 秒试听。';
     var out = $('#qqOut');
     if (out) out.onclick = function () {
       App.qqLogout().then(function () {
@@ -1581,12 +1581,12 @@
       if (tip) {
         tip.textContent = S.qqCk
           ? '这个账号没有该曲目的完整权限（会员专享），开通 QQ 音乐会员后可听完整版'
-          : '未登录只能试听 30 秒；登录后有权限的曲目可完整播放';
+          : '未登录只能试听 60 秒；登录后有权限的曲目可完整播放';
       }
       if (btn) btn.textContent = S.qqCk ? '开通会员听完整版' : '用 QQ 扫码登录';
       $('#pTrial').classList.add('on');
       paintBadges('');
-      toast('VIP 曲目 30 秒试听结束');
+      toast('VIP 曲目 60 秒试听结束');
     });
     App.on('auth', function () { paintHeader(); if (S.view === 'me') renderMe(); });
   }
