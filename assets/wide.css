@@ -1,0 +1,56 @@
+/* ===========================================================
+   宽屏（平板 / 桌面）适配 —— 普通版与 Pro 共用
+   手机：原样不动；≥760 平板收成居中单栏；≥1080 放大列数并两栏列表
+   =========================================================== */
+
+@media (min-width:760px){
+  html,body{background:var(--bg)}
+  html[data-theme="dark"] body{background:#04050a}
+  #app{
+    max-width:720px;margin:0 auto;background:var(--bg);
+    border-left:1px solid var(--line);border-right:1px solid var(--line);
+    box-shadow:0 0 90px rgba(0,0,0,.12);
+  }
+  html[data-theme="dark"] #app{box-shadow:0 0 90px rgba(0,0,0,.55)}
+  .view{padding:0 26px 170px}
+  .hd{padding:16px 26px 8px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .grid .pl-card b, .grid .pl-card .t{font-size:13.5px}
+  .hero h2{font-size:32px}
+  .sec h3{font-size:17px}
+  .mini{max-width:calc(720px - 24px)}
+  .tabbar{border-radius:18px}
+  /* 播放器：宽屏收成居中一块舞台（不改内部布局，避免滑动错位） */
+  .player{left:calc(50% - 280px);right:calc(50% - 280px);border-radius:24px;
+    border:1px solid rgba(255,255,255,.07)}
+  .player::before{content:"";position:fixed;inset:0;z-index:-1;display:none;
+    background:rgba(3,4,8,.93);pointer-events:none}
+  .player.on::before{display:block}
+  .player.on{box-shadow:0 30px 90px rgba(0,0,0,.7)}
+  .player .p-art{max-width:330px;margin-left:auto;margin-right:auto}
+  .detail .dt-list{max-width:100%}
+}
+
+@media (min-width:1080px){
+  #app{max-width:1040px}
+  .view{padding:0 40px 180px}
+  .hd{padding:18px 40px 10px}
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hero{margin:18px 0 30px}
+  .hero h2{font-size:38px}
+  .mini{max-width:calc(1040px - 32px)}
+  /* 搜索结果 / 歌单详情：桌面两栏，一屏看更多 */
+  #searchBody .rows, #plBody .rows, .dt-list{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;align-content:start;
+  }
+  .comm-body #commBody{max-width:760px;margin:0 auto}
+  .detail .dt-list{max-width:100%;padding:0 40px 40px}
+  .detail .dt-hero .dt-info{max-width:1040px;margin:0 auto}
+.player{left:calc(50% - 300px);right:calc(50% - 300px)}
+}
+
+/* 横屏矮屏（手机横过来 / 小平板）不把封面撑爆 */
+@media (min-width:760px) and (max-height:520px){
+  .player .p-art{max-width:180px}
+  .player .p-page{justify-content:center}
+}

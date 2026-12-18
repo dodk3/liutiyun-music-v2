@@ -1,0 +1,91 @@
+/* ===========================================================
+   流体云 Pro · 沉浸皮肤
+   挂在 index.html?skin=pro 上：功能与普通版完全同一份引擎，
+   这里只做视觉层（更黑、更薄、悬浮胶囊导航、封面全屏动态背景）。
+   =========================================================== */
+
+html[data-skin="pro"],
+html[data-skin="pro"][data-theme="light"]{
+  --bg:#04050a;
+  --bg2:#080a13;
+  --txt:#f3f5fb;
+  --dim:#8d95a9;
+  --dim2:#5f6678;
+  --card:rgba(255,255,255,.045);
+  --card-hi:rgba(255,255,255,.075);
+  --card-solid:#0b0d14;
+  --line:rgba(255,255,255,.075);
+}
+html[data-skin="pro"] body{background:#04050a;color:var(--txt)}
+html[data-skin="pro"] .aurora{opacity:.16;filter:saturate(.8)}
+html[data-skin="pro"] #app{background:radial-gradient(130% 70% at 50% -12%,rgba(126,158,255,.10),transparent 62%)}
+
+/* 顶栏：更薄、更细 */
+html[data-skin="pro"] .hd{padding:calc(10px + env(safe-area-inset-top)) 18px 6px}
+html[data-skin="pro"] .brand{font-size:15px;letter-spacing:.05em;font-weight:700}
+html[data-skin="pro"] .brand small{opacity:.5;font-weight:600;letter-spacing:.12em;margin-left:6px}
+html[data-skin="pro"] .hbtn{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.07)}
+html[data-skin="pro"] .avatar{box-shadow:none}
+
+/* 首页 hero：超大标题、去掉卡片感 */
+html[data-skin="pro"] .hero{margin:14px 0 26px;padding:0}
+html[data-skin="pro"] .hero h2{font-size:31px;line-height:1.16;letter-spacing:-.02em;font-weight:800}
+html[data-skin="pro"] .hero p{margin-top:10px;font-size:12.5px;letter-spacing:.01em;color:rgba(255,255,255,.42)}
+
+/* 区块标题 */
+html[data-skin="pro"] .sec{margin:26px 0 12px}
+html[data-skin="pro"] .sec h3{font-size:15.5px;letter-spacing:.01em}
+html[data-skin="pro"] .sec small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.45}
+
+/* 卡片：更收敛的圆角与描边 */
+html[data-skin="pro"] .grid{gap:9px}
+html[data-skin="pro"] .card .cv{border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+html[data-skin="pro"] .card .cv img{filter:saturate(.97) brightness(.97)}
+html[data-skin="pro"] .card .nm{font-size:12.5px;color:rgba(255,255,255,.86);font-weight:600}
+html[data-skin="pro"] .card .cnt{background:rgba(0,0,0,.5);font-weight:600}
+
+/* 底部导航：悬浮胶囊 */
+html[data-skin="pro"] .tabbar{
+  left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));
+  border-radius:22px;border:1px solid rgba(255,255,255,.07);
+  background:rgba(10,12,18,.82);
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);
+  box-shadow:0 14px 34px rgba(0,0,0,.5);
+  padding:7px 6px;
+}
+html[data-skin="pro"] .tabbar button{border-radius:16px;font-size:10px;letter-spacing:.02em}
+html[data-skin="pro"] .tabbar button.on{background:rgba(255,255,255,.075)}
+html[data-skin="pro"] .tabbar svg{width:19px;height:19px}
+
+/* 迷你播放条跟着上移 */
+html[data-skin="pro"] .mini{bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;
+  border-radius:18px;background:rgba(14,16,22,.86);border-color:rgba(255,255,255,.07);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+html[data-skin="pro"] .view{padding-bottom:168px}
+
+/* 播放器：封面全屏动态背景 */
+html[data-skin="pro"] #player{background:#04050a}
+html[data-skin="pro"] .pbg{
+  filter:blur(64px) saturate(1.35) brightness(.5);
+  transform:scale(1.45);
+  animation:proBg 26s ease-in-out infinite alternate;
+}
+@keyframes proBg{
+  0%{transform:scale(1.4) translate3d(-1.2%,1%,0)}
+  100%{transform:scale(1.55) translate3d(1.4%,-1.2%,0)}
+}
+html[data-skin="pro"] .pblobs{opacity:.55}
+html[data-skin="pro"] .pwash::after{background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.06) 26%,#04050a 92%)}
+
+/* 播放器文案层级 */
+html[data-skin="pro"] .p-title{letter-spacing:-.015em}
+html[data-skin="pro"] .p-badges span{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+
+/* 歌词：更大、当前行更亮 */
+html[data-skin="pro"] .lyr-line{letter-spacing:.005em}
+html[data-skin="pro"] .lyr-line.on{filter:none}
+
+/* 卡片列表统一描边 */
+html[data-skin="pro"] .song-row,
+html[data-skin="pro"] .card,
+html[data-skin="pro"] .comment-item{border-radius:12px}
