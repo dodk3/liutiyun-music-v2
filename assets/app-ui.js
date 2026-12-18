@@ -471,8 +471,13 @@
   /* ================= 播放器 ================= */
   var TINT = {}, page = 0, lastPanel = 'lyr', activePanel = 'lyr';
   var lyrSet = (function () {
-    var d = { fontSize: 16, offset: 0, trans: false, roma: false };
-    try { return Object.assign(d, JSON.parse(localStorage.getItem('fc3.lyrset') || '{}')); } catch (e) { return d; }
+    var d = { fontSize: 21, offset: 0, trans: false, roma: false, v: 2 };
+    try {
+      var saved = JSON.parse(localStorage.getItem('fc3.lyrset') || '{}') || {};
+      Object.assign(d, saved);
+      if (saved.v !== 2) { d.fontSize = 21; d.v = 2; try { localStorage.setItem('fc3.lyrset', JSON.stringify(d)); } catch (e) {} }
+    } catch (e) {}
+    return d;
   })();
   function saveLyrSet() { try { localStorage.setItem('fc3.lyrset', JSON.stringify(lyrSet)); } catch (e) {} }
   function applyLyrFont() { var tr = lyrTrackEl(); if (tr) tr.style.setProperty('--lyr-font', lyrSet.fontSize + 'px'); }
@@ -706,7 +711,7 @@
     if (!box || !track || !el) return;
     var boxH = box.clientHeight;
     var maxY = Math.max(0, track.scrollHeight - boxH);
-    var want = el.offsetTop + el.offsetHeight / 2 - boxH / 2;
+    var want = el.offsetTop - boxH * 0.34;
     lyrCur = Math.max(0, Math.min(want, maxY));
     track.style.transition = instant ? 'none' : 'transform .6s cubic-bezier(.25,.8,.3,1)';
     track.style.transform = 'translate3d(0,' + (-lyrCur).toFixed(2) + 'px,0)';
@@ -767,6 +772,7 @@
         el.classList.toggle('on', j === idx);
         el.classList.toggle('near', j !== idx && Math.abs(j - idx) === 1);
         el.classList.toggle('far', j !== idx && Math.abs(j - idx) > 1);
+        el.classList.toggle('past', j < idx);
       });
     }
     if (idx >= 0 && lyrItems[idx] && !lyrDragging && Date.now() >= lyrPauseUntil) {
@@ -1420,8 +1426,8 @@
     if (gear && lyrPop) {
       gear.onclick = function (e) { e.stopPropagation(); lyrPop.hidden = !lyrPop.hidden; syncLyrSetUI(); };
       lyrPop.addEventListener('click', function (e) { e.stopPropagation(); });
-      $('#lsFontMinus').onclick = function () { lyrSet.fontSize = Math.max(12, lyrSet.fontSize - 1); saveLyrSet(); applyLyrFont(); syncLyrSetUI(); };
-      $('#lsFontPlus').onclick = function () { lyrSet.fontSize = Math.min(28, lyrSet.fontSize + 1); saveLyrSet(); applyLyrFont(); syncLyrSetUI(); };
+      $('#lsFontMinus').onclick = function () { lyrSet.fontSize = Math.max(13, lyrSet.fontSize - 1); saveLyrSet(); applyLyrFont(); syncLyrSetUI(); };
+      $('#lsFontPlus').onclick = function () { lyrSet.fontSize = Math.min(30, lyrSet.fontSize + 1); saveLyrSet(); applyLyrFont(); syncLyrSetUI(); };
       $('#lsOffMinus').onclick = function () { lyrSet.offset = Math.max(-500, lyrSet.offset - 100); saveLyrSet(); syncLyrSetUI(); refreshLyr(); };
       $('#lsOffPlus').onclick = function () { lyrSet.offset = Math.min(500, lyrSet.offset + 100); saveLyrSet(); syncLyrSetUI(); refreshLyr(); };
       var swTr = $('#lsTrans'), swRm = $('#lsRoma');

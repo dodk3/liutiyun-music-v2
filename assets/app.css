@@ -268,26 +268,28 @@ html[data-theme=light] .pwash::after{background:linear-gradient(180deg,rgba(255,
 
 .p-body{flex:1;min-height:0;display:flex;flex-direction:column}
 .p-slide{flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;padding:0 4px;scrollbar-width:none}
-.p-slide.panel-lyr{padding-top:54px}
+.p-slide.panel-lyr{padding-top:132px}
 .p-slide::-webkit-scrollbar{width:0}
 
 /* 歌词：三态景深（on 当前 / near 邻行 / far 其余），CSS 过渡，不每帧写景深变量 */
-.lyr{position:relative;height:100%;overflow:hidden;text-align:center;
-  -webkit-mask-image:linear-gradient(180deg,transparent,#000 15%,#000 85%,transparent);
-  mask-image:linear-gradient(180deg,transparent,#000 15%,#000 85%,transparent)}
-.lyr-track{display:flex;flex-direction:column;gap:4px;padding:38% 20px 42%;will-change:transform}
-.lrc-line{position:relative;display:flex;flex-direction:column;align-items:center;margin:7px 0;padding:9px 16px;cursor:pointer;width:100%;
-  transform:translateY(4px) scale(.95);transform-origin:center;
-  transition:opacity .4s ease,filter .4s ease,transform .55s cubic-bezier(.22,.9,.25,1)}
-.lrc-line .content{display:block;font-size:var(--lyr-font,16px);font-weight:600;width:100%;text-align:center;line-height:1.55;color:var(--txt);overflow-wrap:anywhere;word-break:break-word}
-.lrc-line .content-text{position:relative;display:inline-block}
-.content-sub{display:block;margin-top:3px;font-size:calc(var(--lyr-font,16px) - 4px);font-weight:500;line-height:1.45;color:rgba(255,255,255,.5);letter-spacing:0;text-align:center;transition:color .4s ease}
-.lrc-line.on .content-sub{color:rgba(255,255,255,.72)}
-.content-sub.ro{font-style:italic;opacity:.85}
-.lrc-line.far{opacity:.28;filter:blur(2px);transform:translateY(6px) scale(.94)}
-.lrc-line.near{opacity:.6;filter:blur(1px);transform:translateY(2px) scale(.97)}
-.lrc-line.on{opacity:1;filter:none;transform:translateY(0) scale(1)}
-.lrc-line.on .content{color:#fff;font-size:calc(var(--lyr-font,16px) + 4px);font-weight:800;letter-spacing:.4px;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.lyr{position:relative;height:100%;overflow:hidden;text-align:left;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 80%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 80%,transparent 100%)}
+.lyr-track{display:flex;flex-direction:column;gap:0;padding:46% 0 54%;will-change:transform}
+.lrc-line{position:relative;display:flex;flex-direction:column;align-items:flex-start;margin:12px 0;padding:2px 34px 2px 42px;cursor:pointer;width:100%;box-sizing:border-box;
+  transform:translateY(8px);
+  transition:opacity .42s ease,filter .42s ease,transform .6s cubic-bezier(.22,.9,.25,1)}
+.lrc-line .content{display:block;font-size:var(--lyr-font,20px);font-weight:600;width:100%;text-align:left;line-height:1.4;color:var(--txt);overflow-wrap:anywhere;word-break:break-word;transition:font-size .35s ease,color .35s ease}
+.lrc-line .content-text{position:relative;display:inline}
+.content-sub{display:block;margin-top:7px;font-size:calc(var(--lyr-font,20px) - 6px);font-weight:500;line-height:1.45;color:rgba(255,255,255,.46);letter-spacing:0;text-align:left;transition:color .4s ease}
+.lrc-line.on .content-sub{color:rgba(255,255,255,.66)}
+.content-sub.ro{font-style:italic;opacity:.9}
+.lrc-line.far{opacity:.18;filter:blur(1.8px);transform:translateY(14px)}
+.lrc-line.near{opacity:.45;filter:blur(.8px);transform:translateY(10px)}
+.lrc-line.on{opacity:1;filter:none;transform:translateY(0)}
+.lrc-line.far.past{opacity:.3;filter:blur(1.3px)}
+.lrc-line.near.past{opacity:.52}
+.lrc-line.on .content{color:#fff;font-size:calc(var(--lyr-font,20px) + 8px);font-weight:700;letter-spacing:-.015em;line-height:1.35;text-shadow:0 2px 18px rgba(0,0,0,.45)}
 .lyric-message-container{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;opacity:.8}
 .message-text{font-size:22px;font-weight:700;letter-spacing:.5px;line-height:1.6;text-align:center;opacity:.92;color:#fff;padding:0 2rem}
 .lyr-track.lyr-in{animation:lyrIn .55s cubic-bezier(.22,.9,.24,1) both}
