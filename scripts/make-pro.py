@@ -14,5 +14,6 @@ out = out.replace('<link rel="stylesheet" href="assets/wide.css?v=34">',
                   '<link rel="stylesheet" href="assets/wide.css?v=34">\n<link rel="stylesheet" href="assets/pro.css?v=34">', 1)
 # Pro 固定深色：不跟随系统浅色
 out = out.replace('<body>', '<body class="skin-pro">', 1)
+out = out.replace('流体云<small>V4</small>', '流体云<small>PRO</small>', 1)
 (root / 'pro.html').write_text(out, encoding='utf-8')
 print('pro.html generated', len(out), 'bytes')

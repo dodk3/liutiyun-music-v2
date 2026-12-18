@@ -60,14 +60,16 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
 <script>
 /* Pro 皮肤：pro.html 或 ?skin=pro 时叠加 assets/pro.css，功能仍是同一套引擎 */
 (function(){
-  var isPro = /[?&]skin=pro(&|$)/.test(location.search) || /pro\.html$/.test(location.pathname);
-  if(!isPro) return;
   var h = document.documentElement;
+  var isPro = /[?&]skin=pro(&|$)/.test(location.search) || /pro\.html$/.test(location.pathname)
+    || h.getAttribute('data-skin') === 'pro';
+  if(!isPro) return;
   h.setAttribute('data-skin','pro');
-  h.setAttribute('data-theme','dark');
-  var l = document.createElement('link');
-  l.rel='stylesheet'; l.href='assets/pro.css?v=34';
-  document.head.appendChild(l);
+  if(!document.querySelector('link[href^="assets/pro.css"]')){
+    var l = document.createElement('link');
+    l.rel='stylesheet'; l.href='assets/pro.css?v=34';
+    document.head.appendChild(l);
+  }
   document.addEventListener('DOMContentLoaded', function(){
     document.title = '流体云 Pro · 沉浸';
     var b = document.querySelector('.brand');
