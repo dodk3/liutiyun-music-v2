@@ -36,7 +36,7 @@
       '<span class="no">' + (i + 1) + '</span>' +
       '<div class="ck">' + (s.cover ? '<img src="' + esc(s.cover) + '" loading="lazy" alt="">' : '♪') + '</div>' +
       '<div class="ri"><b>' + esc(s.name) + '</b><small>' + esc(s.artist) + (s.album ? ' · ' + esc(s.album) : '') +
-      (s.src === 'qq' ? ' <em class="tagq">QQ</em>' : (s.src === 'audius' ? ' <em class="tagq">AU</em>' : '')) + '</small></div>' +
+      (s.src === 'qq' ? ' <em class="tagq">QQ</em>' : '') + '</small></div>' +
       '<span class="du">' + (s.dur ? fmt(s.dur) : '') + '</span></div>';
   }
 
@@ -94,8 +94,7 @@
     var tabs = $('#srcTabs');
     var items = [
       { k: 'netease', label: '网易云', n: r.netease ? r.netease.length : null },
-      { k: 'qq', label: 'QQ音乐', n: r.qq ? r.qq.length : null },
-      { k: 'audius', label: 'Audius', n: r.audius ? r.audius.length : null }
+      { k: 'qq', label: 'QQ音乐', n: r.qq ? r.qq.length : null }
     ];
     tabs.innerHTML = items.map(function (t) {
       var on = st.src === t.k ? 'on' : '';
@@ -127,11 +126,11 @@
     paintHist();
     var st = S.search, box = $('#searchBody');
     if (!st.q) {
-      box.innerHTML = '<div class="empty">搜歌名、歌手、专辑都行。<br><b>网易云</b>、<b>QQ音乐</b>、<b>Audius</b> 三个源会一起搜，点上面的标签切换。</div>';
+      box.innerHTML = '<div class="empty">搜歌名、歌手、专辑都行。<br><b>网易云</b> 和 <b>QQ音乐</b> 两个源会一起搜，点上面的标签切换。</div>';
       return;
     }
     if (st.loading[st.src] && !(st.res[st.src] || []).length) {
-      box.innerHTML = '<div class="empty">正在 ' + ({ netease: '网易云', qq: 'QQ音乐', audius: 'Audius' }[st.src] || '曲库') + ' 里找「' + esc(st.q) + '」…</div>';
+      box.innerHTML = '<div class="empty">正在 ' + (st.src === 'netease' ? '网易云' : 'QQ音乐') + ' 里找「' + esc(st.q) + '」…</div>';
       return;
     }
     var list = st.res[st.src] || [];
@@ -147,11 +146,6 @@
         '<button id="qqPlayAll">▶ 播放全部</button>' +
         (st.qqMore ? '<button id="qqMore">加载更多</button>' : '') +
         '<span class="qs">QQ 音乐 · ' + (App.S.qqCk ? '已登录 · 免费曲完整播放 / 会员曲 30 秒试听' : '未登录 · QQ 曲目 30 秒试听') + '</span></div>';
-    }
-    if (st.src === 'audius') {
-      bar = '<div class="qtools">' +
-        '<button id="qqPlayAll">▶ 播放全部</button>' +
-        '<span class="qs">Audius · 免费开放曲库，无需登录</span></div>';
     }
     box.innerHTML = bar + '<div class="rows">' + list.map(songRow).join('') + '</div>';
     box.onclick = function (e) {
@@ -177,9 +171,9 @@
     q = String(q).trim(); if (!q) return;
     histPush(q);
     S.search.q = q;
-    S.search.res = { netease: null, qq: null, audius: null };
-    S.search.err = { netease: '', qq: '', audius: '' };
-    S.search.loading = { netease: true, qq: true, audius: true };
+    S.search.res = { netease: null, qq: null };
+    S.search.err = { netease: '', qq: '' };
+    S.search.loading = { netease: true, qq: true };
     S.search.page = 1; S.search.qqMore = false;
     paintSearch();
     App.ncm('/cloudsearch', { keywords: q, limit: 40 }).then(function (j) {
@@ -193,12 +187,6 @@
       S.search.qqMore = list.length >= 20;
       paintSearch();
     }).catch(function (e) { S.search.loading.qq = false; S.search.err.qq = e.message; paintSearch(); });
-
-    App.audiusSearch(q, 20).then(function (list) {
-      S.search.loading.audius = false;
-      S.search.res.audius = list;
-      paintSearch();
-    }).catch(function (e) { S.search.loading.audius = false; S.search.err.audius = e.message; paintSearch(); });
   }
 
   var qqMoreBusy = false;

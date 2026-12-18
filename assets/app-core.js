@@ -9,7 +9,7 @@
   };
   var DEF = {
     netease: 'https://zm.wwoyun.cn',
-    qqMeta: 'https://api.vkeys.cn', audius: 'https://api.audius.co',
+    qqMeta: 'https://api.vkeys.cn',
     relay: 'https://ep-08y8gqva7rjm2n3x31wk746jxr.ep.tianacloud.com',
     relayToken: 'tia_18XRb4WlJWTQwJyTn8sf4AADiYU6qz5PGGdw97V331iw'
   };
@@ -152,7 +152,7 @@
     view: 'home', queue: [], qi: -1, playing: false, trial: false, cap: 0, trialEnded: false, br: 0, note: '',
     ncmCk: read(LS.ncm, ''), qqCk: read(LS.qq, ''),
     recent: readJSON(LS.recent, []), loop: read(LS.loop, 'seq'), vol: Number(read(LS.vol, '0.7')),
-    search: { q: '', src: 'netease', res: { netease: null, qq: null, audius: null }, err: { netease: '', qq: '', audius: '' }, loading: { netease: false, qq: false, audius: false } },
+    search: { q: '', src: 'netease', res: { netease: null, qq: null }, err: { netease: '', qq: '' }, loading: { netease: false, qq: false } },
     pl: { id: '', name: '', cover: '', songs: [], done: false, fetching: false, rendered: 0, ids: {}, total: 0 }
   };
 
@@ -404,33 +404,6 @@
     });
   }
 
-  /* ---------------- Audius（去中心化，免费开放曲库） ---------------- */
-  function audiusBase() { return cfg('audius') || 'https://api.audius.co'; }
-  function audiusGet(path, params, ms) {
-    var qs = Object.keys(params || {}).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
-    var u = audiusBase() + path + '?' + (qs ? qs + '&' : '') + 'app_name=FC';
-    return http(u, null, ms || 15000);
-  }
-  function mapAudiusSong(x) {
-    var art = x.artwork || {};
-    var user = x.user || {};
-    return {
-      id: String(x.id), mid: String(x.id), src: 'audius',
-      name: x.title || '未命名', artist: user.name || 'Audius',
-      album: String(x.genre || ''),
-      cover: https(art['480x480'] || art['150x150'] || art['1000x1000'] || ''),
-      dur: Number(x.duration) || 0, vip: false
-    };
-  }
-  function audiusSearch(kw, n) {
-    return audiusGet('/v1/tracks/search', { query: kw, limit: Math.min(n || 20, 30) }).then(function (j) {
-      return (j.data || []).map(mapAudiusSong).filter(function (x) { return x.id && x.name; });
-    });
-  }
-  function audiusStream(id) {
-    return audiusBase() + '/v1/tracks/' + encodeURIComponent(id) + '/stream?app_name=FC';
-  }
-
   function songURL(song) {
     var key = song.src + ':' + song.id;
     if (urlCache[key]) return Promise.resolve(urlCache[key]);
@@ -451,9 +424,6 @@
         err.qqOnly = true;
         throw err;
       });
-    }
-    if (song.src === 'audius') {
-      return Promise.resolve({ url: audiusStream(song.id), br: 0, trial: false, cap: 0, note: 'Audius 免费开放曲库' });
     }
     return ncm('/song/url', { id: song.id, br: 320000 }).then(function (j) {
       var d = (j.data || [])[0];
@@ -641,7 +611,6 @@
   }
   function loadLyric(song) {
     lyr = []; lyricFor = song.id + song.src; emit('lyric', lyr);
-    if (song.src === 'audius') { emit('lyric', []); return; }
     var job = song.src === 'qq'
       ? qqLyric(song).catch(function () { return ''; }).then(function (txt) {
           return { main: txt, tr: '', ro: '' };
@@ -851,7 +820,7 @@
     on: on, emit: emit, theme: function () { return theme; }, applyTheme: applyTheme, toggleTheme: toggleTheme,
     esc: esc, https: https, fmt: fmt, ago: ago, bigNum: bigNum, parseInterval: parseInterval, http: http,
     register: register, login: login, logout: logout, refreshMe: refreshMe, user: currentUser,
-    ncm: ncm, mapNcmSong: mapNcmSong, qqSearch: qqSearch, audiusSearch: audiusSearch, audiusStream: audiusStream, qqRepair: qqRepair, qqDebug: qqDebug, qqPlaylists: qqPlaylists, qqPlaylistSongs: qqPlaylistSongs, qqUin: qqUin, songURL: songURL,
+    ncm: ncm, mapNcmSong: mapNcmSong, qqSearch: qqSearch, qqRepair: qqRepair, qqDebug: qqDebug, qqPlaylists: qqPlaylists, qqPlaylistSongs: qqPlaylistSongs, qqUin: qqUin, songURL: songURL,
     topPlaylists: topPlaylists, newSongs: newSongs, myPlaylists: myPlaylists,
     playlistDetail: playlistDetail, playlistTracks: playlistTracks, account: account,
     playList: playList, playAt: playAt, toggle: toggle, next: next, prev: prev,
