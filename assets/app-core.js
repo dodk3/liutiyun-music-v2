@@ -393,14 +393,14 @@
       if (test) {
         var tu = https(sip + test);
         return probeAudio(tu).then(function (ok) {
-          if (!ok) throw new Error('会员专享：非会员没有可用试听片段');
+          if (!ok) throw new Error('会员专享：QQ 没给非会员试听片段，换一首或开通会员');
           return {
             url: tu, trial: true, cap: 30, br: 128,
             note: authst ? '会员专享：非会员 30 秒试听' : '未登录 QQ：30 秒试听'
           };
         });
       }
-      throw new Error('QQ 没给出播放地址（版权或会员限制）');
+      throw new Error('这首 QQ 曲目没有可用地址（会员专享或版权限制）');
     });
   }
 
@@ -415,11 +415,14 @@
         })
         : Promise.reject(new Error('后端不在线'));
       return viaBackend.catch(function () { return qqDirect(song); }).then(function (r) {
-        if (!r || !r.url) throw new Error('没有可用播放地址');
+        if (!r || !r.url) throw new Error('这首 QQ 曲目没有可用地址（会员专享或版权限制）');
         urlCache[key] = r;
         return r;
       }).catch(function (e) {
-        return ncmMatch(song).catch(function () { throw (e || new Error('QQ 播放失败')); });
+        /* 不再用网易云同名曲顶替：QQ 放不了就如实报错 */
+        var err = e instanceof Error ? e : new Error('QQ 播放失败');
+        err.qqOnly = true;
+        throw err;
       });
     }
     return ncm('/song/url', { id: song.id, br: 320000 }).then(function (j) {
@@ -449,7 +452,7 @@
     if (i < 0) i = S.queue.length - 1;
     if (i >= S.queue.length) i = 0;
     var s = S.queue[i]; if (!s) return;
-    S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0; S.retryNcm = 0;
+    S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0;
     var token = ++PLAY_TOKEN;
     emit('song', s);
     try {
@@ -551,24 +554,10 @@
       });
       return;
     }
-    /* QQ 链路彻底失败：用网易云同名曲顶上，别让用户白等 */
-    if (s && s.src === 'qq' && !S.retryNcm) {
-      S.retryNcm = 1;
-      var tk = PLAY_TOKEN;
-      emit('loading', true);
-      ncmMatch(s).then(function (r) {
-        if (tk !== PLAY_TOKEN) return;
-        S.trial = false; S.cap = 0; S.trialEnded = false; S.br = r.br || 0; S.note = r.note || '';
-        audio.src = r.url;
-        var pp = audio.play();
-        if (pp && pp.catch) pp.catch(function () { emit('needtap'); });
-        emit('loading', false);
-        emit('meta');
-      }).catch(function () {
-        if (tk !== PLAY_TOKEN) return;
-        emit('loading', false);
-        emit('error', '音频加载失败，试试下一首');
-      });
+    /* QQ 只放 QQ：不切网易云同名曲，直接告诉用户这首放不了 */
+    if (s && s.src === 'qq') {
+      emit('loading', false);
+      emit('error', '这首在 QQ 音乐没有可播放的地址，换一首试试');
       return;
     }
     emit('error', '音频加载失败，试试下一首');
