@@ -1539,7 +1539,12 @@
       toast(t);
       paintBadges(/后端|relay|服务地址/i.test(t) ? '需要连后端才能播' : (t.length > 16 ? t.slice(0, 16) + '…' : t));
       var pe = $('#pErr');
-      if (pe && App.current()) pe.classList.add('on');
+      if (pe && App.current()) {
+        var pt = $('#pErrTitle'), pn = $('#pErrNote');
+        if (pt) pt.textContent = /会员|权限/.test(t) ? '这首要会员' : '播放失败';
+        if (pn) pn.textContent = (t.length > 26 ? t.slice(0, 26) + '…' : t) + ' · 点这里重试';
+        pe.classList.add('on');
+      }
     });
     App.on('recent', paintRecent);
     $('#pTrialBtn').onclick = function () {
