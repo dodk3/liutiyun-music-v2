@@ -233,7 +233,7 @@
       App.qqPlaylists().then(function (list) {
         var g = $('#qqPlGrid'); if (!g) return;
         g.innerHTML = list.length ? list.map(function (p) { return plCard(p, 'qpl'); }).join('')
-          : '<div class="empty sm">' + (list.note ? esc(list.note) : '没读到歌单：这个 QQ 号可能没有自建歌单，或登录已过期') +
+          : '<div class="empty sm">' + (list.note ? esc(list.note) : '没读到歌单：这个账号可能没有自建歌单，或登录已过期') +
             '<br><button class="btn-ghost" id="qqPlRetry" style="margin-top:10px">重新读取</button></div>';
         var rt = $('#qqPlRetry');
         if (rt) rt.onclick = function () { renderPl(); };
@@ -918,9 +918,11 @@
   }
 
   /* ================= 我的 ================= */
+  function qqAva() { var u = App.qqAccount() || {}; return u.avatar || ''; }
+
   function qqSub() {
-    var u = App.qqAccount() || {}, uin = String(App.qqUin() || u.uin || '').replace(/^0+/, '');
-    return (u.nick ? esc(u.nick) : 'QQ 音乐已登录') + (uin ? ' · ' + uin : '');
+    var u = App.qqAccount() || {};
+    return u.nick ? esc(u.nick) : 'QQ 音乐';
   }
 
   function buildVer() {
@@ -949,7 +951,10 @@
 
     rows.push('<div class="me-sec"><h4>音乐账号</h4>' +
       '<div class="li" data-login="netease"><div class="lt"><b>网易云音乐</b><small>' + (acc ? esc(acc.nickname) : '扫码登录，解锁歌单与 VIP 曲目') + '</small></div><span class="st ' + (ncmOn ? 'on' : '') + '">' + (ncmOn ? '已登录' : '扫码') + '</span></div>' +
-      '<div class="li" data-login="qq"><div class="lt"><b>QQ 音乐</b><small>' + (qqOn ? qqSub() : '用另一台手机的 QQ 扫码') + '</small></div><span class="st ' + (qqOn ? 'on' : '') + '">' + (qqOn ? '已登录' : '扫码') + '</span></div>' +
+      '<div class="li" data-login="qq">' + (qqOn ? (qqAva()
+        ? '<img class="li-ava" src="' + esc(qqAva()) + '" alt="">'
+        : '<i class="li-ava li-ava-t">' + esc((App.qqAccount() && App.qqAccount().nick ? App.qqAccount().nick : 'Q').charAt(0)) + '</i>') : '') +
+        '<div class="lt"><b>QQ 音乐</b><small>' + (qqOn ? qqSub() : '用另一台手机的 QQ 扫码') + '</small></div><span class="st ' + (qqOn ? 'on' : '') + '">' + (qqOn ? '已登录' : '扫码') + '</span></div>' +
       '</div>');
 
     rows.push('<div class="me-sec"><h4>我的收藏 · ' + fav.length + '</h4>' +
@@ -1058,7 +1063,7 @@
     var hasTicket = ck.indexOf('qm_keyst=') >= 0 || ck.indexOf('qqmusic_key=') >= 0;
     body.innerHTML = acctCard({
       avatar: u.avatar, nick: nick,
-      sub: (uin ? 'QQ ' + uin + ' · ' : '') + (hasTicket ? '乐曲票已拿到' : '还没换到乐曲票，点「诊断登录态」重试扫码'),
+      sub: hasTicket ? 'QQ 音乐' : 'QQ 音乐 · 播放权限待确认',
       btns: '<div class="acbtns"><button class="btn-primary" id="qqGoPl">我的 QQ 歌单</button>' +
         '<button class="btn-ghost" id="qqOut">退出登录</button></div>' +
         '<button class="btn-ghost" id="qqDbg" style="width:100%;margin-top:8px">诊断登录态</button>' +
@@ -1184,7 +1189,7 @@
             stopQR();
             App.saveQQCookie(r.cookie || '');
             var noKey = (r.cookie || '').indexOf('qm_keyst=') < 0 && (r.cookie || '').indexOf('qqmusic_key=') < 0;
-            st.textContent = noKey ? '登录没换到 QQ 音乐门票，点「换一张二维码」重试' : '登录成功 ✓' + (r.warn ? '（' + r.warn + '）' : '');
+            st.textContent = noKey ? '已登录，播放权限还没生效，点「换一张二维码」再来一次' : '已登录';
             $('#pTrial').classList.remove('on');
             toast('QQ 音乐已登录');
             renderMe(); paintHeader();
