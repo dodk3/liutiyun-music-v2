@@ -117,18 +117,26 @@
       o.headers = Object.assign({}, o.headers || {});
       if (CFG.relayToken) o.headers.Authorization = 'Bearer ' + CFG.relayToken;
     }
-    return fetch(url, o).then(function (r) {
-      clearTimeout(t);
-      return r.text().then(function (txt) {
-        var j = null;
-        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
-        if (!r.ok || (j && j.ok === false)) {
-          throw new Error((j && (j.err || j.message)) || ('接口 ' + r.status));
+    /* 后端网关首次会回 401 挑战并下发凭证，隔一次重试即可通过 */
+    var isRelay = !!rbase && String(url).indexOf(rbase) === 0;
+    function attempt(left) {
+      return fetch(url, o).then(function (r) {
+        if (r.status === 401 && isRelay && left > 0) {
+          return new Promise(function (res) { setTimeout(res, 260); }).then(function () { return attempt(left - 1); });
         }
-        if (!j) throw new Error('返回内容不是 JSON');
-        return j;
-      });
-    }, function (e) { clearTimeout(t); throw new Error(e.name === 'AbortError' ? '请求超时' : '网络异常'); });
+        clearTimeout(t);
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+          if (!r.ok || (j && j.ok === false)) {
+            throw new Error((j && (j.err || j.message)) || ('接口 ' + r.status));
+          }
+          if (!j) throw new Error('返回内容不是 JSON');
+          return j;
+        });
+      }, function (e) { clearTimeout(t); throw new Error(e.name === 'AbortError' ? '请求超时' : '网络异常'); });
+    }
+    return attempt(1);
   }
   function api(path, opt) {
     var r = relay();
@@ -225,16 +233,19 @@
   }
   function qqSearch(kw, n, page) {
     n = n || 40; page = page || 1;
-    if (relay()) {
+    var direct = function () {
+      return http(cfg('qqMeta') + '/v2/music/tencent?word=' + encodeURIComponent(kw) + '&num=' + n + '&page=' + page).then(function (j) {
+        if (j.code !== 200 || !j.data) throw new Error(j.message || 'QQ 搜索失败');
+        return j.data.map(mapQQSong).filter(function (x) { return x.name && x.mid; });
+      });
+    };
+    if (relay() && LIVE !== false) {
       return api('/api/qq/search?k=' + encodeURIComponent(kw) + '&n=' + n + '&p=' + page).then(function (j) {
         var arr = j.data || j.songs || [];
         return arr.map(mapQQSong).filter(function (x) { return x.name && x.mid; });
-      });
+      }).catch(direct);
     }
-    return http(cfg('qqMeta') + '/v2/music/tencent?word=' + encodeURIComponent(kw) + '&num=' + n + '&page=' + page).then(function (j) {
-      if (j.code !== 200 || !j.data) throw new Error(j.message || 'QQ 搜索失败');
-      return j.data.map(mapQQSong).filter(function (x) { return x.name && x.mid; });
-    });
+    return direct();
   }
   /* QQ 登录后读自己的歌单：cookie 里带 uin */
   function qqUin() { var m = String(S.qqCk || '').match(/uin=o?(\d+)/); return m ? m[1] : ''; }
@@ -311,24 +322,88 @@
     });
   }
 
+  /* ---- QQ 直连通道：后端不通时，浏览器直接 JSONP 问 QQ 要地址 ---- */
+  function qqGuid() {
+    var g = read('fc3.guid', '');
+    if (!g) { g = String(Math.floor(Math.random() * 8e9) + 1e9); write('fc3.guid', g); }
+    return g;
+  }
+  function qqCk(name) {
+    var m = String(S.qqCk || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
+    return m ? m[1] : '';
+  }
+  function qqJsonp(data, ms) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'qqcb' + Math.random().toString(36).slice(2);
+      var s = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () { fin(reject, new Error('QQ 接口超时')); }, ms || 12000);
+      function fin(fn, v) {
+        if (done) return; done = true;
+        clearTimeout(timer);
+        try { delete w[cb]; } catch (e) { w[cb] = undefined; }
+        if (s.parentNode) s.parentNode.removeChild(s);
+        fn(v);
+      }
+      w[cb] = function (d) { fin(resolve, d); };
+      s.onerror = function () { fin(reject, new Error('QQ 接口连不上')); };
+      s.src = 'https://u.y.qq.com/cgi-bin/musicu.fcg?format=jsonp&callback=' + cb + '&data=' + encodeURIComponent(JSON.stringify(data));
+      document.head.appendChild(s);
+    });
+  }
+  function qqSip(sips) {
+    var list = sips || [], i;
+    for (i = 0; i < list.length; i++) if (/stream\.qqmusic\.qq\.com/.test(list[i])) return https(list[i]);
+    return list.length ? https(list[0]) : 'https://ws.stream.qqmusic.qq.com/';
+  }
+  function qqDirect(song) {
+    var mid = song.mid || song.id;
+    if (!mid) return Promise.reject(new Error('缺少 QQ songmid'));
+    var uin = qqUin() || '0';
+    var authst = qqCk('qqmusic_key') || qqCk('qm_keyst');
+    var guid = qqGuid();
+    var files = ['M800' + mid + mid + '.mp3', 'M500' + mid + mid + '.mp3', 'C400' + mid + mid + '.m4a'];
+    var param = { guid: guid, songmid: [mid, mid, mid], songtype: [0, 0, 0], uin: uin, loginflag: 1, platform: '20', filename: files };
+    if (authst) param.authst = authst;
+    var data = {
+      req_0: { module: 'vkey.GetVkeyServer', method: 'CgiGetVkey', param: param },
+      comm: { uin: Number(uin) || 0, format: 'jsonp', ct: 24, cv: 0 }
+    };
+    return qqJsonp(data).then(function (d) {
+      var dd = d && d.req_0 && d.req_0.data;
+      if (!dd) throw new Error('QQ 接口没返回数据');
+      var purl = '', i;
+      for (i = 0; i < (dd.midurlinfo || []).length; i++) {
+        if (dd.midurlinfo[i] && dd.midurlinfo[i].purl) { purl = dd.midurlinfo[i].purl; break; }
+      }
+      var sip = qqSip(dd.sip);
+      /* 有 purl 就是完整曲目（免费曲 / 会员曲），没有就退回官方试听片段 */
+      if (purl) return { url: https(sip + purl), trial: false, cap: 0, br: 320, note: '' };
+      var test = dd.testfilewifi || dd.testfile || '';
+      if (test) return {
+        url: https(sip + test), trial: true, cap: 30, br: 128,
+        note: authst ? '会员专享：非会员 30 秒试听' : '未登录 QQ：30 秒试听'
+      };
+      throw new Error('QQ 没给出播放地址（版权或会员限制）');
+    });
+  }
+
   function songURL(song) {
     var key = song.src + ':' + song.id;
     if (urlCache[key]) return Promise.resolve(urlCache[key]);
     if (song.src === 'qq') {
-      if (!relay()) return ncmMatch(song).catch(function () { return Promise.reject(new Error('QQ 播放需要后端')); });
-      if (!S.qqCk) {
-        var ne = new Error('QQ 音乐需要扫码登录才能放（未登录 QQ 只给空试听文件）');
-        ne.needQQ = true;
-        return Promise.reject(ne);
-      }
-      return http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
-        if (j && j.url) {
-          var r = { url: https(j.url), trial: !!j.trial, cap: j.cap || 0, br: j.br || 0, note: j.note || '' };
-          urlCache[key] = r;
-          return r;
-        }
-        /* QQ 没给地址就直说，不再偷偷换网易云同名曲 */
-        throw new Error((j && j.note) || 'QQ 没返回播放地址');
+      var viaBackend = (relay() && LIVE !== false)
+        ? http(relay() + '/api/qq/url?mid=' + encodeURIComponent(song.mid || song.id) + '&id=' + encodeURIComponent(song.id) + '&uin=' + encodeURIComponent(qqUin() || '') + '&ck=' + encodeURIComponent(S.qqCk || ''), null, 22000).then(function (j) {
+          if (j && j.url) return { url: https(j.url), trial: !!j.trial, cap: j.cap || (j.trial ? 30 : 0), br: j.br || 0, note: j.note || '' };
+          throw new Error((j && j.note) || '后端没返回地址');
+        })
+        : Promise.reject(new Error('后端不在线'));
+      return viaBackend.catch(function () { return qqDirect(song); }).then(function (r) {
+        if (!r || !r.url) throw new Error('没有可用播放地址');
+        urlCache[key] = r;
+        return r;
+      }).catch(function (e) {
+        return ncmMatch(song).catch(function () { throw (e || new Error('QQ 播放失败')); });
       });
     }
     return ncm('/song/url', { id: song.id, br: 320000 }).then(function (j) {
@@ -416,6 +491,12 @@
   function setSeek(t) { try { audio.currentTime = t; } catch (e) {} }
   function setVol(v) { S.vol = Math.max(0, Math.min(1, v)); audio.volume = S.vol; write(LS.vol, String(S.vol)); emit('vol', S.vol); }
 
+  /* 试听片段本身可能不足 30 秒：按真实时长收紧 cap，避免"没播完就跳下一首" */
+  audio.addEventListener('loadedmetadata', function () {
+    if (S.trial && S.cap && isFinite(audio.duration) && audio.duration > 0 && audio.duration < S.cap) {
+      S.cap = Math.max(1, audio.duration - 0.2);
+    }
+  });
   audio.addEventListener('timeupdate', function () {
     var t = audio.currentTime, d = audio.duration || 0;
     if (S.trial && S.cap && !S.trialEnded && t >= S.cap - 0.3) {

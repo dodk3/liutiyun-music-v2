@@ -267,8 +267,8 @@ async function qqUrl(mid, cookie, uin) {
   const test = d.testfilewifi || d.testfile || '';
   if (test) {
     return {
-      url: httpsify(sip + test), trial: true, cap: 60, logged, vip: false,
-      note: logged ? '这个账号没有该曲目的完整权限（会员专享）' : '未登录：先试听 60 秒'
+      url: httpsify(sip + test), trial: true, cap: 30, logged, vip: false,
+      note: logged ? '这个账号没有该曲目的完整权限（会员专享），先试听 30 秒' : '未登录：VIP 曲目试听 30 秒'
     };
   }
   return {
