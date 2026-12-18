@@ -1526,11 +1526,15 @@
       if (pl) pl.classList.toggle('loading', !!on);
       var mm = $('#mini');
       if (mm) mm.classList.toggle('loading', !!on);
+      if (on) { var pn0 = $('#pNote'); if (pn0) pn0.classList.remove('on'); }
       if (!on) { var pe = $('#pErr'); if (pe) pe.classList.remove('on'); }
     });
     App.on('comments', paintComments);
     var peEl = $('#pErr');
     if (peEl) peEl.onclick = function () { peEl.classList.remove('on'); App.playAt(App.S.qi); };
+    var pNoteTimer = 0;
+    var pnNext = $('#pNoteNext');
+    if (pnNext) pnNext.onclick = function () { $('#pNote').classList.remove('on'); App.next(false); };
     App.on('meta', function () { paintBadges(''); });
     App.on('error', function (m) {
       var t = String((m && m.message) || m || '');
@@ -1542,12 +1546,21 @@
         paintBadges('扫完码自动播放');
         return;
       }
+      var isVip = /会员|权限|版权/.test(t);
+      if (isVip) {
+        /* 会员曲：QQ 给不了片段就只留一行轻提示，不遮画面、不叫报错 */
+        var pnV = $('#pNote'), pnT = $('#pNoteTxt');
+        if (pnT) pnT.textContent = '会员专享 · 这首放不了';
+        if (pnV) { pnV.classList.add('on'); clearTimeout(pNoteTimer); pNoteTimer = setTimeout(function () { pnV.classList.remove('on'); }, 6000); }
+        paintBadges('会员专享');
+        return;
+      }
       toast(t);
       paintBadges(/后端|relay|服务地址/i.test(t) ? '需要连后端才能播' : (t.length > 16 ? t.slice(0, 16) + '…' : t));
       var pe = $('#pErr');
       if (pe && App.current()) {
         var pt = $('#pErrTitle'), pn = $('#pErrNote');
-        if (pt) pt.textContent = /会员|权限/.test(t) ? '这首要会员' : '播放失败';
+        if (pt) pt.textContent = '播放失败';
         if (pn) pn.textContent = (t.length > 26 ? t.slice(0, 26) + '…' : t) + ' · 点这里重试';
         pe.classList.add('on');
       }

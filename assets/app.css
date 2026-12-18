@@ -208,6 +208,12 @@ html[data-theme=light] .pwash::after{background:linear-gradient(180deg,rgba(255,
 .p-err .pe-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 30px;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);cursor:pointer}
 .p-err .pe-card b{font-size:15px;color:#fff}
 .p-err .pe-card span{font-size:12px;color:rgba(255,255,255,.6)}
+.p-note{position:absolute;left:16px;right:16px;bottom:calc(224px + env(safe-area-inset-bottom,0px));transform:translateY(10px);z-index:46;display:none;align-items:center;justify-content:space-between;gap:14px;box-sizing:border-box;padding:9px 9px 9px 15px;border-radius:999px;background:rgba(22,24,30,.86);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.p-note.on{display:flex;animation:pNoteIn .26s cubic-bezier(.22,.9,.3,1) forwards}
+.p-note span{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-note b{flex:none;font-size:12px;font-weight:700;color:#fff;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);cursor:pointer}
+.p-note b:active{background:rgba(255,255,255,.2)}
+@keyframes pNoteIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .mini.loading .cover{position:relative}
 .mini.loading .cover::after{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .8s linear infinite}
 .pbtn{pointer-events:auto;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;cursor:pointer;color:rgba(255,255,255,.88);font-size:18px;flex:none}
