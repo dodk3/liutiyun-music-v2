@@ -356,6 +356,12 @@
     for (i = 0; i < list.length; i++) if (/stream\.qqmusic\.qq\.com/.test(list[i])) return https(list[i]);
     return list.length ? https(list[0]) : 'https://ws.stream.qqmusic.qq.com/';
   }
+  /* 探一下这个地址是不是真音频：QQ 会给无权限账号回 100 字节占位 */
+  function probeAudio(u) {
+    return fetch(u, { headers: { Range: 'bytes=0-4095' }, cache: 'no-store' }).then(function (r) {
+      return r.arrayBuffer();
+    }).then(function (b) { return b.byteLength > 1024; }).catch(function () { return true; });
+  }
   function qqDirect(song) {
     var mid = song.mid || song.id;
     if (!mid) return Promise.reject(new Error('缺少 QQ songmid'));
@@ -380,10 +386,16 @@
       /* 有 purl 就是完整曲目（免费曲 / 会员曲），没有就退回官方试听片段 */
       if (purl) return { url: https(sip + purl), trial: false, cap: 0, br: 320, note: '' };
       var test = dd.testfilewifi || dd.testfile || '';
-      if (test) return {
-        url: https(sip + test), trial: true, cap: 30, br: 128,
-        note: authst ? '会员专享：非会员 30 秒试听' : '未登录 QQ：30 秒试听'
-      };
+      if (test) {
+        var tu = https(sip + test);
+        return probeAudio(tu).then(function (ok) {
+          if (!ok) throw new Error('会员专享：非会员没有可用试听片段');
+          return {
+            url: tu, trial: true, cap: 30, br: 128,
+            note: authst ? '会员专享：非会员 30 秒试听' : '未登录 QQ：30 秒试听'
+          };
+        });
+      }
       throw new Error('QQ 没给出播放地址（版权或会员限制）');
     });
   }
@@ -433,7 +445,7 @@
     if (i < 0) i = S.queue.length - 1;
     if (i >= S.queue.length) i = 0;
     var s = S.queue[i]; if (!s) return;
-    S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0;
+    S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0; S.retryNcm = 0;
     var token = ++PLAY_TOKEN;
     emit('song', s);
     try {
@@ -532,6 +544,26 @@
         if (token !== PLAY_TOKEN) return;
         emit('loading', false);
         emit('error', (e && e.message) || 'QQ 取流失败，换一首试试');
+      });
+      return;
+    }
+    /* QQ 链路彻底失败：用网易云同名曲顶上，别让用户白等 */
+    if (s && s.src === 'qq' && !S.retryNcm) {
+      S.retryNcm = 1;
+      var tk = PLAY_TOKEN;
+      emit('loading', true);
+      ncmMatch(s).then(function (r) {
+        if (tk !== PLAY_TOKEN) return;
+        S.trial = false; S.cap = 0; S.trialEnded = false; S.br = r.br || 0; S.note = r.note || '';
+        audio.src = r.url;
+        var pp = audio.play();
+        if (pp && pp.catch) pp.catch(function () { emit('needtap'); });
+        emit('loading', false);
+        emit('meta');
+      }).catch(function () {
+        if (tk !== PLAY_TOKEN) return;
+        emit('loading', false);
+        emit('error', '音频加载失败，试试下一首');
       });
       return;
     }
