@@ -865,7 +865,8 @@
     var q = S.br ? (S.br >= 320 ? 'HQ极高' : Math.round(S.br / 1000) + 'kbps') : 'HQ极高';
     b.push('<span class="bg" data-badge="q">' + esc(q) + '</span>');
     var lyc = s.src === 'qq' ? 'Vkeys·LRC' : '网易云·LRC';
-    b.push('<span class="bg lyric-src" data-badge="l"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>' + esc(lyc) + '</span>');
+    var hasLrc = cleanLyric(App.lyric()).length > 0;
+    b.push('<span class="bg lyric-src" data-badge="l"' + (hasLrc ? '' : ' style="display:none"') + '><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>' + esc(lyc) + '</span>');
     if (S.trial) b.push('<span class="bg warn">试听 ' + (S.cap || 60) + 's</span>');
     if (extra) b.push('<span class="bg warn">' + esc(extra) + '</span>');
     $('#pBadges').innerHTML = b.join('');
@@ -939,11 +940,21 @@
   }
 
   var LYRIC_CREDIT = /^(作词|作曲|编曲|制作人|制作|出品|监制|混音|母带|录音|吉他|贝斯|鼓|和声|弦乐|统筹|企划|发行|演唱|原唱|词|曲|OP|SP|Producer|Composer|Lyricist|Arranger|Mixing|Mastering)\s*[:：]/i;
+  function isPlaceholderLyric(text) {
+    var n = String(text || '').normalize('NFKC').toLowerCase()
+      .replace(/[\s\.,!?;:，。！？；：、~～…\-—_()（）\[\]【】"'’“”|/\\]+/g, '');
+    if (!n) return true;
+    if (/^(暂无歌词|歌词暂无|暂无歌词文本|歌词加载中|纯音乐|器乐|轻音乐)$/.test(n)) return true;
+    if (/^纯音乐(?:请)?(?:尽情)?欣赏(?:它吧)?$/.test(n)) return true;
+    if (n.indexOf('纯音乐') !== -1 && n.indexOf('欣赏') !== -1 && n.length <= 30) return true;
+    return /^(?:no)?instrumental(?:music)?(?:please enjoy)?$/.test(n) ||
+      /^nolyric(?:text)?$/.test(n);
+  }
   function cleanLyric(raw) {
     var out = [], last = '';
     (raw || []).forEach(function (l) {
       var t = String((l && l.s) || '').trim();
-      if (!t) return;
+      if (!t || isPlaceholderLyric(t)) return;
       if (LYRIC_CREDIT.test(t)) return;
       if (t === last) return;
       last = t;
@@ -958,9 +969,11 @@
     var box = $('#lyrBox'), track = lyrTrackEl();
     if (!box || !track) return;
     applyLyrFont();
+    var lrcBadge = $('#pBadges .lyric-src');
+    if (lrcBadge) lrcBadge.style.display = list.length ? '' : 'none';
     if (!list.length) {
       if (lyrKey !== 'empty') {
-        track.innerHTML = '<div class="lyric-message-container"><span class="message-text">这似乎是一首纯音乐呢，请尽情欣赏它吧！</span></div>';
+        track.innerHTML = '<div class="lyric-message-container"><span class="message-text">纯音乐，请欣赏</span></div>';
         track.style.transition = 'none';
         track.style.transform = 'translate3d(0,0,0)';
         lyrKey = 'empty'; lyrItems = []; lastLyrIdx = -2; lyrCur = 0; lyrPlaced = false;
