@@ -1,0 +1,52 @@
+/* ===== V5 音效引擎 Pro / 蓝牙 ===== */
+.bt-chip{display:flex;align-items:center;gap:5px;max-width:44vw;padding:5px 10px 5px 8px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);
+  font-size:10.5px;letter-spacing:.02em;color:rgba(235,240,255,.86);cursor:pointer;overflow:hidden}
+html[data-theme=light] .bt-chip{background:rgba(15,18,30,.055);border-color:rgba(15,18,30,.08);color:#3a4157}
+.bt-chip svg{width:12px;height:12px;flex:none;opacity:.9}
+.bt-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-chip:active{opacity:.7}
+.p-top .bt-chip{margin-right:auto}
+.p-top .fx-btn svg{width:17px;height:17px}
+
+/* 面板 */
+#fxSheet.on{display:block}
+#fxSheet .panel{background:var(--sheet)}
+.fx-pro{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;padding:2px 5px;border-radius:5px;
+  background:linear-gradient(135deg,#7280ff,#3fd8c9);color:#04060d;vertical-align:2px;margin-left:4px}
+.fx-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;
+  background:var(--card);border:1px solid var(--line);margin-bottom:14px}
+.fx-top span{font-size:13px;font-weight:700}
+.fx-sw{width:46px;height:27px;border-radius:999px;border:0;background:rgba(140,150,180,.28);position:relative;cursor:pointer;transition:background .22s}
+.fx-sw::after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;
+  transition:transform .24s cubic-bezier(.3,.9,.3,1);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.fx-sw.on{background:linear-gradient(135deg,#7280ff,#3fd8c9)}
+.fx-sw.on::after{transform:translateX(19px)}
+
+.fx-presets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.fx-chip{border:1px solid var(--line);background:var(--card);color:var(--dim);font-family:inherit;
+  font-size:12px;padding:8px 14px;border-radius:999px;cursor:pointer;transition:.18s}
+.fx-chip.on{background:linear-gradient(135deg,rgba(114,128,255,.92),rgba(63,216,201,.92));color:#04060d;
+  border-color:transparent;font-weight:700}
+.fx-chip:active{transform:scale(.96)}
+
+.fx-sliders{display:flex;flex-direction:column;gap:13px}
+.fx-row{display:grid;grid-template-columns:40px 1fr 36px;align-items:center;gap:10px}
+.fx-row label{font-size:11.5px;color:var(--dim)}
+.fx-row b{font-size:11px;text-align:right;color:var(--txt);font-variant-numeric:tabular-nums;font-weight:600}
+.fx-row input[type=range]{-webkit-appearance:none;appearance:none;height:3px;border-radius:3px;background:rgba(140,150,180,.26);outline:0}
+.fx-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);border:0}
+.fx-row input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#fff}
+
+.fx-foot{display:flex;gap:8px;margin-top:18px}
+.fx-foot button{flex:1}
+.fx-note{font-size:10.5px;line-height:1.6;color:var(--dim2);margin-top:12px}
+#fxSheet .panel{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+
+/* 轻提示 */
+.v5-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  max-width:82vw;padding:10px 16px;border-radius:14px;background:rgba(18,20,28,.96);color:#f2f4fa;
+  font-size:12px;line-height:1.5;text-align:center;opacity:0;pointer-events:none;
+  transition:opacity .22s,transform .22s;z-index:9500;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08)}
+.v5-toast.on{opacity:1;transform:translate(-50%,0)}

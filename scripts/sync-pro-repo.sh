@@ -7,7 +7,8 @@ TOKEN="$(grep oauth_token "$HOME/.config/gh/hosts.yml" | awk '{print $2}')"
 
 python3 "$ROOT/scripts/make-pro.py"
 mkdir -p "$PRO/assets"
-cp "$ROOT"/assets/{app.css,v4.css,wide.css,pro.css,app-core.js,app-ui.js} "$PRO/assets/"
+cp "$ROOT"/assets/*.css "$ROOT"/assets/*.js "$PRO/assets/"
+mkdir -p "$PRO/download" && cp "$ROOT"/download/*.apk "$PRO/download/" 2>/dev/null || true
 cp "$ROOT/pro.html" "$PRO/index.html"
 touch "$PRO/.nojekyll"
 
