@@ -1136,6 +1136,25 @@
   }
 
   var meObs = new MutationObserver(function () { injectMeRows(); });
+  /* 顶栏统一顺序：队列 → 频谱 → 音效 → 蓝牙 → 收起 */
+  function layoutTop() {
+    var top = $('.p-top'); if (!top) return;
+    ['v6BtnQueue', 'v6BtnVis', 'btnFx', 'btChip', 'pClose'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) top.appendChild(e);
+    });
+  }
+
+  /* 宽屏：把歌词/评论胶囊并入顶栏，与按钮同一排 */
+  function segDock() {
+    var seg = $('#pSeg'), top = $('.p-top'), pp2 = $('.pp2');
+    if (!seg || !top || !pp2) return;
+    var wide = window.innerWidth >= 820;
+    if (wide && seg.parentNode !== top) top.insertBefore(seg, top.firstChild);
+    else if (!wide && seg.parentNode === top) pp2.insertBefore(seg, pp2.firstChild);
+  }
+  window.addEventListener('resize', function () { segDock(); layoutTop(); });
+
   function boot() {
     injectPlayerBtns();
     injectDownloadBtn();
@@ -1147,6 +1166,11 @@
       a.forEach(function (x) { if (x.blob) Off.memo[x.id] = URL.createObjectURL(x.blob); });
     });
     meObs.observe(d.body, { childList: true, subtree: true });
+    segDock(); layoutTop();
+    setTimeout(function(){ segDock(); layoutTop(); }, 600);
+    setTimeout(function(){ segDock(); layoutTop(); }, 2000);
+    setTimeout(layoutTop, 2000);
+    App.on('song', function () { setTimeout(layoutTop, 40); });
     var badges = $('#pBadges');
     if (badges) new MutationObserver(function () { ensureDlBtn(); }).observe(badges, { childList: true });
     App.on('song', function () { setTimeout(ensureDlBtn, 0); setTimeout(dlPaint, 60); });

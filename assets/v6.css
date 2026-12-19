@@ -166,3 +166,38 @@
 #slideCmt .liked-count{font-size:11px;font-weight:500;color:rgba(255,255,255,.42)}
 #slideCmt .liked-count svg{opacity:.7}
 #slideCmt .comment-state{padding:44px 12px;font-size:13px;color:rgba(255,255,255,.34)}
+
+/* ===== 播放器顶栏：统一尺寸、单侧成组、彻底对齐 ===== */
+#player .p-top{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  padding:0 clamp(14px,4vw,22px) 0 0;
+}
+#player .p-top > *{flex:none;margin:0!important}
+#player .p-top .pbtn,
+#player .p-top .v6-btn,
+#player .p-top #btnFx{
+  width:34px;height:34px;min-width:34px;border-radius:50%;
+  display:grid;place-items:center;font-size:15px;line-height:1;
+  border:1px solid rgba(255,255,255,.13);background:rgba(18,20,28,.52);
+  color:rgba(255,255,255,.8);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:background .16s,color .16s,transform .16s;
+}
+#player .p-top .pbtn:hover,
+#player .p-top .v6-btn:hover,
+#player .p-top #btnFx:hover{background:rgba(44,48,64,.78);color:#fff}
+#player .p-top .v6-btn.on,
+#player .p-top #btnFx.on{background:rgba(114,128,255,.92);border-color:transparent;color:#fff}
+#player .p-top .pbtn svg,
+#player .p-top .v6-btn svg,
+#player .p-top #btnFx svg{width:17px;height:17px}
+#player .bt-chip{
+  height:34px;max-width:148px;padding:0 12px;border-radius:17px;
+  display:flex;align-items:center;gap:6px;
+  border:1px solid rgba(255,255,255,.13);background:rgba(18,20,28,.52);
+  color:rgba(255,255,255,.78);font-size:11.5px;font-weight:500;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;
+}
+#player .bt-chip[hidden]{display:none!important}
+#player .bt-chip svg{width:14px;height:14px;flex:none;opacity:.85}
+#player .bt-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -159,9 +159,28 @@
 
 /* 宽屏顶栏：三个按钮并排不挤压 */
 @media (min-width:820px){
-  #player .p-top{position:absolute;top:22px;left:clamp(24px,3vw,40px);right:auto;
-    display:flex;align-items:center;gap:10px;z-index:60;width:auto;max-width:none}
+  #player .p-top{position:absolute;top:22px;right:clamp(24px,3vw,40px);left:auto;
+    display:flex;align-items:center;justify-content:flex-end;gap:9px;z-index:60;width:auto;max-width:none;
+    padding:0}
   #player .p-top .pbtn,#player .p-top .v6-btn{flex:none}
   #player .bt-chip{max-width:220px}
   #player .lrc-line .content{max-width:100%;overflow-wrap:anywhere}
+}
+
+/* ===== 宽屏：歌词/评论胶囊并入顶栏，与按钮同排同高 ===== */
+@media (min-width:820px){
+  #player .p-top .p-seg{
+    position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+    margin:0 4px 0 0!important;align-self:center!important;
+    height:34px!important;padding:3px!important;border-radius:17px!important;
+    display:flex!important;align-items:center;gap:2px;
+    background:rgba(18,20,28,.52)!important;border:1px solid rgba(255,255,255,.13)!important;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  }
+  #player .p-top .p-seg .seg-btn{
+    height:26px!important;line-height:26px!important;padding:0 13px!important;
+    font-size:12.5px!important;border-radius:13px!important;display:flex;align-items:center;gap:5px;
+  }
+  #player .p-top .p-seg .seg-btn svg{width:13px!important;height:13px!important}
+  #player .pp2{padding-top:0}
 }
