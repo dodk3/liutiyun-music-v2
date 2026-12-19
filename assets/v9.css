@@ -1,0 +1,300 @@
+/* ============================================================
+   流体云 V9 · 封面取色动态主题
+   只重塑浏览框架（首页/搜索/歌单/社区/我的/详情/导航）。
+   全屏播放器 #player 与迷你条 .mini 保持 V8.x 原样，不在此覆盖。
+   ============================================================ */
+
+:root{
+  --v9-h:232;
+  --v9-a:#6d7cff;
+  --v9-b:#35e0c8;
+  --v9-ar:109,124,255;
+  --v9-br:53,224,200;
+  --v9-soft:rgba(109,124,255,.16);
+  --v9-glow:rgba(109,124,255,.42);
+  --v9-ease:cubic-bezier(.22,.8,.28,1);
+}
+
+/* ---- 全局氛围：随封面流动的两团光 ---- */
+html[data-theme="dark"] body{
+  background:
+    radial-gradient(120% 72% at 50% -12%, rgba(var(--v9-ar),.16), transparent 62%),
+    radial-gradient(90% 60% at 100% 108%, rgba(var(--v9-br),.10), transparent 60%),
+    var(--bg);
+  transition:background .6s ease;
+}
+html[data-theme="light"] body{
+  background:
+    radial-gradient(120% 72% at 50% -12%, rgba(var(--v9-ar),.12), transparent 62%),
+    var(--bg);
+}
+.aurora{opacity:.5;transition:opacity .6s ease}
+.aurora i:nth-child(1){background:radial-gradient(circle,var(--v9-a),transparent 70%)!important}
+.aurora i:nth-child(2){background:radial-gradient(circle,var(--v9-b),transparent 70%)!important}
+.aurora i:nth-child(3){background:radial-gradient(circle,rgba(var(--v9-ar),.7),transparent 70%)!important}
+
+#app{position:relative;z-index:1}
+
+/* 让框架内既有组件的强调色也跟随封面；.mini 单独锁定，播放器不受影响 */
+#app, .detail{
+  --acc:var(--v9-a);
+  --acc2:var(--v9-b);
+  --acc-soft:var(--v9-soft);
+}
+#app .mini{
+  --acc:#7280ff;
+  --acc2:#3fd8c9;
+  --acc-soft:rgba(114,128,255,.16);
+}
+
+/* ---- 顶栏 ---- */
+.hd{padding-top:calc(14px + env(safe-area-inset-top))}
+.brand{letter-spacing:.6px}
+.brand .dot{
+  width:11px;height:11px;border-radius:4px;
+  background:linear-gradient(135deg,var(--v9-a),var(--v9-b));
+  box-shadow:0 0 0 3px rgba(var(--v9-ar),.14),0 0 16px var(--v9-glow);
+  transform:rotate(45deg);border-radius:3.5px;
+}
+.brand small{
+  color:var(--v9-a);font-weight:800;letter-spacing:1.5px;
+  background:var(--v9-soft);padding:2px 7px;border-radius:7px;margin-left:3px;
+}
+.hbtn{transition:transform .18s var(--v9-ease),background .2s,color .2s}
+.hbtn:active{transform:scale(.9)}
+
+/* ---- 视图切换更顺 ---- */
+.view{transition:opacity .32s var(--v9-ease),transform .32s var(--v9-ease)}
+.view.on{transform:none}
+
+/* ---- 首页 Hero ---- */
+.hero{
+  margin:6px 0 22px;padding:20px 18px 18px;border-radius:24px;
+  background:
+    linear-gradient(150deg,rgba(var(--v9-ar),.20),rgba(var(--v9-br),.07) 52%,transparent 78%),
+    var(--card);
+  border:1px solid rgba(var(--v9-ar),.22);
+  box-shadow:0 18px 44px -22px var(--v9-glow),inset 0 1px 0 rgba(255,255,255,.06);
+  overflow:hidden;position:relative;
+}
+.hero::after{
+  content:"";position:absolute;right:-60px;top:-70px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--v9-br),.28),transparent 68%);
+  pointer-events:none;animation:v9float 9s ease-in-out infinite;
+}
+@keyframes v9float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-14px,16px) scale(1.12)}}
+.hero h2{
+  font-size:26px;line-height:1.2;position:relative;
+  background:linear-gradient(115deg,var(--txt) 0%,var(--txt) 46%,var(--v9-a) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-fill-color:transparent;
+}
+.hero p{position:relative}
+.hero .hero-tip{
+  position:relative;border:1px solid rgba(var(--v9-ar),.3);
+  background:var(--v9-soft);color:var(--txt);border-radius:13px;
+}
+.hero .miniplay{
+  position:relative;border-radius:16px;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);backdrop-filter:blur(8px);
+  transition:transform .18s var(--v9-ease);
+}
+.hero .miniplay:active{transform:scale(.985)}
+html[data-theme="light"] .hero{
+  background:linear-gradient(150deg,rgba(var(--v9-ar),.13),rgba(var(--v9-br),.06) 55%,transparent 80%),#fff;
+  border-color:rgba(var(--v9-ar),.18);
+}
+
+/* ---- 区块标题：动态竖条 ---- */
+.sec{margin:22px 2px 12px}
+.sec h3{display:inline-flex;align-items:center;gap:9px;position:relative}
+.sec h3::before{
+  content:"";width:4px;height:16px;border-radius:4px;flex:none;
+  background:linear-gradient(180deg,var(--v9-a),var(--v9-b));
+  box-shadow:0 0 10px var(--v9-glow);
+}
+.sec small,.sec .more{color:var(--dim)}
+.sec .more:active{color:var(--v9-a)}
+
+/* ---- 歌单/专辑卡片 ---- */
+.grid{gap:12px}
+.grid .card .cv,.hrow .cv{
+  border-radius:18px;
+  box-shadow:0 10px 26px -14px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05);
+  transition:transform .22s var(--v9-ease),box-shadow .22s var(--v9-ease);
+}
+.grid .card:active .cv,.hrow .card:active .cv{
+  transform:scale(.965);
+  box-shadow:0 14px 34px -12px var(--v9-glow),0 0 0 1px rgba(var(--v9-ar),.35);
+}
+.grid .card b,.hrow .card b{letter-spacing:.2px}
+
+/* 列表行 */
+.row,.li,.post,.cpsong{transition:transform .16s var(--v9-ease),background .2s,border-color .2s}
+.row:active,.li:active{transform:scale(.992)}
+
+/* ---- 搜索 ---- */
+.sbox{
+  border-radius:18px;background:var(--card);
+  transition:border-color .22s,box-shadow .22s;
+}
+.sbox:focus-within{
+  border-color:rgba(var(--v9-ar),.55);
+  box-shadow:0 0 0 4px rgba(var(--v9-ar),.13),0 14px 34px -20px var(--v9-glow);
+}
+.sbox .go{
+  background:linear-gradient(135deg,var(--v9-a),var(--v9-b));
+  color:#fff;border:0;border-radius:12px;font-weight:700;
+  box-shadow:0 8px 20px -10px var(--v9-glow);
+}
+.tabs button.on,.hischips .chip.on{
+  color:#fff!important;border-color:transparent!important;
+  background:linear-gradient(135deg,var(--v9-a),var(--v9-b))!important;
+  box-shadow:0 8px 20px -10px var(--v9-glow);
+}
+.hischips .chip:active{transform:scale(.94)}
+.hintbar{
+  background:linear-gradient(135deg,var(--v9-soft),transparent 75%);
+  border-color:rgba(var(--v9-ar),.18);
+}
+
+/* ---- 主按钮 ---- */
+#app .btn-primary,.detail .btn-primary,.sheet .btn-primary{
+  background:linear-gradient(135deg,var(--v9-a),var(--v9-b));
+  box-shadow:0 14px 28px -14px var(--v9-glow);
+  transition:transform .16s var(--v9-ease),box-shadow .2s,filter .2s;
+}
+#app .btn-primary:active,.detail .btn-primary:active,.sheet .btn-primary:active{
+  transform:scale(.97);filter:brightness(1.06);
+}
+
+/* ---- 底部导航：悬浮玻璃 + 发光选中 ---- */
+.tabbar{
+  left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));
+  width:auto;margin:0;
+  border:1px solid rgba(255,255,255,.08);border-radius:22px;
+  background:var(--bar);
+  background:color-mix(in srgb,var(--bar) 82%,transparent);
+  backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 18px 44px -18px rgba(0,0,0,.7);
+  padding:7px 8px;
+}
+html[data-theme="light"] .tabbar{border-color:rgba(20,26,60,.08);box-shadow:0 16px 38px -20px rgba(30,40,90,.35)}
+.tabbar button{
+  position:relative;border-radius:15px;transition:color .22s,background .22s,transform .16s;
+}
+.tabbar button:active{transform:scale(.92)}
+.tabbar button.on{
+  color:var(--v9-a);background:transparent;
+}
+.tabbar button.on::before{
+  content:"";position:absolute;inset:0;border-radius:15px;z-index:-1;
+  background:linear-gradient(150deg,rgba(var(--v9-ar),.20),rgba(var(--v9-br),.10));
+  box-shadow:inset 0 0 0 1px rgba(var(--v9-ar),.22);
+}
+.tabbar button.on svg{filter:drop-shadow(0 4px 10px var(--v9-glow))}
+
+/* 导航悬浮后，迷你条上移量同步 */
+.mini{bottom:calc(82px + env(safe-area-inset-bottom))}
+
+/* ---- 社区 / 我的 ---- */
+.comm-hero,.me-card{
+  border-radius:24px;
+  background:
+    linear-gradient(150deg,rgba(var(--v9-ar),.18),rgba(var(--v9-br),.06) 55%,transparent 80%),
+    var(--card);
+  border-color:rgba(var(--v9-ar),.18);
+}
+.comm-filter button.on{
+  background:linear-gradient(135deg,var(--v9-a),var(--v9-b));
+  color:#fff;border-color:transparent;
+}
+.me-card .ma{
+  background:linear-gradient(135deg,var(--v9-a),var(--v9-b))!important;
+  box-shadow:0 10px 24px -10px var(--v9-glow);
+}
+
+/* ---- 歌单/专辑详情页（非播放器） ---- */
+.detail .dt-hero .mask{
+  background:linear-gradient(180deg,rgba(var(--v9-ar),.10),transparent 34%,var(--bg) 92%)!important;
+}
+.detail .playall{
+  background:linear-gradient(135deg,var(--v9-a),var(--v9-b));
+  border:0;color:#fff;box-shadow:0 14px 30px -14px var(--v9-glow);
+}
+.detail .dt-info .art{box-shadow:0 22px 50px -20px var(--v9-glow),var(--shadow)}
+.detail .sec h3::before{height:15px}
+
+/* ---- 弹层（账号/设置等，不含播放队列） ---- */
+.sheet .panel{border-top:1px solid rgba(var(--v9-ar),.2)}
+.seg button.on{color:var(--txt)}
+.seg button.on{box-shadow:inset 0 0 0 1px rgba(var(--v9-ar),.28),0 6px 16px -10px var(--v9-glow)}
+
+/* ---- 骨架屏微光跟随 ---- */
+.sk{
+  background:linear-gradient(90deg,var(--card) 25%,rgba(var(--v9-ar),.10) 37%,var(--card) 63%);
+  background-size:400% 100%;
+}
+
+/* ---- 减少动态偏好 ---- */
+@media (prefers-reduced-motion:reduce){
+  .hero::after{animation:none}
+  .grid .card .cv,.tabbar button,.view{transition:none}
+}
+
+/* ============================================================
+   V9 开场 · 流体聚合
+   ============================================================ */
+#splash.v9{
+  animation:none;
+  background:radial-gradient(120% 92% at 50% 34%,#111a3d 0%,#080a14 56%,#04050a 100%)!important;
+  transition:opacity .55s cubic-bezier(.4,0,.2,1),visibility .55s;
+}
+#splash.v9.gone{opacity:0;visibility:hidden;pointer-events:none}
+.b9-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.b9-mid{position:relative;z-index:2;text-align:center;padding:0 24px;pointer-events:none}
+.b9-word{
+  font-size:42px;font-weight:900;letter-spacing:12px;text-indent:12px;line-height:1.1;
+  background:linear-gradient(115deg,#fff 20%,var(--v9-a,#7d8bff) 58%,var(--v9-b,#46e6d2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 30px rgba(109,124,255,.45));
+  opacity:0;transform:translateY(20px) scale(.96);filter:blur(12px);
+  animation:b9word .9s cubic-bezier(.16,1,.3,1) .55s forwards;
+}
+@keyframes b9word{to{opacity:1;transform:none;filter:drop-shadow(0 8px 30px rgba(109,124,255,.45))}}
+.b9-en{
+  margin-top:14px;font-size:11px;letter-spacing:5px;text-indent:5px;color:rgba(220,228,255,.55);
+  opacity:0;animation:b9fade .8s ease .95s forwards;
+}
+.b9-ver{
+  margin-top:8px;font-size:10px;letter-spacing:3px;color:rgba(160,172,220,.4);
+  opacity:0;animation:b9fade .8s ease 1.1s forwards;
+}
+@keyframes b9fade{to{opacity:1}}
+.b9-bar{
+  position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:132px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;z-index:2;
+}
+.b9-bar i{display:block;height:100%;width:40%;border-radius:3px;
+  background:linear-gradient(90deg,var(--v9-a,#6d7cff),var(--v9-b,#35e0c8));
+  animation:b9load 1.7s cubic-bezier(.4,0,.2,1) forwards;}
+@keyframes b9load{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+.b9-skip{
+  position:absolute;right:18px;bottom:calc(40px + env(safe-area-inset-bottom));z-index:3;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(235,240,255,.72);
+  font-size:12px;padding:7px 16px;border-radius:999px;cursor:pointer;font-family:inherit;
+  backdrop-filter:blur(8px);
+}
+.b9-skip:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){
+  .b9-word,.b9-en,.b9-ver,.b9-bar i{animation-duration:.01s;animation-delay:0s}
+}
+
+/* ---- 宽屏：导航收为居中悬浮坞，避免拉成超长条 ---- */
+@media (min-width:880px){
+  .tabbar{
+    left:50%;right:auto;bottom:18px;transform:translateX(-50%);
+    width:540px;
+  }
+  .mini{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 32px));bottom:88px}
+}
