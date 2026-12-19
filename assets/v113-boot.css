@@ -1,0 +1,275 @@
+/* ============================================================
+   V11.3 Cinematic Boot
+   仅作用于 #splash 启动页，不影响播放器。
+   ============================================================ */
+
+#splash.v113 {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: block;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 92% at 50% 36%, #141d46 0%, #080b18 54%, #03040a 100%) !important;
+  transition: opacity .62s cubic-bezier(.4, 0, .2, 1),
+              transform .62s cubic-bezier(.4, 0, .2, 1),
+              filter .62s cubic-bezier(.4, 0, .2, 1),
+              visibility .62s;
+  will-change: opacity, transform, filter;
+}
+
+#splash.v113.gone {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(1.045);
+  filter: blur(10px);
+}
+
+#splash.v113::before,
+#splash.v113::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: .34;
+  will-change: transform, opacity;
+}
+
+#splash.v113::before {
+  width: 54vmax;
+  height: 54vmax;
+  left: -18vmax;
+  top: -20vmax;
+  background: radial-gradient(circle, rgba(111, 123, 255, .42), transparent 66%);
+  animation: v113-aurora-a 5.8s ease-in-out infinite alternate;
+}
+
+#splash.v113::after {
+  width: 48vmax;
+  height: 48vmax;
+  right: -18vmax;
+  bottom: -20vmax;
+  background: radial-gradient(circle, rgba(54, 224, 205, .28), transparent 66%);
+  animation: v113-aurora-b 6.4s ease-in-out infinite alternate;
+}
+
+@keyframes v113-aurora-a {
+  from { transform: translate3d(0, 0, 0) scale(.92); opacity: .24; }
+  to { transform: translate3d(5vmax, 4vmax, 0) scale(1.08); opacity: .42; }
+}
+
+@keyframes v113-aurora-b {
+  from { transform: translate3d(0, 0, 0) scale(1.04); opacity: .20; }
+  to { transform: translate3d(-4vmax, -5vmax, 0) scale(.9); opacity: .36; }
+}
+
+.v113 .b9-cv {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.v113 .b9-mid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40%;
+  z-index: 3;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.v113 .b9-mid::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: min(520px, 88vw);
+  height: 230px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(3, 5, 14, .62) 0%,
+    rgba(3, 5, 14, .34) 46%,
+    transparent 72%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+.v113 .b9-word {
+  display: flex;
+  gap: .10em;
+  margin: 0;
+  font-size: clamp(42px, 8vw, 72px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: .10em;
+  text-indent: .10em;
+}
+
+.v113-ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 34px, 0) scale(.92) rotateX(18deg);
+  filter: blur(16px);
+  background: linear-gradient(135deg, #ffffff 12%, #d8deff 48%, #8ff4e8 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 46px rgba(125, 140, 255, .34);
+  animation: v113-char .92s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+
+.v113-ch:nth-child(1) { animation-delay: .58s; }
+.v113-ch:nth-child(2) { animation-delay: .68s; }
+.v113-ch:nth-child(3) { animation-delay: .78s; }
+
+@keyframes v113-char {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0) scale(.92) rotateX(18deg);
+    filter: blur(16px);
+  }
+  58% { opacity: 1; }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateX(0);
+    filter: blur(0);
+  }
+}
+
+.v113 .b9-en {
+  margin-top: 16px;
+  font-size: clamp(9px, 1.5vw, 12px);
+  letter-spacing: .58em;
+  text-indent: .58em;
+  color: rgba(214, 224, 255, .62);
+  opacity: 0;
+  transform: translateY(10px);
+  animation: v113-fade-up .78s cubic-bezier(.16, 1, .3, 1) 1.08s forwards;
+}
+
+.v113 .b9-ver {
+  margin-top: 12px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 151, 255, .28);
+  background: rgba(116, 130, 255, .10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+  font-size: 10px;
+  letter-spacing: .24em;
+  text-indent: .24em;
+  color: rgba(190, 202, 255, .88);
+  opacity: 0;
+  transform: translateY(10px);
+  animation: v113-fade-up .78s cubic-bezier(.16, 1, .3, 1) 1.22s forwards;
+}
+
+@keyframes v113-fade-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.v113 .b9-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  z-index: 3;
+  width: min(220px, 56vw);
+  height: 3px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .10);
+}
+
+.v113 .b9-bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #7280ff, #8b97ff 42%, #3fe0cf);
+  box-shadow: 0 0 16px rgba(114, 128, 255, .82);
+  animation: v113-load 2.28s cubic-bezier(.35, .05, .2, 1) .22s forwards;
+}
+
+@keyframes v113-load {
+  0% { transform: scaleX(0); }
+  38% { transform: scaleX(.46); }
+  68% { transform: scaleX(.68); }
+  100% { transform: scaleX(1); }
+}
+
+.v113 .b9-skip {
+  position: absolute;
+  right: 18px;
+  bottom: calc(38px + env(safe-area-inset-bottom));
+  z-index: 4;
+  padding: 8px 17px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .055);
+  color: rgba(235, 240, 255, .72);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: .08em;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  animation: v113-fade .5s ease 1.35s forwards;
+  transition: transform .18s ease, background .18s ease, color .18s ease;
+}
+
+.v113 .b9-skip:hover {
+  background: rgba(255, 255, 255, .11);
+  color: #fff;
+}
+
+.v113 .b9-skip:active { transform: scale(.94); }
+
+@keyframes v113-fade { to { opacity: 1; } }
+
+@media (min-width: 820px) {
+  .v113 .b9-word { font-size: 76px; }
+  .v113 .b9-en { margin-top: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #splash.v113::before,
+  #splash.v113::after,
+  .v113-ch,
+  .v113 .b9-en,
+  .v113 .b9-ver,
+  .v113 .b9-bar i,
+  .v113 .b9-skip {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .v113-ch,
+  .v113 .b9-en,
+  .v113 .b9-ver {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .v113 .b9-bar i { transform: scaleX(1) !important; }
+}
