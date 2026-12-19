@@ -45,7 +45,7 @@
         arm: ang,
         r0: 200 + Math.random() * Math.max(W, H) * 0.85,
         sp: (0.35 + Math.random() * 0.85) * (i % 2 ? 1 : -1),
-        sz: 0.7 + Math.random() * 1.7,
+        sz: 0.55 + Math.random() * 1.15,
         pal: Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? 1 : (Math.random() < 0.6 ? 2 : 3)),
         w: Math.random() * Math.PI * 2,
         layer: layer,
@@ -104,12 +104,12 @@
       var y = CY + Math.sin(ang) * rr * 0.80 + Math.sin(t * 0.0016 + ang) * 5 * (1 - cu);
 
       /* 中心留空，别糊住品牌字 */
-      var near = rr < 132 ? Math.max(0, (rr - 46) / 96) : 1;
-      var al = globalA * (0.22 + 0.78 * ease(p)) * (1 - cu * 0.3) * (0.18 + 0.82 * near);
-      var sz = q.sz * (1 + (1 - p) * 1.2) * (1 - cu * 0.45);
+      var near = rr < 168 ? Math.max(0, (rr - 54) / 122) : 1;
+      var al = globalA * (0.30 + 0.66 * ease(p)) * (1 - cu * 0.3) * (0.18 + 0.82 * near);
+      var sz = q.sz * (1 + (1 - p) * 0.75) * (1 - cu * 0.45);
       var c = PAL[q.pal];
 
-      ctx.globalAlpha = Math.max(0, Math.min(1, al * (0.5 + 0.5 * Math.sin(t * 0.0032 + q.w))));
+      ctx.globalAlpha = Math.max(0, Math.min(1, al * (0.62 + 0.38 * Math.sin(t * 0.0032 + q.w))));
       ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
       ctx.beginPath();
       ctx.arc(x, y, sz, 0, 6.2832);
