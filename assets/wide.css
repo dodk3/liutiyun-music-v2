@@ -88,7 +88,8 @@
     transform:none!important;transition:none!important;
   }
   #player .p-page{flex:none!important;width:auto!important;height:auto!important;overflow:visible;min-width:0}
-  #player .pp2{height:min(60vh,540px)!important}
+  #player{--pp2h:min(60vh,540px)}
+  #player .pp2{height:var(--pp2h)!important}
 
   /* 左：封面 */
   .pp1{align-items:flex-start;justify-content:center;gap:22px;padding:0}
@@ -122,7 +123,8 @@
   #player .lrc-line.far .content{color:rgba(255,255,255,.46)}
   #player .lrc-line.on .content{color:#fff;font-size:26px;text-shadow:0 4px 26px rgba(0,0,0,.6)}
   #player .lrc-line .content-sub{color:rgba(255,255,255,.5)}
-  #player #lyrTrack{padding:26% 22px 26%}
+  #player #lyrBox{height:calc(var(--pp2h) - 51px)!important;overflow:hidden}
+  #player #lyrTrack{padding:12vh 22px}
   #player .lyr-set-pop{color:#fff}
   #slideCmt .cmt,#slideCmt .cmt-head{padding-left:20px;padding-right:20px}
   .cmt-head{padding:16px 20px 6px}
@@ -149,4 +151,10 @@
 @media (min-width:1440px){
   #player .p-pages{max-width:1180px;grid-template-columns:minmax(320px,400px) minmax(380px,1fr)}
   .pp1 .p-art{max-width:400px;max-height:42vh}
+}
+
+/* 竖屏平板：歌词面板加高，占满视觉重心 */
+@media (min-width:820px) and (orientation:portrait){
+  #player{--pp2h:min(70vh,700px)}
+  #player .p-pages{padding-top:0}
 }
