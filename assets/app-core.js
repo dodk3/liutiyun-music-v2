@@ -5,6 +5,7 @@
   var LS = {
     theme: 'fc3.theme', cfg: 'fc3.cfg', ncm: 'fc3.ncmCk', qq: 'fc3.qqCk',
     recent: 'fc3.recent', comm: 'fc3.comm', vol: 'fc3.vol', loop: 'fc3.loop',
+    loopLimit: 'fc3.loopLimit',
     token: 'fc3.token', user: 'fc3.user', users: 'fc3.localUsers', qqUser: 'fc3.qqUser', miniPos: 'fc3.miniPos'
   };
   var DEF = {
@@ -151,7 +152,7 @@
   var S = {
     view: 'home', queue: [], qi: -1, playing: false, trial: false, cap: 0, trialEnded: false, br: 0, note: '',
     ncmCk: read(LS.ncm, ''), qqCk: read(LS.qq, ''),
-    recent: readJSON(LS.recent, []), loop: read(LS.loop, 'seq'), vol: Number(read(LS.vol, '0.7')),
+    recent: readJSON(LS.recent, []), loop: read(LS.loop, 'seq'), loopLimit: Math.max(0, parseInt(read(LS.loopLimit, '0'), 10) || 0), oneCount: 0, vol: Number(read(LS.vol, '0.7')),
     search: { q: '', src: 'netease', res: { netease: null, qq: null }, err: { netease: '', qq: '' }, loading: { netease: false, qq: false } },
     pl: { id: '', name: '', cover: '', songs: [], done: false, fetching: false, rendered: 0, ids: {}, total: 0 }
   };
@@ -523,7 +524,7 @@
     if (i >= S.queue.length) i = 0;
     var s = S.queue[i]; if (!s) return;
     S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0;
-    S.netRetry = 0; S.stallRetry = 0;
+    S.netRetry = 0; S.stallRetry = 0; S.oneCount = 0;
     var token = ++PLAY_TOKEN;
     emit('song', s);
     try {
@@ -569,7 +570,20 @@
   }
   function next(auto) {
     if (!S.queue.length) return;
-    if (S.loop === 'one' && auto) { audio.currentTime = 0; audio.play().catch(function () {}); return; }
+    if (S.loop === 'one' && auto) {
+      S.oneCount = (S.oneCount || 0) + 1;
+      var limit = S.loopLimit || 0;
+      if (limit > 0 && S.oneCount >= limit) {
+        /* 达到设定播放遍数：重置计数并按列表/随机规则进入下一首 */
+        S.oneCount = 0;
+        emit('loopcount', { count: limit, limit: limit, finished: true });
+      } else {
+        audio.currentTime = 0;
+        audio.play().catch(function () {});
+        emit('loopcount', { count: S.oneCount, limit: limit, finished: false });
+        return;
+      }
+    }
     if (S.loop === 'rand') { playAt(Math.floor(Math.random() * S.queue.length)); return; }
     playAt(S.qi + 1);
   }
@@ -578,7 +592,15 @@
     if (audio.currentTime > 4) { audio.currentTime = 0; return; }
     playAt(S.qi - 1);
   }
-  function setLoop(m) { S.loop = m || 'seq'; write(LS.loop, S.loop); emit('loop', S.loop); }
+  function setLoop(m) { S.loop = m || 'seq'; S.oneCount = 0; write(LS.loop, S.loop); emit('loop', S.loop); emit('loopcount', { count: 0, limit: S.loopLimit || 0 }); }
+  function setLoopLimit(n) {
+    n = Math.max(0, Math.min(999, parseInt(n, 10) || 0));
+    S.loopLimit = n;
+    S.oneCount = 0;
+    write(LS.loopLimit, String(n));
+    emit('looplimit', n);
+    emit('loopcount', { count: 0, limit: n });
+  }
   function setSeek(t) { try { audio.currentTime = t; } catch (e) {} }
   function setVol(v) { S.vol = Math.max(0, Math.min(1, v)); audio.volume = S.vol; write(LS.vol, String(S.vol)); emit('vol', S.vol); }
 
@@ -964,7 +986,7 @@
     topPlaylists: topPlaylists, newSongs: newSongs, myPlaylists: myPlaylists,
     playlistDetail: playlistDetail, playlistTracks: playlistTracks, account: account,
     playList: playList, playAt: playAt, toggle: toggle, next: next, prev: prev,
-    current: current, setSeek: setSeek, setVol: setVol, setLoop: setLoop, audio: audio,
+    current: current, setSeek: setSeek, setVol: setVol, setLoop: setLoop, setLoopLimit: setLoopLimit, audio: audio,
     lyric: function () { return lyr; }, loadComments: loadComments,
     backendVer: backendVer, probeRelay: probeRelay, getBVer: function () { return BV; }, ncmQR: ncmQR, ncmQRCheck: ncmQRCheck, saveNcmCookie: saveNcmCookie, saveQQCookie: saveQQCookie, qqProfile: qqProfile, qqAccount: qqAccount, qqLogout: qqLogout, ncmLogout: ncmLogout, ncmProfile: ncmProfile,
     qqQR: qqQR, qqQRCheck: qqQRCheck,

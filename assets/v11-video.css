@@ -369,3 +369,176 @@
 @media (prefers-reduced-motion: reduce) {
   #player .v11-edge-spectrum { display: none !important; }
 }
+
+/* ============================================================
+   V11.1 高潮灯光 / 循环次数 / 切歌流畅度
+   ============================================================ */
+
+/* 背景图预加载后淡入，减少切歌黑闪和旧图残留 */
+#player #pBg {
+  transition: opacity .38s ease, filter .5s ease;
+  will-change: opacity;
+}
+#player #pBg.bg-in { animation: v11BgIn .58s cubic-bezier(.22,.8,.28,1) both; }
+@keyframes v11BgIn {
+  from { opacity: .35; filter: blur(72px) saturate(1.5) brightness(.34); }
+  to   { opacity: 1; filter: blur(60px) saturate(1.4) brightness(.4); }
+}
+#player #pArtImg {
+  transition: opacity .32s ease, transform .58s cubic-bezier(.2,.82,.24,1);
+  will-change: opacity, transform;
+}
+#player #pArtImg.cover-swap {
+  opacity: 0;
+  transform: scale(1.045);
+}
+#player #pPages {
+  transform: translateZ(0);
+  will-change: transform;
+}
+#player .lrc-line {
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+#player.page1 #pPages {
+  transition: transform .52s cubic-bezier(.22,1,.36,1) !important;
+}
+
+/* 单曲循环次数角标 */
+#player #btnLoop { position: relative; }
+#player[data-loop="one"] #btnLoop[data-limit]:not([data-limit="0"])::after {
+  content: attr(data-limit);
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font-size: 9px;
+  line-height: 14px;
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+.v11-loop-pop {
+  position: fixed;
+  z-index: 10000;
+  width: 224px;
+  padding: 14px;
+  border-radius: 18px;
+  color: #fff;
+  background: rgba(24,24,28,.82);
+  border: 1px solid rgba(255,255,255,.13);
+  box-shadow: 0 22px 60px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(.96);
+  transition: opacity .2s ease, transform .24s cubic-bezier(.22,1,.36,1), visibility .2s;
+}
+.v11-loop-pop.on {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+.v11-loop-pop b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.v11-loop-opts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.v11-loop-opts button {
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  color: rgba(255,255,255,.72);
+  background: rgba(255,255,255,.08);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s, color .18s, transform .18s;
+}
+.v11-loop-opts button:hover { transform: translateY(-1px); background: rgba(255,255,255,.14); color: #fff; }
+.v11-loop-opts button.on { background: #fff; color: #111; }
+.v11-loop-pop small {
+  display: block;
+  margin-top: 10px;
+  color: rgba(255,255,255,.42);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* 活力四射：歌词区域灯光层 */
+.v11-fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(34% 46% at 18% 42%, hsla(286, 100%, 66%, .20), transparent 70%),
+    radial-gradient(38% 52% at 82% 46%, hsla(188, 100%, 62%, .18), transparent 72%);
+}
+.v11-fx-spark {
+  position: absolute;
+  bottom: -18%;
+  left: var(--x);
+  width: clamp(3px, .34vw, 7px);
+  height: 58%;
+  border-radius: 999px;
+  opacity: 0;
+  filter: blur(12px);
+  background: linear-gradient(to top,
+    hsla(var(--hue), 100%, 68%, 0),
+    hsla(var(--hue), 100%, 72%, .92),
+    hsla(calc(var(--hue) + 55), 100%, 82%, 0));
+  transform: translateY(30%) scaleY(.7);
+}
+#player.v11-climax .v11-fx-layer {
+  animation: v11FxWindow 5s cubic-bezier(.22,.8,.28,1) both;
+}
+#player.v11-climax .v11-fx-spark {
+  animation: v11Beam var(--d) cubic-bezier(.2,.8,.2,1) var(--delay) infinite;
+}
+#player.v11-climax #lyrTrack .lrc-line.on .content {
+  animation: v11LyricGlow 1.08s ease-in-out infinite;
+}
+@keyframes v11FxWindow {
+  0% { opacity: 0; }
+  14% { opacity: .92; }
+  72% { opacity: .72; }
+  100% { opacity: 0; }
+}
+@keyframes v11Beam {
+  0% { opacity: 0; transform: translateY(42%) scaleY(.55); }
+  28% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-118%) scaleY(1.12); }
+}
+@keyframes v11LyricGlow {
+  0%, 100% {
+    text-shadow: 0 0 20px rgba(255,255,255,.24), 0 0 48px rgba(122,162,255,.16);
+  }
+  50% {
+    text-shadow: 0 0 28px rgba(255,255,255,.62),
+      0 0 68px hsla(286,100%,72%,.52),
+      0 0 104px hsla(188,100%,68%,.38);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #player.v11-climax .v11-fx-layer,
+  #player.v11-climax .v11-fx-spark,
+  #player.v11-climax #lyrTrack .lrc-line.on .content { animation: none !important; }
+  .v11-fx-layer { display: none; }
+}

@@ -768,13 +768,16 @@
     } catch (e) { return u; }
   }
 
+  var paintSeq = 0;
   function paintSong(s) {
+    var seq = ++paintSeq;
     var pl = $('#player');
     $('#pTitle').textContent = s.name;
     var pOne = String(s.artist || '').split(' / ')[0];
     $('#pArtist').innerHTML = '<a class="lnk" data-a="' + esc(pOne) + '"' +
       (s.artistId ? ' data-ai="' + esc(s.artistId) + '"' : '') + '>' + esc(s.artist) + '</a>';
     var img = $('#pArtImg'), art = $('#pArt');
+    var coverURL = s.cover ? hiResCover(s.cover, 800) : '';
     art.classList.toggle('noimg', !s.cover);
     art.classList.remove('art-in');
     void art.offsetWidth;
@@ -784,15 +787,41 @@
       img.classList.add('cover-swap');
       img.onload = function () { art.classList.remove('noimg'); img.classList.remove('cover-swap'); };
       img.onerror = function () { art.classList.add('noimg'); img.classList.remove('cover-swap'); };
-      img.src = hiResCover(s.cover, 800);
+      img.src = coverURL;
       /* 缓存命中时 load 仍异步触发；此为同步完成兜底，避免一直停在透明态 */
       if (img.complete && img.naturalWidth) { art.classList.remove('noimg'); img.classList.remove('cover-swap'); }
     } else {
       img.removeAttribute('src');
       img.classList.remove('cover-swap');
     }
-    $('#pBg').style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : '';
-    $$('#pBlobs i').forEach(function (b) { b.style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : ''; });
+
+    /* 先用稳定哈希色接管，避免异步取色期间残留上一首的 --c1/--c2。 */
+    var fallbackTint = hashTint(s.cover || (s.name + '|' + s.artist));
+    pl.style.setProperty('--c1', fallbackTint.c1);
+    pl.style.setProperty('--c2', fallbackTint.c2);
+    pl.style.setProperty('--glow', fallbackTint.glow);
+
+    var bg = $('#pBg');
+    if (bg) {
+      bg.classList.remove('bg-in');
+      if (!s.cover) {
+        bg.style.backgroundImage = '';
+      } else {
+        var bgImg = new Image();
+        bgImg.onload = function () {
+          if (seq !== paintSeq) return;
+          bg.style.backgroundImage = 'url("' + coverURL + '")';
+          bg.classList.add('bg-in');
+        };
+        bgImg.onerror = function () {
+          if (seq !== paintSeq) return;
+          bg.style.backgroundImage = 'url("' + s.cover + '")';
+          bg.classList.add('bg-in');
+        };
+        bgImg.src = coverURL;
+      }
+    }
+    $$('#pBlobs i').forEach(function (b) { b.style.backgroundImage = s.cover ? 'url("' + coverURL + '")' : ''; });
     $('#pTrial').classList.remove('on');
     paintBadges('');
     /* 同步歌词屏顶部小封面条 */
@@ -803,19 +832,29 @@
     if (lhImg) { if (s.cover) lhImg.src = s.cover; else lhImg.removeAttribute('src'); }
     setPage(0);
 
+    /* 快速收掉上一首的光晕层，避免多首快速切歌时旧颜色叠在新颜色上。 */
+    var wash = $('#pWash');
+    if (wash) {
+      Array.prototype.forEach.call(wash.querySelectorAll('.wl'), function (old) {
+        old.classList.remove('in');
+        setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 260);
+      });
+    }
+
     tintFrom(s.cover).then(function (t) {
-      if (!t) return;
+      if (!t || seq !== paintSeq) return;
       pl.style.setProperty('--c1', t.c1);
       pl.style.setProperty('--c2', t.c2);
       pl.style.setProperty('--glow', t.glow);
-      var wash = $('#pWash');
-      var layer = document.createElement('div');
-      layer.className = 'wl';
-      layer.style.background = 'radial-gradient(120% 80% at 18% 0%, ' + t.c1 + ' 0%, transparent 62%),' +
-        'radial-gradient(100% 70% at 92% 100%, ' + t.c2 + ' 0%, transparent 66%)';
-      wash.appendChild(layer);
-      setTimeout(function () { layer.classList.add('in'); }, 20);
-      setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 1500);
+      if (wash) {
+        var layer = document.createElement('div');
+        layer.className = 'wl';
+        layer.style.background = 'radial-gradient(120% 80% at 18% 0%, ' + t.c1 + ' 0%, transparent 62%),' +
+          'radial-gradient(100% 70% at 92% 100%, ' + t.c2 + ' 0%, transparent 66%)';
+        wash.appendChild(layer);
+        requestAnimationFrame(function () { layer.classList.add('in'); });
+        setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 1500);
+      }
     });
     pl.classList.add('glow');
   }
