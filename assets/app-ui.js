@@ -189,266 +189,6 @@
     }).catch(function (e) { S.search.loading.qq = false; S.search.err.qq = e.message; paintSearch(); });
   }
 
-  /* ================= 听歌识曲（AudD） =================
-     演示期使用 AudD 公共 test 额度；正式 token 必须走后端代理，
-     不要写进公开前端。可用 localStorage fc7.auddToken 临时覆盖。 */
-  var Recog = (function () {
-    var AUDD_ENDPOINT = 'https://api.audd.io/';
-    var MAX_SEC = 12, MIN_SEC = 3, TARGET_RATE = 16000;
-    var st = { active: false, busy: false, ac: null, stream: null, proc: null,
-               chunks: [], seconds: 0, timer: null, autoTimer: null };
-
-    function token() {
-      try { return localStorage.getItem('fc7.auddToken') || 'test'; } catch (e) { return 'test'; }
-    }
-
-    function injectStyle() {
-      if (document.getElementById('recogStyle')) return;
-      var css = '' +
-        '.sbox .recog-btn{flex:none;width:34px;height:34px;display:grid;place-items:center;' +
-        'border:0;background:transparent;color:var(--dim2);border-radius:50%;cursor:pointer;padding:0;' +
-        'transition:color .2s,background .2s}' +
-        '.sbox .recog-btn svg{width:18px;height:18px;fill:currentColor}' +
-        '.sbox .recog-btn:active{background:var(--line)}' +
-        '#recogMask{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;' +
-        'background:rgba(5,6,10,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);' +
-        'opacity:0;transition:opacity .28s ease;padding:24px}' +
-        '#recogMask.on{opacity:1}' +
-        '#recogMask .rc-card{width:min(320px,86vw);text-align:center;color:#fff;transform:translateY(10px);transition:transform .28s ease}' +
-        '#recogMask.on .rc-card{transform:translateY(0)}' +
-        '#recogMask .rc-mic{position:relative;width:104px;height:104px;margin:6px auto 22px;border-radius:50%;' +
-        'display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);cursor:pointer}' +
-        '#recogMask .rc-mic svg{width:42px;height:42px;fill:#fff}' +
-        '#recogMask.listen .rc-mic{background:rgba(255,70,70,.18);border-color:rgba(255,90,90,.55)}' +
-        '#recogMask.listen .rc-mic::before,#recogMask.listen .rc-mic::after{content:"";position:absolute;inset:0;border-radius:50%;' +
-        'border:2px solid rgba(255,90,90,.5);animation:rcPulse 1.8s ease-out infinite}' +
-        '#recogMask.listen .rc-mic::after{animation-delay:.9s}' +
-        '@keyframes rcPulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.55);opacity:0}}' +
-        '#recogMask .rc-time{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:1px}' +
-        '#recogMask .rc-tip{margin:8px 0 22px;font-size:14px;color:rgba(255,255,255,.66);line-height:1.5}' +
-        '#recogMask .rc-main{border:0;cursor:pointer;font-size:15px;font-weight:600;color:#111;' +
-        'background:#fff;border-radius:999px;padding:12px 34px;margin:0 6px}' +
-        '#recogMask .rc-main:disabled{opacity:.55}' +
-        '#recogMask .rc-ghost{border:0;cursor:pointer;font-size:14px;color:rgba(255,255,255,.6);' +
-        'background:transparent;padding:12px 18px}' +
-        '#recogMask .rc-spin{width:34px;height:34px;margin:0 auto 20px;border-radius:50%;' +
-        'border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:rcRot .8s linear infinite}' +
-        '@keyframes rcRot{to{transform:rotate(360deg)}}';
-      var stEl = document.createElement('style');
-      stEl.id = 'recogStyle';
-      stEl.textContent = css;
-      document.head.appendChild(stEl);
-    }
-
-    function mask() {
-      var m = document.getElementById('recogMask');
-      if (m) return m;
-      m = document.createElement('div');
-      m.id = 'recogMask';
-      m.innerHTML =
-        '<div class="rc-card">' +
-        '  <div class="rc-mic" id="rcMic"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></div>' +
-        '  <div class="rc-time" id="rcTime">00:00</div>' +
-        '  <div class="rc-tip" id="rcTip">正在聆听… 靠近歌曲声源，约 5–12 秒</div>' +
-        '  <div id="rcBusy" style="display:none"><div class="rc-spin"></div></div>' +
-        '  <div class="rc-actions" id="rcActions">' +
-        '    <button class="rc-ghost" id="rcCancel" type="button">取消</button>' +
-        '    <button class="rc-main" id="rcDone" type="button">识别</button>' +
-        '  </div>' +
-        '</div>';
-      document.body.appendChild(m);
-      m.querySelector('#rcCancel').addEventListener('click', cancel);
-      m.querySelector('#rcDone').addEventListener('click', function () { stopAndRecognize(); });
-      m.querySelector('#rcMic').addEventListener('click', function () {
-        if (m.classList.contains('listen')) stopAndRecognize();
-      });
-      requestAnimationFrame(function () { requestAnimationFrame(function () { m.classList.add('on'); }); });
-      return m;
-    }
-
-    function fmt(sec) {
-      var s = Math.max(0, Math.floor(sec));
-      return '00:' + (s < 10 ? '0' : '') + s;
-    }
-
-    function setMode(mode, tip) {
-      var m = mask();
-      var time = m.querySelector('#rcTime'), tipEl = m.querySelector('#rcTip'),
-          busy = m.querySelector('#rcBusy'), acts = m.querySelector('#rcActions'),
-          done = m.querySelector('#rcDone');
-      m.classList.toggle('listen', mode === 'listen');
-      if (tip) tipEl.textContent = tip;
-      if (mode === 'listen') {
-        time.style.display = ''; busy.style.display = 'none'; acts.style.display = '';
-        done.disabled = false; done.textContent = '识别';
-      } else if (mode === 'busy') {
-        time.style.display = 'none'; busy.style.display = ''; acts.style.display = '';
-        done.disabled = true; done.textContent = '识别中';
-        m.querySelector('#rcCancel').style.visibility = 'hidden';
-      } else if (mode === 'retry') {
-        time.style.display = ''; busy.style.display = 'none'; acts.style.display = '';
-        done.disabled = false; done.textContent = '再试一次';
-        m.querySelector('#rcCancel').style.visibility = '';
-      }
-    }
-
-    function downsample(buf, inRate, outRate) {
-      if (outRate === inRate) return buf;
-      var ratio = inRate / outRate, len = Math.round(buf.length / ratio);
-      var out = new Float32Array(len), pos = 0;
-      for (var i = 0; i < len; i++) {
-        var start = Math.floor(pos), end = Math.min(buf.length, Math.floor(pos + ratio));
-        var sum = 0, cnt = 0;
-        for (var j = start; j < end; j++) { sum += buf[j]; cnt++; }
-        out[i] = cnt ? sum / cnt : 0;
-        pos += ratio;
-      }
-      return out;
-    }
-
-    function encodeWav(samples, rate) {
-      var buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
-      function str(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
-      str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE');
-      str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
-      v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-      str(36, 'data'); v.setUint32(40, samples.length * 2, true);
-      var off = 44;
-      for (var i = 0; i < samples.length; i++, off += 2) {
-        var s = Math.max(-1, Math.min(1, samples[i]));
-        v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-      }
-      return new Blob([buf], { type: 'audio/wav' });
-    }
-
-    function releaseAudio() {
-      clearInterval(st.timer); clearTimeout(st.autoTimer);
-      try { if (st.proc) { st.proc.disconnect(); st.proc.onaudioprocess = null; } } catch (e) {}
-      try { if (st.stream) st.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-      try { if (st.ac) st.ac.close(); } catch (e) {}
-      st.proc = null; st.stream = null; st.ac = null; st.chunks = []; st.active = false;
-    }
-
-    function closeMask() {
-      var m = document.getElementById('recogMask');
-      if (m) { m.classList.remove('on'); setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 300); }
-    }
-
-    function cancel() {
-      releaseAudio(); st.busy = false; closeMask();
-    }
-
-    function start() {
-      if (st.active || st.busy) return;
-      injectStyle();
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.AudioContext) {
-        toast('当前浏览器不支持录音识曲'); return;
-      }
-      setMode('listen', '正在聆听… 靠近歌曲声源，约 5–12 秒');
-      var m = mask();
-      m.querySelector('#rcTime').textContent = '00:00';
-
-      navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false }
-      }).then(function (stream) {
-        st.stream = stream;
-        var AC = window.AudioContext || window.webkitAudioContext;
-        st.ac = new AC();
-        var src = st.ac.createMediaStreamSource(stream);
-        st.proc = st.ac.createScriptProcessor(4096, 1, 1);
-        var mute = st.ac.createGain(); mute.gain.value = 0; // 静音回环，避免啸叫
-        src.connect(st.proc); st.proc.connect(mute); mute.connect(st.ac.destination);
-        st.chunks = [];
-        st.proc.onaudioprocess = function (e) {
-          if (!st.active) return;
-          st.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-        };
-        st.active = true; st.seconds = 0;
-        st.timer = setInterval(function () {
-          st.seconds++;
-          var t = document.querySelector('#recogMask #rcTime');
-          if (t) t.textContent = fmt(st.seconds);
-        }, 1000);
-        st.autoTimer = setTimeout(function () { stopAndRecognize(); }, MAX_SEC * 1000);
-      }).catch(function () {
-        releaseAudio();
-        setMode('retry', '没有麦克风权限。请在浏览器设置里允许后重试。');
-      });
-    }
-
-    function currentWav() {
-      var rate = st.ac ? st.ac.sampleRate : 44100;
-      var total = st.chunks.reduce(function (n, c) { return n + c.length; }, 0);
-      var merged = new Float32Array(total), off = 0;
-      st.chunks.forEach(function (c) { merged.set(c, off); off += c.length; });
-      var pcm = downsample(merged, rate, TARGET_RATE);
-      return encodeWav(pcm, TARGET_RATE);
-    }
-
-    function stopAndRecognize() {
-      if (st.busy) return;
-      var m = document.getElementById('recogMask');
-      if (!st.active) { // 失败后的“再试一次”
-        if (m) m.parentNode && m.parentNode.removeChild(m);
-        start();
-        return;
-      }
-      if (st.seconds < MIN_SEC) {
-        var tip = m && m.querySelector('#rcTip');
-        if (tip) tip.textContent = '再多录几秒（至少 ' + MIN_SEC + ' 秒）…';
-        return;
-      }
-      var blob;
-      try { blob = currentWav(); } catch (e) { blob = null; }
-      releaseAudio();
-      if (!blob || blob.size < 4000) {
-        setMode('retry', '录音太短或没有声音，再试一次吧。');
-        return;
-      }
-      st.busy = true;
-      setMode('busy');
-      upload(blob);
-    }
-
-    function upload(blob) {
-      var fd = new FormData();
-      fd.append('api_token', token());
-      fd.append('file', blob, 'recognize.wav');
-      var ctrl = new AbortController();
-      var to = setTimeout(function () { ctrl.abort(); }, 28000);
-      fetch(AUDD_ENDPOINT, { method: 'POST', body: fd, signal: ctrl.signal })
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          clearTimeout(to); st.busy = false;
-          var res = j && j.result;
-          if (j && j.status === 'success' && res && res.title) {
-            var q = ((res.artist || '') + ' ' + res.title).replace(/\s+/g, ' ').trim();
-            closeMask();
-            var kw = $('#kw');
-            if (kw) { kw.value = q; kw.dispatchEvent(new Event('input', { bubbles: true })); }
-            toast('识别到：' + (res.artist ? res.artist + ' - ' : '') + res.title);
-            if (q) doSearch(q);
-          } else {
-            var msg = j && j.error && j.error.error_message;
-            setMode('retry', msg ? ('识别服务：' + msg) : '没识别到。靠近声源、环境安静些，再试一次。');
-          }
-        })
-        .catch(function () {
-          clearTimeout(to); st.busy = false;
-          setMode('retry', '网络或识别服务暂时不可用，稍后再试。');
-        });
-    }
-
-    function init() {
-      injectStyle();
-      var btn = $('#btnRecognize');
-      if (btn && !btn.dataset.bound) { btn.dataset.bound = '1'; btn.addEventListener('click', start); }
-    }
-
-    return { init: init, start: start };
-  })();
-
   var qqMoreBusy = false;
   function loadMoreQQ() {
     if (qqMoreBusy) return;
@@ -856,6 +596,19 @@
     });
   }
 
+  /* 播放主封面按高分屏取较大尺寸；列表/背景模糊/歌词小图仍走缩略图省流。
+     已带网易云 imageView 处理协议的 URL 不覆盖；QQ 等其他源原样返回。 */
+  function hiResCover(u, size) {
+    if (!u || !/(^|\.)music\.126\.net$/.test((function () { try { return new URL(u, location.href).hostname; } catch (e) { return ''; } })())) return u;
+    try {
+      var url = new URL(u, location.href);
+      if (/[?&]imageView=/.test(url.search)) return u;
+      var sz = String(size || 800);
+      url.searchParams.set('param', sz + 'y' + sz);
+      return url.toString();
+    } catch (e) { return u; }
+  }
+
   function paintSong(s) {
     var pl = $('#player');
     $('#pTitle').textContent = s.name;
@@ -870,7 +623,7 @@
       img.classList.add('cover-swap');
       img.onload = function () { art.classList.remove('noimg'); img.classList.remove('cover-swap'); };
       img.onerror = function () { art.classList.add('noimg'); img.classList.remove('cover-swap'); };
-      img.src = s.cover;
+      img.src = hiResCover(s.cover, 800);
       /* 缓存命中时 load 仍异步触发；此为同步完成兜底，避免一直停在透明态 */
       if (img.complete && img.naturalWidth) { art.classList.remove('noimg'); img.classList.remove('cover-swap'); }
     } else {
@@ -1543,7 +1296,6 @@
 
     /* 搜索 */
     $('#btnSearch').onclick = function () { doSearch($('#kw').value.trim()); };
-    Recog.init();
     $('#kw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(this.value.trim()); });
     $('#kwClear').onclick = function () { $('#kw').value = ''; this.style.display = 'none'; };
     $('#kw').addEventListener('input', function () { $('#kwClear').style.display = this.value ? '' : 'none'; });
