@@ -107,21 +107,19 @@
   .lyr-head{display:none}
   .p-seg{align-self:flex-start;margin:0 0 6px;padding:3px;border-radius:12px}
   .seg-btn{padding:7px 16px;font-size:12.5px}
-  .p-body{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:20px;
-    background:linear-gradient(180deg,rgba(8,10,15,.62),rgba(8,10,15,.80));
-    border:1px solid rgba(255,255,255,.10);
-    -webkit-backdrop-filter:blur(20px) saturate(120%);backdrop-filter:blur(20px) saturate(120%);
-    box-shadow:0 24px 60px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05)}
+  #player .p-body{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:0;
+    background:none!important;border:0!important;box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   /* 播放器内部恒为深色，歌词面板统一用暗底，不跟浅色主题走 */
   .p-slide{position:absolute;inset:0;height:100%!important}
   .lyr{padding:0}
   /* 宽屏歌词面板恒为暗底，文字强制亮色 */
-  #player .lrc-line .content{color:rgba(255,255,255,.88);font-size:clamp(16px,1.45vw,20px)}
+  #player .lrc-line .content{color:rgba(255,255,255,.86);font-size:clamp(15px,1.3vw,18px)}
   #player .lrc-line.near{opacity:.72;filter:none;transform:none}
   #player .lrc-line.far{opacity:.44;filter:none;transform:none}
   #player .lrc-line.near .content{color:rgba(255,255,255,.66)}
   #player .lrc-line.far .content{color:rgba(255,255,255,.46)}
-  #player .lrc-line.on .content{color:#fff;font-size:clamp(19px,1.85vw,26px);text-shadow:0 4px 26px rgba(0,0,0,.6)}
+  #player .lrc-line.on .content{color:#fff;font-size:clamp(18px,1.6vw,23px);text-shadow:0 4px 26px rgba(0,0,0,.6)}
   #player .lrc-line .content-sub{color:rgba(255,255,255,.5)}
   #player #lyrBox{height:calc(var(--pp2h) - 51px)!important;overflow:hidden}
   #player #lyrTrack{padding:12vh 22px}

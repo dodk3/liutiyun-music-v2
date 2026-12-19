@@ -859,9 +859,9 @@
       var time = c.time ? '<span class="comment-time">' + fmtCommentTime(c.time) + '</span>' : '';
       var likes = c.likes ? '<span class="liked-count"><svg viewBox="0 0 24 24"><path d="M7 10v12H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h3zm2 0 4.8-8.4A1.8 1.8 0 0 1 17 2.8V7h4.1a2 2 0 0 1 1.9 2.5l-1.8 6A2 2 0 0 1 19.3 18H9V10z"/></svg>' + App.bigNum(c.likes) + '</span>' : '';
       return '<article class="comment-item"><div class="avatar">' + avatar + '</div>' +
-        '<div class="comment-body"><div class="comment-meta"><div class="comment-user"><span class="nickname">' + esc(c.name) + '</span></div>' + time + '</div>' +
+        '<div class="comment-body"><div class="comment-meta"><div class="comment-user"><span class="nickname">' + esc(c.name) + '</span></div></div>' +
         '<div class="comment-content"><span>' + esc(c.text) + '</span></div>' +
-        '<div class="comment-actions">' + likes + '</div></div></article>';
+        '<div class="comment-actions">' + time + likes + '</div></div></article>';
     }).join('');
   }
 

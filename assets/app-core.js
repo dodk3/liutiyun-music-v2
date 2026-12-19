@@ -448,6 +448,15 @@
     playAt(index || 0);
   }
 
+  /* 离线缓存优先：有本地 blob 就直连，不再走网络 */
+  function srcOf(s) {
+    if (!w.LiuOffline || !w.LiuOffline.blobURL) return songURL(s);
+    return w.LiuOffline.blobURL(s.id).catch(function () { return ''; }).then(function (u) {
+      if (u) return { url: u, local: true, trial: false, cap: 0, br: 0, note: '' };
+      return songURL(s);
+    });
+  }
+
   function playAt(i) {
     if (i < 0) i = S.queue.length - 1;
     if (i >= S.queue.length) i = 0;
@@ -470,7 +479,7 @@
     } catch (e) {}
     audio.pause();
     emit('loading', true);
-    songURL(s).then(function (r) {
+    srcOf(s).then(function (r) {
       if (token !== PLAY_TOKEN) return;
       S.trial = !!r.trial; S.cap = r.cap || 0; S.trialEnded = false; S.br = r.br || 0; S.note = r.note || '';
       audio.src = r.url;

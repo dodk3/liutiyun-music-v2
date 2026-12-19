@@ -1,5 +1,6 @@
 /* 流体云 V5 · 音效引擎 Pro + 蓝牙耳机识别 */
 (function () {
+  var w = window;
   var A = function () { return document.getElementById('audio'); };
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem('fc5.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -31,28 +32,34 @@
   }
 
   function scanBt(silent) {
+    var native = null;
     if (window.LiutiNative && window.LiutiNative.btName) {
       try {
         var nm = window.LiutiNative.btName();
-        if (nm && nm !== 'null') { bt.name = pretty(nm); bt.kind = 'native'; paintChip(); }
+        if (nm && nm !== 'null' && String(nm).trim()) native = { name: pretty(String(nm).trim()), kind: 'native' };
       } catch (e) {}
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) { paintChip(); return; }
+    var settle = function (web) {
+      var next = native || web || { name: '', id: '', kind: '' };
+      if (next.name !== bt.name || next.kind !== bt.kind) {
+        bt = { name: next.name || '', id: next.id || '', kind: next.kind || '' };
+      }
+      paintChip();
+      paintSheet();
+    };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) { settle(null); return; }
     navigator.mediaDevices.enumerateDevices().then(function (list) {
       var hit = null, fallback = null;
       list.forEach(function (d) {
         if (d.kind !== 'audiooutput') return;
         var lb = pretty(d.label);
         if (!lb) return;
-        if (!fallback) fallback = { name: lb, id: d.deviceId };
+        var isDefault = /^(default|默认|内置|扬声器|speaker|听筒|earpiece|phone|手机)/i.test(lb);
+        if (!isDefault && !fallback) fallback = { name: lb, id: d.deviceId };
         if (looksBt(lb)) hit = { name: lb, id: d.deviceId };
       });
-      if (hit) { bt = { name: hit.name, id: hit.id, kind: 'web' }; }
-      else if (!bt.name && fallback && /default|默认/i.test(fallback.name) === false && fallback.name.length < 42) {
-        bt = { name: fallback.name, id: fallback.id, kind: 'web' };
-      }
-      paintChip();
-    }).catch(function () { paintChip(); });
+      settle(hit || fallback);
+    }).catch(function () { settle(null); });
   }
 
   /* 用户主动选择输出设备（同时把当前音频切到那台） */
@@ -132,7 +139,8 @@
     n.split.connect(n.dL, 0); n.dL.connect(n.xL); n.xL.connect(n.merge, 0, 1);
     n.split.connect(n.dR, 1); n.dR.connect(n.xR); n.xR.connect(n.merge, 0, 0);
 
-    n.merge.connect(n.comp); n.comp.connect(n.out); n.out.connect(ctx.destination);
+    n.merge.connect(n.comp); n.comp.connect(n.out);
+    n.out.connect((w.LiuBus && w.LiuBus.master) ? w.LiuBus.master : ctx.destination);
     fx.ready = true;
   }
 
@@ -172,7 +180,13 @@
       fx.ctx = new AC();
     }
     if (fx.ctx.state === 'suspended') fx.ctx.resume();
-    if (fx.ready) { fx.on = true; apply(); paintSheet(); return; }
+    if (fx.ready) {
+      fx.on = true;
+      try { fx.src.disconnect(); } catch (e) {}
+      try { fx.src.connect(fx.nodes.pre); } catch (e) {}
+      try { fx.nodes.out.connect((w.LiuBus && w.LiuBus.master) ? w.LiuBus.master : fx.ctx.destination); } catch (e) {}
+      apply(); paintSheet(); return;
+    }
 
     corsOk(a.currentSrc || a.src).then(function (ok) {
       if (!ok) {
@@ -188,7 +202,12 @@
           a.crossOrigin = 'anonymous';
           if (a.getAttribute('src')) { try { a.load(); } catch (e) {} }
         }
-        fx.src = fx.ctx.createMediaElementSource(a);
+        var bus = (w.LiuBus && w.LiuBus.take) ? w.LiuBus.take() : null;
+        if (bus) { fx.ctx = bus.ctx; fx.src = bus.src; }
+        else {
+          fx.src = fx.ctx.createMediaElementSource(a);
+          if (w.LiuBus && w.LiuBus.adopt) w.LiuBus.adopt(fx.ctx, fx.src);
+        }
         buildChain();
         fx.on = true;
         apply();
@@ -230,6 +249,8 @@
     if (fx.ready) {
       fx.p = { b: 0, m: 0, t: 0, p: 0, w: 0, g: 0 };
       apply();
+      try { fx.nodes.out.disconnect(); } catch (e) {}
+      try { fx.src.connect((w.LiuBus && w.LiuBus.master) ? w.LiuBus.master : fx.ctx.destination); } catch (e) {}
     }
     paintSheet();
   }
@@ -402,6 +423,10 @@
     scanBt(true);
     if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
       navigator.mediaDevices.addEventListener('devicechange', function () { scanBt(true); });
+    }
+    /* APK：每 4 秒探一次，断开即消失、重连即出现 */
+    if (window.LiutiNative && window.LiutiNative.btName) {
+      setInterval(function () { scanBt(true); }, 4000);
     }
     /* 播放器每次打开时刷新一次设备名 */
     var pl = document.getElementById('player');
