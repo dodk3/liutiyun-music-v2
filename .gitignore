@@ -1,3 +1,7 @@
 # 数据库备份与本地环境配置（含真实用户数据/实例信息，勿提交）
 backups/
 *.local.env
+
+# Python 缓存
+__pycache__/
+*.pyc
