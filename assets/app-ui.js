@@ -489,7 +489,7 @@
     m.classList.add('v4in');
   }
 
-  function wide() { return window.innerWidth >= 900; }
+  function wide() { return window.innerWidth >= 820; }
   function openPlayer() {
     $('#player').classList.add('on');
     document.body.style.overflow = 'hidden';
