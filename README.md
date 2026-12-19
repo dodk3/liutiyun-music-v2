@@ -3,7 +3,7 @@
 一个手机、平板和桌面端自适应的网页音乐播放器：逐字歌词、动态取色、边缘频谱、循环次数、邮箱验证码账号和电影感出场动效。
 
 [![在线体验](https://img.shields.io/badge/在线体验-GitHub%20Pages-2ea44f?style=for-the-badge)](https://dodk3.github.io/tongziling/)
-[![版本](https://img.shields.io/badge/version-11.2.0-6d7cff?style=for-the-badge)]()
+[![版本](https://img.shields.io/badge/version-11.3.0-6d7cff?style=for-the-badge)]()
 [![PWA](https://img.shields.io/badge/PWA-可安装-7c5cff?style=for-the-badge)]()
 
 > 项目仅用于前端交互、音频可视化和 Web 技术学习。仓库不存储、不上传任何受版权保护的音频文件；音乐接口与播放内容均来自第三方服务，版权归原平台和权利人所有。
@@ -21,7 +21,7 @@
 - **动态氛围**：封面主色提取、流动背景、播放状态动效和 PC 左缘实时频谱。
 - **播放控制**：顺序/随机/单曲循环、单曲循环指定次数、进度拖拽、音量和播放队列。
 - **邮箱账号体系**：QQ/邮箱验证码、密码登录、验证码登录、实时密码强度提示。
-- **电影感出场**：播放器打开时的 Canvas 粒子、扩散波和分层推进动画，尊重系统“减少动态效果”。
+- **电影感出场**：播放器打开时的虹膜展开、封面推进扫光、景深粒子、声波扩散和分层入场，尊重系统“减少动态效果”。
 - **PWA 离线外壳**：静态资源缓存、可添加到主屏幕，适配手机安全区。
 
 ## 快速预览
@@ -46,7 +46,7 @@ index.html               # 主入口
 assets/app-core.js       # 数据层、账号 API、播放器状态与工具函数
 assets/app-ui.js         # 页面渲染、事件和交互
 assets/v11-*.css/js      # V11 播放器、歌词、浏览页和视频动效
-assets/v12-cinema.*      # V11.2 电影感粒子出场
+assets/v13-entrance.*  # V11.3 虹膜、粒子与电影感出场
 assets/auth.css          # 邮箱账号弹层样式
 sw.js                    # Service Worker 离线缓存
 manifest.webmanifest     # PWA 安装配置
