@@ -240,3 +240,132 @@
   background: transparent !important;
   box-shadow: none !important;
 }
+
+/* ============================================================
+   V11.0.2 PC 精修：VH 左栏居中、右歌词比例、边缘频谱
+   ============================================================ */
+.v11-edge-spectrum { display: none; }
+
+@media (min-width: 820px) {
+  #player .p-pages {
+    width: 100% !important;
+    max-width: none !important;
+    grid-template-columns: minmax(230px, 500px) minmax(0, 1fr) !important;
+    column-gap: clamp(28px, 5vw, 96px) !important;
+    padding: 84px clamp(28px, 5vw, 96px) 10px !important;
+    align-items: center !important;
+  }
+
+  #player .pp1 {
+    width: 100% !important;
+    justify-self: stretch !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(24px, 3.4vh, 40px) !important;
+    padding: 0 !important;
+  }
+  #player .pp1 .p-art {
+    width: min(380px, 42vh, 100%) !important;
+    max-width: 380px !important;
+    max-height: none !important;
+    border-radius: 12px !important;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, .52) !important;
+  }
+  #player .pp1 .p-meta {
+    width: 100%;
+    text-align: center !important;
+    align-items: center !important;
+  }
+  #player .pp1 .p-title {
+    font-size: clamp(26px, 2.1vw, 34px) !important;
+    line-height: 1.18;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  #player .pp1 .p-artist {
+    margin-top: 8px;
+    font-size: clamp(16px, 1.25vw, 21px) !important;
+    color: rgba(255,255,255,.62) !important;
+  }
+  #player .pp1 .p-badges {
+    justify-content: center !important;
+    margin-top: 14px;
+  }
+
+  #player .pp2 {
+    height: 100% !important;
+    min-height: 0;
+    padding-top: 0;
+  }
+  #player #lyrBox {
+    height: 100% !important;
+  }
+  #player #lyrTrack {
+    max-width: none !important;
+    padding: 7vh 24px 13vh 0 !important;
+  }
+  #player #lyrTrack .lrc-line {
+    padding: 9px 18px !important;
+    margin: 5px 0 !important;
+  }
+  #player #lyrTrack .lrc-line .content {
+    font-size: clamp(21px, 1.62vw, 29px) !important;
+    line-height: 1.42;
+  }
+  #player #lyrTrack .lrc-line.on .content {
+    font-size: clamp(21px, 1.62vw, 29px) !important;
+  }
+  #player #lyrTrack .content-sub.tr {
+    margin-top: 7px !important;
+    font-size: .72em !important;
+    opacity: .60 !important;
+  }
+
+  #player .p-foot {
+    padding: 8px clamp(28px, 5vw, 96px) calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+  #player .p-dock {
+    max-width: 800px !important;
+  }
+  #player .pc-mid { gap: clamp(26px, 2.2vw, 36px) !important; }
+
+  /* 左缘纵向频谱：对应 VH .spectrum-visualizer */
+  #player .v11-edge-spectrum {
+    display: flex;
+    position: absolute;
+    left: clamp(10px, 1.05vw, 20px);
+    top: 92px;
+    bottom: 132px;
+    width: clamp(34px, 3.1vw, 52px);
+    z-index: 4;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(5px, .72vh, 8px);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .45s ease;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+            mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  #player .v11-edge-spectrum.is-on { opacity: .62; }
+  #player .v11-es-bar {
+    display: block;
+    width: 100%;
+    height: clamp(6px, .72vw, 10px);
+    border-radius: 999px;
+    background: rgba(255,255,255,.46);
+    transform: scaleX(var(--v, .22));
+    transform-origin: left center;
+    box-shadow: 0 0 12px rgba(255,255,255,.08);
+  }
+}
+
+@media (min-width: 820px) and (max-height: 700px) {
+  #player .p-pages { padding-top: 72px !important; }
+  #player .v11-edge-spectrum { top: 72px; bottom: 112px; }
+  #player .pp1 .p-art { width: min(300px, 38vh, 100%) !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #player .v11-edge-spectrum { display: none !important; }
+}
