@@ -186,9 +186,22 @@
   box-shadow:0 -24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
 }
 
-/* ---------- 宽屏：光晕与封面投影更舒展，不改双栏布局 ---------- */
+/* ---------- 平板/宽屏双栏：去掉歌词局部暗板与封面描边光晕，消除分栏“黑框” ---------- */
 @media (min-width:820px){
-  #player .p-art{border-radius:30px}
+  /* 封面只保留柔和投影，去掉亮描边、冷光晕与内高光，不再像嵌在卡片框里 */
+  #player .pp1 .p-art{
+    border-radius:22px;
+    border-color:transparent;
+    box-shadow:0 26px 64px -30px rgba(0,0,0,.62);
+  }
+  /* 歌词直接落在全局背景上：移除仅覆盖右栏的径向暗角/底板/毛玻璃，避免与左栏形成矩形分界 */
+  #player #slideLyr.panel-lyr{
+    background:none!important;
+    border:0!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
 }
 
 /* 尊重减弱动效偏好 */
