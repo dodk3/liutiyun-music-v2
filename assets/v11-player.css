@@ -125,3 +125,99 @@
   #player .ib,
   #player .playbtn { transition: none !important; }
 }
+
+/* ============================================================
+   V11 Desktop · 左封面 / 右歌词 / 底部控制坞（≥820px）
+   ============================================================ */
+@media (min-width: 820px) {
+  /* 桌面双栏始终保留底部控制台 */
+  #player.page1 #pFoot,
+  #player #pFoot.hidden {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  #player .p-foot {
+    flex: none;
+    padding: 8px 0 calc(22px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .28));
+  }
+  #player .p-dock {
+    max-width: 820px;
+    gap: 12px;
+  }
+  #player .p-progress { gap: 10px; }
+  #player .seek { height: 20px; display: flex; align-items: center; cursor: pointer; }
+  #player .seek .bar {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .15);
+    transition: height .18s ease;
+  }
+  #player .seek .fill {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 0 10px rgba(255, 255, 255, .16);
+  }
+  #player .seek .knob {
+    width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px;
+    background: #fff; opacity: 0; transform: scale(.65);
+    transition: opacity .16s ease, transform .16s cubic-bezier(.34,1.56,.64,1);
+    box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+  #player .seek:hover .bar,
+  #player .seek.dragging .bar { height: 7px; }
+  #player .seek:hover .knob,
+  #player .seek.dragging .knob { opacity: 1; transform: scale(1); }
+  #player .times {
+    font-size: 12px; color: rgba(255,255,255,.48);
+    font-variant-numeric: tabular-nums;
+  }
+  #player .pc-mid { gap: 30px; }
+  #player .playbtn {
+    width: 56px; height: 56px;
+    background: rgba(255,255,255,.14);
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  }
+  #player .playbtn svg { width: 23px; height: 23px; }
+  #player .ib { color: rgba(255,255,255,.7); }
+  #player .ib:hover { color: #fff; background: rgba(255,255,255,.08); transform: scale(1.08); }
+
+  /* 右栏歌词：VH 桌面默认左对齐，药丸随整行，缩放原点在左 */
+  #player #lyrTrack {
+    max-width: none;
+    width: 100%;
+    padding: 10vh 8px 16vh 0;
+  }
+  #player #lyrTrack .lrc-line {
+    transform-origin: left center;
+    padding: 10px 20px;
+    margin: 5px 0;
+    border-radius: 10px;
+  }
+  #player #lyrTrack .lrc-line .content,
+  #player #lyrTrack .lrc-line .content-sub {
+    text-align: left;
+  }
+  #player #lyrTrack .lrc-line.on .content {
+    font-size: clamp(19px, 1.55vw, 24px);
+  }
+  #player #lyrBox {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 88%, transparent 100%);
+            mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 88%, transparent 100%);
+  }
+  #player .lyr-toolbar-btn { bottom: 18px; right: 18px; }
+  #player .lyr-set-pop { bottom: 62px; right: 18px; }
+}
+
+@media (min-width: 1180px) {
+  #player .p-pages {
+    max-width: 1180px;
+    grid-template-columns: minmax(320px, 400px) minmax(420px, 1fr);
+    gap: clamp(40px, 4.5vw, 76px);
+  }
+}
