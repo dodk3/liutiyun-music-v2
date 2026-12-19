@@ -1197,7 +1197,7 @@
     var KEY = 'fc5.float';
     var N = window.LiutiNative;
     var ok = !!(N && N.lyricFloat);
-    var on = LS.get(KEY, '0') === '1';
+    var on = (localStorage.getItem(KEY) === '1') || LSget(KEY, false) === true;
     var last = '', timer = null, lastInfo = '';
 
     function supported() { return ok; }
@@ -1229,7 +1229,7 @@
       if (!ok) return;
       if (on && N.hasOverlay && !N.hasOverlay()) { request(); return; }
       on = true;
-      LS.set(KEY, '1');
+      try { localStorage.setItem(KEY, '1'); } catch (e) {}
       window.__liutiFloatOn = true;
       try { N.lyricFloat(true); } catch (e) {}
       clearInterval(timer);
@@ -1238,7 +1238,7 @@
     }
     function stop() {
       on = false;
-      LS.set(KEY, '0');
+      try { localStorage.setItem(KEY, '0'); } catch (e) {}
       window.__liutiFloatOn = false;
       clearInterval(timer); timer = null;
       try { N.lyricFloat(false); } catch (e) {}
