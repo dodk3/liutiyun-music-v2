@@ -155,37 +155,58 @@
   background:var(--vh-surface-2);
 }
 
-/* ---------- 歌词：上下渐隐 + 透明度/缩放景深，当前行纯白轻投影 ---------- */
-#player .lyr{
-  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 15%,#000 85%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0%,#000 15%,#000 85%,transparent 100%);
-}
-#player .lrc-line{transform-origin:left center}
-#player .lrc-line .content{font-weight:650}
-#player .lrc-line.far,
-#player .lrc-line.far.past{
-  opacity:.30;
-  filter:none;
-  transform:scale(.95);
-}
-#player .lrc-line.near,
-#player .lrc-line.near.past{
-  opacity:.56;
-  filter:none;
-  transform:scale(.975);
-}
-#player .lrc-line.on{
-  opacity:1;
-  filter:none;
-  transform:scale(1);
-}
-#player .lrc-line.on .content{
-  font-weight:800;
-  text-shadow:0 2px 16px rgba(0,0,0,.55);
-}
-#player .lrc-line .content-sub,
-#player .lrc-line.on .content-sub{
-  color:rgba(255,255,255,.60);
+/* ---------- 歌词（手机/窄屏）：VoiceHub 式恒定字号排版 ----------
+   当前行不再放大字号（避免行高过渡导致滚动定位偏移、多行换行时拥挤重叠），
+   改为与其余行同字号，靠字重/颜色/缩放分层；间距与翻译行距对齐 VoiceHub。
+   仅作用于默认 center 版式；poster / karaoke 与 PC 宽屏排版保持各自规则。 */
+@media (max-width:819px){
+  #player .lyr{
+    -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 15%,#000 85%,transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0%,#000 15%,#000 85%,transparent 100%);
+  }
+  #player #lyrBox{scrollbar-width:none;-ms-overflow-style:none}
+  #player #lyrBox::-webkit-scrollbar{display:none}
+
+  #player #lyrTrack[data-lyt="center"] .lrc-line{
+    margin:6px 0;
+    padding:9px 20px 9px 24px;
+    transform-origin:left center;
+  }
+  #player #lyrTrack[data-lyt="center"] .lrc-line .content,
+  #player #lyrTrack[data-lyt="center"] .lrc-line.on .content{
+    font-size:var(--lyr-font,21px);
+    line-height:1.45;
+    letter-spacing:0;
+  }
+  #player #lyrTrack[data-lyt="center"] .lrc-line .content{font-weight:600}
+  #player #lyrTrack[data-lyt="center"] .lrc-line.on .content{
+    font-weight:800;
+    text-shadow:0 2px 16px rgba(0,0,0,.5);
+  }
+  #player #lyrTrack[data-lyt="center"] .content-sub{
+    margin-top:8px;
+    font-size:calc(var(--lyr-font,21px) - 5px);
+    line-height:1.45;
+    color:rgba(255,255,255,.60);
+  }
+
+  #player #lyrTrack[data-lyt="center"] .lrc-line.far,
+  #player #lyrTrack[data-lyt="center"] .lrc-line.far.past{
+    opacity:.32;
+    filter:none;
+    transform:scale(.95);
+  }
+  #player #lyrTrack[data-lyt="center"] .lrc-line.near,
+  #player #lyrTrack[data-lyt="center"] .lrc-line.near.past{
+    opacity:.58;
+    filter:none;
+    transform:scale(.975);
+  }
+  #player #lyrTrack[data-lyt="center"] .lrc-line.on{
+    opacity:1;
+    filter:none;
+    transform:scale(1);
+  }
 }
 
 /* 歌词页头部小封面 */
