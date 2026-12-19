@@ -1,0 +1,76 @@
+/* ============================================================
+   V7 增强层样式
+   ============================================================ */
+
+/* ---------- 歌词版式 ---------- */
+#lyrTrack[data-lyt="poster"] .lrc-line{text-align:left;padding-left:6px}
+#lyrTrack[data-lyt="poster"] .lrc-line .content{font-size:clamp(17px,4.6vw,22px);line-height:1.5;letter-spacing:.2px}
+#lyrTrack[data-lyt="poster"] .lrc-line.on .content{font-size:clamp(22px,6vw,30px);font-weight:700}
+#lyrTrack[data-lyt="poster"] .lrc-line.near{opacity:.62}
+#lyrTrack[data-lyt="poster"] .lrc-line.far{opacity:.3}
+
+#lyrTrack[data-lyt="karaoke"] .lrc-line .content{
+  font-size:clamp(20px,5.6vw,26px);font-weight:600;letter-spacing:.4px;
+  color:transparent;-webkit-background-clip:text;background-clip:text;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.2));
+}
+#lyrTrack[data-lyt="karaoke"] .lrc-line.near .content,
+#lyrTrack[data-lyt="karaoke"] .lrc-line.far .content{opacity:.85}
+#lyrTrack[data-lyt="karaoke"] .lrc-line.on .content{
+  font-size:clamp(26px,7.4vw,36px);font-weight:800;opacity:1;
+  background-image:linear-gradient(180deg,#fff 20%,rgba(190,205,255,.86));
+  filter:drop-shadow(0 6px 26px rgba(120,140,255,.35));
+}
+#lyrTrack[data-lyt="karaoke"] .lrc-line.on .content-sub{opacity:.72}
+
+/* 齿轮面板里的版式选择 */
+#lyrSetPop .v7-lyt{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)}
+#lyrSetPop .v7-lab{font-size:11px;color:rgba(255,255,255,.4);margin:0 0 8px 2px;letter-spacing:.4px}
+#lyrSetPop .v7-chips{display:flex;gap:8px}
+#lyrSetPop .v7-chip{
+  flex:1;height:32px;border-radius:10px;font-size:12.5px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);
+  color:rgba(255,255,255,.62);transition:.16s;
+}
+#lyrSetPop .v7-chip.on{background:rgba(114,128,255,.9);border-color:transparent;color:#fff;font-weight:600}
+
+/* ---------- 每日推荐 ---------- */
+.v7d{margin:0 0 18px}
+.v7d-in{
+  display:flex;align-items:center;gap:13px;padding:11px 13px;border-radius:20px;
+  background:linear-gradient(120deg,rgba(120,140,255,.16),rgba(120,225,255,.07) 60%,transparent);
+  border:1px solid rgba(255,255,255,.07);cursor:pointer;
+}
+.v7d-art{
+  width:54px;height:54px;border-radius:14px;flex:none;background-size:cover;background-position:center;
+  background-color:rgba(255,255,255,.06);display:grid;place-items:center;color:rgba(255,255,255,.3);font-size:20px;
+}
+.v7d-meta{flex:1;min-width:0}
+.v7d-hi{font-size:11px;letter-spacing:.5px;color:rgba(150,165,255,.9);margin-bottom:3px}
+.v7d-names{display:flex;flex-direction:column;gap:1px}
+.v7d-names span{font-size:13px;color:rgba(255,255,255,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v7d-sub{font-size:11px;color:rgba(255,255,255,.36);margin-top:3px}
+.v7d-play{
+  flex:none;height:34px;padding:0 16px;border-radius:17px;font-size:13px;font-weight:600;cursor:pointer;
+  border:0;background:#fff;color:#141826;
+}
+
+/* ---------- 歌单分享卡 ---------- */
+.sheet.v7share .panel{
+  width:min(92vw,430px);padding:14px 14px 16px;border-radius:24px;
+  background:linear-gradient(180deg,#151824,#0a0c13);
+}
+.v7sh-img{max-height:62vh;overflow:auto;border-radius:16px;background:#0b0d14}
+.v7sh-img img{width:100%;display:block;border-radius:16px}
+.v7sh-btns{display:flex;gap:9px;margin-top:13px}
+.v7sh-btns button{flex:1;height:42px;border-radius:14px;font-size:13.5px;font-weight:600;cursor:pointer}
+.v7sh-btns .btn-primary{background:#7280ff;border:0;color:#fff}
+.v7sh-btns .btn-ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);color:rgba(255,255,255,.8)}
+
+/* ---------- 宽屏适配 ---------- */
+@media (min-width:820px){
+  #lyrTrack[data-lyt="poster"] .lrc-line{text-align:left}
+  #lyrTrack[data-lyt="poster"] .lrc-line.on .content{font-size:clamp(26px,2.4vw,34px)}
+  #lyrTrack[data-lyt="karaoke"] .lrc-line.on .content{font-size:clamp(32px,3vw,44px)}
+  #lyrTrack[data-lyt="karaoke"] .lrc-line .content{font-size:clamp(24px,2.1vw,30px)}
+}
