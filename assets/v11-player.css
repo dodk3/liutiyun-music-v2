@@ -1,0 +1,127 @@
+/* ============================================================
+   V11 Player · 移动端播放控件对齐 VoiceHub
+   只做表现层增强：不改播放队列 / seek / 音量逻辑。
+   ============================================================ */
+
+@media (max-width: 819px) {
+  /* VH 全屏歌词页仍保留底部进度与播放控制；
+     旧逻辑切到歌词页会给 #pFoot 加 .hidden，这里在歌词分页内恢复。 */
+  #player.page1 #pFoot,
+  #player.page1 #pFoot.hidden {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  #player.page1 .p-dots {
+    bottom: calc(7px + env(safe-area-inset-bottom));
+    opacity: .72;
+  }
+
+  /* 歌词底部给控制区留出稳定空间（pFoot 原本占位，这里只防多行贴边） */
+  #player.page1 #lyrBox {
+    -webkit-mask-image: linear-gradient(180deg,
+      transparent 0%, #000 13%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(180deg,
+      transparent 0%, #000 13%, #000 82%, transparent 100%);
+  }
+
+  /* 进度条：VH 7px 胶囊轨道 + 白色填充，拖动时轻微加粗 */
+  #player .p-progress { gap: 9px; }
+  #player .seek {
+    height: 22px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  #player .seek .bar {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    backdrop-filter: blur(24px) saturate(1.5) brightness(1.15);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5) brightness(1.15);
+    transition: height .18s cubic-bezier(.4, 0, .2, 1), background .18s;
+    overflow: visible;
+  }
+  #player .seek .fill {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 0 10px rgba(255, 255, 255, .18);
+    transition: width .08s linear;
+  }
+  #player .seek .knob {
+    width: 13px;
+    height: 13px;
+    margin: -6.5px 0 0 -6.5px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .42);
+    opacity: 0;
+    transform: scale(.6);
+    transition: opacity .16s ease, transform .16s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  #player .seek.dragging .bar,
+  #player .seek:active .bar { height: 7px; }
+  #player .seek.dragging .knob,
+  #player .seek:active .knob { opacity: 1; transform: scale(1); }
+
+  #player .times {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    color: rgba(255, 255, 255, .46);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 控制区：VH 式等距、按压回弹 */
+  #player .p-dock { gap: 13px; }
+  #player .p-ctrl { align-items: center; }
+  #player .pc-mid { gap: 30px; }
+  #player .ib {
+    color: rgba(255, 255, 255, .68);
+    transition: color .18s ease, transform .18s cubic-bezier(.34, 1.56, .64, 1),
+                background .18s ease;
+  }
+  #player .ib:active { transform: scale(.88); }
+  #player .ib.on,
+  #player .ib.active {
+    color: #fff;
+    text-shadow: 0 0 14px rgba(255, 255, 255, .24);
+  }
+  #player .playbtn {
+    width: 66px;
+    height: 66px;
+    border: 0;
+    background: rgba(255, 255, 255, .14);
+    backdrop-filter: blur(28px) saturate(1.5);
+    -webkit-backdrop-filter: blur(28px) saturate(1.5);
+    box-shadow:
+      0 14px 34px -14px rgba(0, 0, 0, .72),
+      inset 0 1px 0 rgba(255, 255, 255, .16);
+    transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), background .2s;
+  }
+  #player .playbtn:active {
+    transform: scale(.92);
+    background: rgba(255, 255, 255, .22);
+  }
+  #player .playbtn svg { width: 27px; height: 27px; }
+
+  /* 歌词页时设置钮避开底部控制区 */
+  #player.page1 .lyr-toolbar-btn {
+    bottom: calc(154px + env(safe-area-inset-bottom));
+  }
+  #player.page1 .lyr-set-pop {
+    bottom: calc(202px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 减少动态偏好：关闭非必要回弹/辉光 */
+@media (prefers-reduced-motion: reduce) {
+  #player .seek .bar,
+  #player .seek .fill,
+  #player .seek .knob,
+  #player .ib,
+  #player .playbtn { transition: none !important; }
+}
