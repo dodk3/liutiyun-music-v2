@@ -625,11 +625,16 @@
   /* ================= 播放器 ================= */
   var TINT = {}, page = 0, lastPanel = 'lyr', activePanel = 'lyr';
   var lyrSet = (function () {
-    var d = { fontSize: 21, offset: 0, trans: false, roma: false, v: 2 };
+    var d = { fontSize: 21, offset: 0, trans: true, roma: false, v: 3 };
     try {
       var saved = JSON.parse(localStorage.getItem('fc3.lyrset') || '{}') || {};
       Object.assign(d, saved);
-      if (saved.v !== 2) { d.fontSize = 21; d.v = 2; try { localStorage.setItem('fc3.lyrset', JSON.stringify(d)); } catch (e) {} }
+      if (saved.v !== 3) {
+        /* V11 录屏风默认展示翻译；迁移一次，用户之后的手动选择仍会保存 */
+        if (saved.v < 3) d.trans = true;
+        d.v = 3;
+        try { localStorage.setItem('fc3.lyrset', JSON.stringify(d)); } catch (e) {}
+      }
     } catch (e) {}
     return d;
   })();
