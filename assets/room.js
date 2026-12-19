@@ -270,28 +270,44 @@
 
   /* ---------------- UI ---------------- */
   var CSS =
-    '.lt-chip{width:auto;margin-right:auto;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 13px;' +
-    'border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);' +
-    'color:inherit;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-    '.lt-chip.on{background:rgba(114,128,255,.22);border-color:rgba(114,128,255,.55)}' +
-    '.lt-chip i{width:7px;height:7px;border-radius:50%;background:#7a8299}' +
-    '.lt-chip.on i{background:#7280ff;box-shadow:0 0 8px #7280ff}' +
-    '#roomSheet .panel{max-width:420px}' +
-    '.rm-code{font-size:34px;letter-spacing:8px;font-weight:700;text-align:center;margin:14px 0 4px;font-variant-numeric:tabular-nums}' +
-    '.rm-sub{text-align:center;font-size:12px;opacity:.6;margin-bottom:16px}' +
+    '#player .p-top .lt-chip.pbtn{width:auto;min-width:0;height:34px;padding:0 13px;border-radius:17px;' +
+    'display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:none;margin:0;' +
+    'font-size:12px;font-weight:500;line-height:1;border:1px solid rgba(255,255,255,.14);' +
+    'background:rgba(18,20,28,.52);color:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(14px);' +
+    'backdrop-filter:blur(14px);cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '#player .p-top .lt-chip.pbtn.on{background:rgba(114,128,255,.92);border-color:transparent;color:#fff}' +
+    '#player .p-top .lt-chip i{width:7px;height:7px;border-radius:50%;background:#8a90a6;flex:none}' +
+    '#player .p-top .lt-chip.on i{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}' +
+    /* 播放器舞台恒为深色，但 #player 只覆盖了 --dim/--color；
+       浅色全局主题下 --sheet/--card 仍是白色，会造成白底白字。
+       房间面板在自己的作用域内补齐整套深色变量，与播放器统一。 */
+    '#roomSheet{--sheet:#0d1018;--card:#171a23;--card-hi:#1f2330;' +
+    '--line:rgba(255,255,255,.09);--txt:#f2f4fa;--dim:rgba(255,255,255,.6);' +
+    '--dim2:rgba(255,255,255,.38);--acc:#7280ff;color:#f2f4fa}' +
+    '#roomSheet .panel{max-width:420px;color:var(--txt)}' +
+    '.rm-code{font-size:34px;letter-spacing:8px;text-indent:8px;font-weight:700;text-align:center;margin:14px 0 4px;font-variant-numeric:tabular-nums}' +
+    '.rm-sub{text-align:center;font-size:12px;color:var(--dim);margin-bottom:16px}' +
     '.rm-row{display:flex;gap:10px;margin-top:10px}' +
-    '.rm-row input{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.12);' +
-    'background:rgba(255,255,255,.06);color:inherit;padding:0 14px;font-size:15px;letter-spacing:3px}' +
+    '.rm-row input{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);' +
+    'background:var(--card);color:var(--txt);padding:0 14px;font-size:15px;letter-spacing:1px}' +
+    '.rm-row input::placeholder{color:var(--dim2)}' +
     '.rm-btn{height:42px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;font-size:14px;' +
     'background:#7280ff;color:#fff;white-space:nowrap}' +
-    '.rm-btn.ghost{background:rgba(255,255,255,.1);color:inherit}' +
+    '.rm-btn.ghost{background:var(--card);color:var(--txt);border:1px solid var(--line)}' +
     '.rm-btn:disabled{opacity:.5}' +
     '.rm-now{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;' +
-    'background:rgba(255,255,255,.06);margin:6px 0 4px}' +
-    '.rm-now img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:rgba(255,255,255,.1)}' +
+    'background:var(--card);border:1px solid var(--line);margin:6px 0 4px}' +
+    '.rm-now img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--card-hi)}' +
     '.rm-now b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.rm-now small{display:block;font-size:11px;opacity:.55;margin-top:3px}' +
-    '.rm-hint{font-size:12px;opacity:.55;line-height:1.7;margin:12px 2px 0}';
+    '.rm-now small{display:block;font-size:11px;color:var(--dim);margin-top:3px}' +
+    '.rm-hint{font-size:12px;color:var(--dim);line-height:1.7;margin:12px 2px 0}' +
+    '@media(min-width:820px){' +
+    '#roomSheet .panel{top:50%;bottom:auto;left:50%;right:auto;width:420px;' +
+    'max-width:calc(100vw - 48px);max-height:86vh;border-radius:24px;' +
+    'transform:translate(-50%,-50%);animation:rmPop .22s cubic-bezier(.22,.7,.3,1)}' +
+    '@keyframes rmPop{from{opacity:0;transform:translate(-50%,-47%) scale(.98)}' +
+    'to{opacity:1;transform:translate(-50%,-50%) scale(1)}}' +
+    '}';
 
   function injectStyle() {
     if (d.getElementById('ltRoomStyle')) return;
@@ -314,7 +330,9 @@
         '<button class="x" data-close>✕</button></div>' +
         '<div id="rmBody"></div>' +
       '</div>';
-    d.body.appendChild(wrap);
+    // 挂进播放器容器：宽屏播放器收成居中舞台时，弹层才能跟随居中，
+    // 否则挂 body 会相对整个浏览器视口贴左下角。
+    (d.getElementById('player') || d.body).appendChild(wrap);
   }
 
   function currentName() {
