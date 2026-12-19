@@ -71,6 +71,19 @@ manifest.webmanifest     # PWA 安装配置
 
 主要辅助工具与技术包括：豆包 AI 编程助手、Git/GitHub、GitHub Pages、Playwright/Chromium 自动化截图与回归、Python 本地静态服务；账号服务端使用 Go 开发并部署在 Tiana Cloud。
 
+<p>
+  <img src="https://img.shields.io/badge/Doubao%20AI-Assisted-7C5CFF?style=for-the-badge" alt="Doubao AI">
+  <img src="https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white" alt="Git">
+  <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub">
+  <img src="https://img.shields.io/badge/GitHub%20Pages-222222?style=for-the-badge&logo=githubpages&logoColor=white" alt="GitHub Pages">
+  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" alt="Playwright">
+  <img src="https://img.shields.io/badge/Chromium-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chromium">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go">
+  <img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/Tiana%20Cloud-6D5CFF?style=for-the-badge" alt="Tiana Cloud">
+</p>
+
 ## 说明
 
 - 本仓库关闭 Issues、Discussions、Wiki 和 Projects，仅作为作品展示。
