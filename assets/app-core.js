@@ -213,13 +213,74 @@
     return http(cfg('netease') + path + '?' + q.toString());
   }
   function mapNcmSong(s) {
-    var ar = (s.ar || s.artists || []).map(function (a) { return a.name; }).join(' / ');
+    var arr = (s.ar || s.artists || []);
+    var ar = arr.map(function (a) { return a.name; }).join(' / ');
     var al = s.al || s.album || {};
     return {
       id: String(s.id), src: 'netease', name: s.name, artist: ar || '未知歌手',
       album: al.name || '', cover: https(al.picUrl || (s.album && s.album.picUrl) || ''),
-      dur: (s.dt || s.duration || 0) / 1000, vip: s.fee === 1
+      dur: (s.dt || s.duration || 0) / 1000, vip: s.fee === 1,
+      /* 歌手 / 专辑页需要 id；QQ 源没有，打开时按名字反查 */
+      artistId: arr[0] && arr[0].id ? String(arr[0].id) : '',
+      albumId: al.id ? String(al.id) : ''
     };
+  }
+
+  /* ---------------- 歌手 / 专辑 ---------------- */
+  function findArtistId(name) {
+    return ncm('/search', { keywords: name, type: 100, limit: 10 }).then(function (j) {
+      var list = (j.result && j.result.artists) || [];
+      if (!list.length) throw new Error('没搜到「' + name + '」这位歌手');
+      var hit = list.filter(function (a) { return a.name === name; })[0] || list[0];
+      return { id: String(hit.id), name: hit.name };
+    });
+  }
+  function findAlbumId(name, artist) {
+    var kw = (name + ' ' + (artist || '')).trim();
+    return ncm('/search', { keywords: kw, type: 10, limit: 10 }).then(function (j) {
+      var list = (j.result && j.result.albums) || [];
+      if (!list.length) throw new Error('没搜到「' + name + '」这张专辑');
+      var hit = list.filter(function (a) { return a.name === name; })[0] || list[0];
+      return { id: String(hit.id), name: hit.name, artist: (hit.artist && hit.artist.name) || '' };
+    });
+  }
+  function artistInfo(id) {
+    return ncm('/artists', { id: id }).then(function (j) {
+      if (j.code !== 200 || !j.artist) throw new Error('歌手信息读取失败');
+      var a = j.artist;
+      return {
+        id: String(a.id), name: a.name,
+        pic: https(a.picUrl || a.img1v1Url || ''),
+        brief: a.briefDesc || '',
+        songs: (j.hotSongs || []).map(mapNcmSong),
+        musicSize: a.musicSize || 0, albumSize: a.albumSize || 0
+      };
+    });
+  }
+  function artistAlbums(id, limit) {
+    return ncm('/artist/album', { id: id, limit: limit || 30 }).then(function (j) {
+      return (j.hotAlbums || []).map(function (a) {
+        return {
+          id: String(a.id), name: a.name, cover: https(a.picUrl || ''),
+          year: a.publishTime ? new Date(a.publishTime).getFullYear() : '',
+          size: a.size || 0
+        };
+      });
+    });
+  }
+  function albumInfo(id) {
+    return ncm('/album', { id: id }).then(function (j) {
+      if (j.code !== 200 || !j.album) throw new Error('专辑信息读取失败');
+      var a = j.album;
+      return {
+        id: String(a.id), name: a.name, cover: https(a.picUrl || ''),
+        artist: (a.artist && a.artist.name) || '',
+        artistId: a.artist && a.artist.id ? String(a.artist.id) : '',
+        year: a.publishTime ? new Date(a.publishTime).getFullYear() : '',
+        desc: a.description || '',
+        songs: (j.songs || []).map(mapNcmSong)
+      };
+    });
   }
 
   /* ---------------- QQ 音乐 ---------------- */
@@ -877,7 +938,8 @@
     on: on, emit: emit, theme: function () { return theme; }, applyTheme: applyTheme, toggleTheme: toggleTheme,
     esc: esc, https: https, fmt: fmt, ago: ago, bigNum: bigNum, parseInterval: parseInterval, http: http,
     register: register, login: login, logout: logout, refreshMe: refreshMe, user: currentUser,
-    ncm: ncm, mapNcmSong: mapNcmSong, qqSearch: qqSearch, qqRepair: qqRepair, qqDebug: qqDebug, qqPlaylists: qqPlaylists, qqPlaylistSongs: qqPlaylistSongs, qqUin: qqUin, songURL: songURL,
+    ncm: ncm, mapNcmSong: mapNcmSong, findArtistId: findArtistId, findAlbumId: findAlbumId,
+    artistInfo: artistInfo, artistAlbums: artistAlbums, albumInfo: albumInfo, qqSearch: qqSearch, qqRepair: qqRepair, qqDebug: qqDebug, qqPlaylists: qqPlaylists, qqPlaylistSongs: qqPlaylistSongs, qqUin: qqUin, songURL: songURL,
     topPlaylists: topPlaylists, newSongs: newSongs, myPlaylists: myPlaylists,
     playlistDetail: playlistDetail, playlistTracks: playlistTracks, account: account,
     playList: playList, playAt: playAt, toggle: toggle, next: next, prev: prev,

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>流体云音乐 V7</title>
-<meta name="build" content="7.11.0-20261219">
+<meta name="build" content="8.0.0-20261219">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237280ff'/%3E%3Cstop offset='1' stop-color='%233fd8c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2307080d'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='15' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
 <link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=68">
-<link rel="stylesheet" href="assets/v4.css?v=68">
+<link rel="stylesheet" href="assets/app.css?v=69">
+<link rel="stylesheet" href="assets/v4.css?v=69">
 <style>
 /* 首屏骨架兜底：外部样式未加载完成/偶发失败时，页面也不裸排堆叠 */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,10 +40,10 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
 .sp-in{display:flex;flex-direction:column;align-items:center;gap:22px}
 @keyframes splashAuto{0%,62%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 </style>
-<link rel="stylesheet" href="assets/wide.css?v=68">
-<link rel="stylesheet" href="assets/boot.css?v=68">
-<link rel="stylesheet" href="assets/fx.css?v=68">
-<link rel="stylesheet" href="assets/v6.css?v=68">
+<link rel="stylesheet" href="assets/wide.css?v=69">
+<link rel="stylesheet" href="assets/boot.css?v=69">
+<link rel="stylesheet" href="assets/fx.css?v=69">
+<link rel="stylesheet" href="assets/v6.css?v=69">
 <script>
 /* 外部样式偶发加载失败时自动重拉一次，兜底避免裸排 */
 (function(){
@@ -57,7 +57,7 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
       Array.prototype.forEach.call(document.styleSheets,function(s){
         if(s.href && s.href.indexOf('data:')!==0){
           var n=0;try{n=s.cssRules.length}catch(e){}
-          if(n===0)retry(s.href.split('?')[0]+'?v=68');
+          if(n===0)retry(s.href.split('?')[0]+'?v=69');
         }
       });
     },400);
@@ -74,7 +74,7 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
   h.setAttribute('data-skin','pro');
   if(!document.querySelector('link[href^="assets/pro.css"]')){
     var l = document.createElement('link');
-    l.rel='stylesheet'; l.href='assets/pro.css?v=68';
+    l.rel='stylesheet'; l.href='assets/pro.css?v=69';
     document.head.appendChild(l);
   }
   document.addEventListener('DOMContentLoaded', function(){
@@ -84,34 +84,32 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
   });
 })();
 </script>
-  <link rel="stylesheet" href="assets/v7.css?v=68">
-  <link rel="stylesheet" href="assets/vh.css?v=68">
+  <link rel="stylesheet" href="assets/v7.css?v=69">
+  <link rel="stylesheet" href="assets/vh.css?v=69">
+  <link rel="stylesheet" href="assets/v8.css?v=69">
 </head>
 <body>
 
-<!-- 开场动画 V5 -->
-<div id="splash" class="v5">
-  <canvas></canvas>
-  <div class="b5-glow"></div>
-  <div class="b5-grid"></div>
-  <div class="b5-mid">
-    <div class="b5-ring"></div><div class="b5-ring b"></div>
-    <div class="b5-word"><span>流</span><span>体</span><span>云</span></div>
-    <div class="b5-hr"></div>
-    <div class="b5-sub">L I U T I Y U N &nbsp; M U S I C</div>
-    <div class="b5-ver"><b>V 5</b> &nbsp;·&nbsp; 2026</div>
+<!-- 开场动画 V8：液态球 -->
+<div id="splash" class="v8">
+  <canvas class="b8-cv"></canvas>
+  <div class="b8-glow"></div>
+  <div class="b8-grain"></div>
+  <div class="b8-flash"></div>
+  <div class="b8-mid">
+    <div class="b8-word"><span>流</span><span>体</span><span>云</span></div>
+    <div class="b8-en">L I U T I Y U N &nbsp; M U S I C</div>
+    <div class="b8-ver">V 8 &nbsp;·&nbsp; 2026</div>
   </div>
-  <div class="b5-flash"></div>
-  <div class="b5-bar"><i></i></div>
-  <div class="b5-tip">D O L B Y &nbsp; A T M O S &nbsp; E N G I N E</div>
-  <button class="b5-skip">跳过</button>
+  <div class="b8-line"><i></i></div>
+  <button class="b8-skip">跳过</button>
 </div>
 
 <div class="aurora"><i></i><i></i><i></i></div>
 
 <div id="app">
   <header class="hd">
-    <div class="brand"><span class="dot"></span>流体云<small>V7</small></div>
+    <div class="brand"><span class="dot"></span>流体云<small>V8</small></div>
     <div class="grow"></div>
     <button class="hbtn" id="btnTheme" title="黑白主题">☾</button>
     <button class="hbtn" id="btnLogin" title="登录">登录</button>
@@ -243,6 +241,7 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
         <button class="btn-ghost" id="dtShuffle">随机</button>
       </div>
     </div>
+    <div class="dt-extra" id="dtExtra"></div>
     <div class="dt-list" id="dtList"></div>
   </div>
 
@@ -469,14 +468,14 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
 </div>
 
 <audio id="audio" preload="metadata"></audio>
-<script src="assets/boot.js?v=68"></script>
-<script src="assets/fx.js?v=68"></script>
-<script src="assets/app-core.js?v=68"></script>
-<script src="assets/app-ui.js?v=68"></script>
-<script src="assets/v6.js?v=68"></script>
-  <script src="assets/v7.js?v=68"></script>
-<script src="assets/cloud.js?v=68"></script>
-<script src="assets/room.js?v=68"></script>
-<script src="assets/log.js?v=68"></script>
+<script src="assets/boot.js?v=69"></script>
+<script src="assets/fx.js?v=69"></script>
+<script src="assets/app-core.js?v=69"></script>
+<script src="assets/app-ui.js?v=69"></script>
+<script src="assets/v6.js?v=69"></script>
+  <script src="assets/v7.js?v=69"></script>
+<script src="assets/cloud.js?v=69"></script>
+<script src="assets/room.js?v=69"></script>
+<script src="assets/log.js?v=69"></script>
 </body>
 </html>

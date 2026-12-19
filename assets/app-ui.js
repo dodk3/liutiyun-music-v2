@@ -31,11 +31,23 @@
   }
 
   /* ================= 首页 ================= */
+  /* 歌手 / 专辑名做成链接：data-a 歌手，data-b 专辑，data-ai/data-bi 是已有 id，
+     没有 id 的（QQ 源）打开时按名字反查。点链接不能触发整行播放。 */
+  function aLink(s) {
+    var one = String(s.artist || '').split(' / ')[0];
+    return '<a class="lnk" data-a="' + esc(one) + '"' + (s.artistId ? ' data-ai="' + esc(s.artistId) + '"' : '') + '>' + esc(s.artist) + '</a>';
+  }
+  function bLink(s) {
+    if (!s.album) return '';
+    return ' · <a class="lnk" data-b="' + esc(s.album) + '"' + (s.albumId ? ' data-bi="' + esc(s.albumId) + '"' : '') +
+      ' data-ba="' + esc(String(s.artist || '').split(' / ')[0]) + '">' + esc(s.album) + '</a>';
+  }
+
   function songRow(s, i) {
     return '<div class="row" data-i="' + i + '" data-src="' + s.src + '" data-id="' + esc(s.id) + '">' +
       '<span class="no">' + (i + 1) + '</span>' +
       '<div class="ck">' + (s.cover ? '<img src="' + esc(s.cover) + '" loading="lazy" alt="">' : '♪') + '</div>' +
-      '<div class="ri"><b>' + esc(s.name) + '</b><small>' + esc(s.artist) + (s.album ? ' · ' + esc(s.album) : '') +
+      '<div class="ri"><b>' + esc(s.name) + '</b><small>' + aLink(s) + bLink(s) +
       (s.src === 'qq' ? ' <em class="tagq">QQ</em>' : '') + '</small></div>' +
       '<span class="du">' + (s.dur ? fmt(s.dur) : '') + '</span></div>';
   }
@@ -59,7 +71,7 @@
     App.newSongs(12).then(function (list) {
       $('#newRow').innerHTML = list.map(function (s, i) {
         return '<div class="card sm" data-new="' + i + '"><div class="cv">' + (s.cover ? '<img src="' + esc(s.cover) + '" loading="lazy" alt="">' : '♪') +
-          '<span class="pl">▶</span></div><div class="nm">' + esc(s.name) + '</div><div class="ar">' + esc(s.artist) + '</div></div>';
+          '<span class="pl">▶</span></div><div class="nm">' + esc(s.name) + '</div><div class="ar">' + aLink(s) + '</div></div>';
       }).join('') || '<div class="empty">新歌没取到，稍后再试</div>';
       $('#newRow').onclick = function (e) {
         var c = e.target.closest('[data-new]'); if (!c) return;
@@ -297,6 +309,7 @@
   function loadPlPage() {
     var c = currentPl;
     if (!c || c.busy || c.done) return;
+    if (c.src === 'artist' || c.src === 'album') return;   /* 这俩一次取完，没有分页 */
     if (c.src === 'qq') return loadQQPlPage(c);
     if (c.songs.length >= PL_LIMIT) { c.done = true; return; }
     c.busy = true;
@@ -341,6 +354,147 @@
       if (!c.songs.length) $('#dtList').innerHTML = '<div class="empty sm">' + esc(e.message) + '</div>';
     });
   }
+
+  /* ================= 歌手 / 专辑 ================= */
+  /* 复用歌单详情浮层：同一个 #detail，靠 currentPl.src 区分模式，
+     dtStack 记录「歌手 → 专辑 → 再点歌手」的层级，返回时逐层退。 */
+  var dtStack = [];
+
+  function dtSnapshot() {
+    if (!currentPl) return null;
+    if (currentPl.src === 'artist') return { t: 'a', name: currentPl.name, id: currentPl.id };
+    if (currentPl.src === 'album') return { t: 'b', name: currentPl.name, id: currentPl.id, artist: currentPl.artist };
+    return null;
+  }
+
+  function dtReset(mode) {
+    var d = $('#detail');
+    d.classList.add('on');
+    d.dataset.mode = mode;
+    $('#dtExtra').innerHTML = '';
+    $('#dtList').innerHTML = '';
+    $('#dtArt').innerHTML = '♪';
+    $('#dtBg').style.backgroundImage = '';
+    $('#dtCount').textContent = '读取中…';
+    $('#dtName').textContent = '读取中…';
+    $('#dtSub').textContent = '';
+    $('#dtList').scrollTop = 0;
+  }
+
+  /* mode: 'root' 新开一层并清空栈；'push' 压栈；'back' 只出栈不压栈 */
+  function openArtist(name, id, mode) {
+    if (mode === 'root' || !mode) dtStack = [];
+    else if (mode === 'push') { var sn = dtSnapshot(); if (sn) dtStack.push(sn); }
+    dtReset('artist');
+    currentPl = { src: 'artist', id: id || '', name: name || '歌手', artist: name || '', songs: [], busy: false, done: true };
+    $('#dtName').textContent = name || '歌手';
+    $('#dtSub').textContent = '正在读取歌手信息…';
+
+    var pid = id ? Promise.resolve(id) : App.findArtistId(name).then(function (r) { return r.id; });
+    pid.then(function (aid) {
+      currentPl.id = aid;
+      return Promise.all([
+        App.artistInfo(aid),
+        App.artistAlbums(aid, 30).catch(function () { return []; })
+      ]);
+    }).then(function (res) {
+      if (!currentPl || currentPl.src !== 'artist') return;
+      renderArtist(res[0], res[1]);
+    }).catch(function (e) {
+      if (!currentPl || currentPl.src !== 'artist') return;
+      $('#dtSub').textContent = e.message;
+      $('#dtCount').textContent = '—';
+      $('#dtList').innerHTML = '<div class="empty sm">' + esc(e.message) + '</div>';
+    });
+  }
+
+  function renderArtist(info, albums) {
+    $('#dtName').textContent = info.name;
+    $('#dtSub').textContent = (info.musicSize ? info.musicSize + ' 首单曲' : '歌手') +
+      (info.albumSize ? ' · ' + info.albumSize + ' 张专辑' : '');
+    if (info.pic) {
+      $('#dtArt').innerHTML = '<img src="' + esc(info.pic) + '" alt="">';
+      $('#dtBg').style.backgroundImage = 'url("' + info.pic + '")';
+    }
+    currentPl.songs = info.songs || [];
+    currentPl.name = info.name;
+    $('#dtCount').textContent = currentPl.songs.length + ' 首热门';
+
+    var ex = '';
+    if (albums && albums.length) {
+      ex += '<div class="sec"><h3>专辑</h3><span class="more">' + albums.length + ' 张</span></div>' +
+        '<div class="albrow">' + albums.map(function (a) {
+          return '<div class="alb" data-b="' + esc(a.name) + '" data-bi="' + esc(a.id) + '" data-ba="' + esc(info.name) + '">' +
+            '<div class="cv">' + (a.cover ? '<img src="' + esc(a.cover) + '" loading="lazy" alt="">' : '♪') + '</div>' +
+            '<div class="nm">' + esc(a.name) + '</div>' +
+            '<div class="ar">' + [a.year, a.size ? a.size + ' 首' : ''].filter(Boolean).join(' · ') + '</div></div>';
+        }).join('') + '</div>';
+    }
+    if (info.brief) ex += '<div class="abrief">' + esc(info.brief.slice(0, 240)) + '</div>';
+    $('#dtExtra').innerHTML = ex;
+
+    $('#dtList').innerHTML = currentPl.songs.length
+      ? '<div class="sec"><h3>热门歌曲</h3><span class="more">点歌名直接播</span></div>' +
+        currentPl.songs.map(function (s, i) { return songRow(s, i); }).join('')
+      : '<div class="empty sm">这个歌手没有取到可播放的歌曲</div>';
+  }
+
+  function openAlbum(name, id, artistName, mode) {
+    if (mode === 'root' || !mode) dtStack = [];
+    else if (mode === 'push') { var sn = dtSnapshot(); if (sn) dtStack.push(sn); }
+    dtReset('album');
+    currentPl = { src: 'album', id: id || '', name: name || '专辑', artist: artistName || '', songs: [], busy: false, done: true };
+    $('#dtName').textContent = name || '专辑';
+    $('#dtSub').textContent = artistName || '正在读取专辑…';
+
+    var pid = id ? Promise.resolve(id) : App.findAlbumId(name, artistName).then(function (r) { return r.id; });
+    pid.then(function (bid) {
+      currentPl.id = bid;
+      return App.albumInfo(bid);
+    }).then(function (a) {
+      if (!currentPl || currentPl.src !== 'album') return;
+      currentPl.name = a.name;
+      currentPl.artist = a.artist || currentPl.artist;
+      currentPl.songs = a.songs || [];
+      $('#dtName').textContent = a.name;
+      $('#dtSub').innerHTML = (a.artist
+        ? '<a class="lnk" data-a="' + esc(a.artist) + '"' + (a.artistId ? ' data-ai="' + esc(a.artistId) + '"' : '') + '>' + esc(a.artist) + '</a>'
+        : '') + (a.year ? ' · ' + a.year : '');
+      if (a.cover) {
+        $('#dtArt').innerHTML = '<img src="' + esc(a.cover) + '" alt="">';
+        $('#dtBg').style.backgroundImage = 'url("' + a.cover + '")';
+      }
+      $('#dtCount').textContent = currentPl.songs.length + ' 首';
+      $('#dtExtra').innerHTML = a.desc ? '<div class="abrief">' + esc(a.desc.slice(0, 240)) + '</div>' : '';
+      $('#dtList').innerHTML = currentPl.songs.length
+        ? currentPl.songs.map(function (s, i) { return songRow(s, i); }).join('')
+        : '<div class="empty sm">这张专辑没有取到可播放的曲目</div>';
+    }).catch(function (e) {
+      if (!currentPl || currentPl.src !== 'album') return;
+      $('#dtSub').textContent = e.message;
+      $('#dtCount').textContent = '—';
+      $('#dtList').innerHTML = '<div class="empty sm">' + esc(e.message) + '</div>';
+    });
+  }
+
+  function dtBack() {
+    var prev = dtStack.pop();
+    if (!prev) { $('#detail').classList.remove('on'); return; }
+    if (prev.t === 'a') { openArtist(prev.name, prev.id, 'back'); return; }
+    openAlbum(prev.name, prev.id, prev.artist, 'back');
+  }
+
+  /* 歌手 / 专辑链接的全局点击（捕获阶段，抢在整行播放之前） */
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('a.lnk[data-a],a.lnk[data-b]') : null;
+    if (!el) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var inDetail = !!el.closest('#detail');
+    var mode = inDetail && currentPl && (currentPl.src === 'album' || currentPl.src === 'artist') ? 'push' : 'root';
+    if (el.hasAttribute('data-a')) openArtist(el.getAttribute('data-a'), el.getAttribute('data-ai') || '', mode);
+    else openAlbum(el.getAttribute('data-b'), el.getAttribute('data-bi') || '', el.getAttribute('data-ba') || '', mode);
+  }, true);
 
   /* ================= 社区 ================= */
   var commFilter = 'all', commCache = [];
@@ -612,7 +766,9 @@
   function paintSong(s) {
     var pl = $('#player');
     $('#pTitle').textContent = s.name;
-    $('#pArtist').textContent = s.artist;
+    var pOne = String(s.artist || '').split(' / ')[0];
+    $('#pArtist').innerHTML = '<a class="lnk" data-a="' + esc(pOne) + '"' +
+      (s.artistId ? ' data-ai="' + esc(s.artistId) + '"' : '') + '>' + esc(s.artist) + '</a>';
     var img = $('#pArtImg'), art = $('#pArt');
     art.classList.toggle('noimg', !s.cover);
     art.classList.remove('art-in');
@@ -1321,7 +1477,11 @@
     };
 
     /* 歌单详情 */
-    $('#dtBack').onclick = function () { $('#detail').classList.remove('on'); };
+    $('#dtBack').onclick = dtBack;
+    $('#dtExtra').onclick = function (e) {
+      var el = e.target.closest('.alb');
+      if (el) openAlbum(el.dataset.b, el.dataset.bi, el.dataset.ba, 'push');
+    };
     $('#dtPlayAll').onclick = function () {
       if (!currentPl || !currentPl.songs.length) return toast('还没加载到歌');
       App.playList(currentPl.songs, 0);

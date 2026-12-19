@@ -1,157 +1,159 @@
-/* 流体云 V5 开场：粒子漩涡 → 音环 → 坍缩光爆 */
+/* 流体云 V8 开场：WebGL 液态球（液滴汇聚 → 成球 → 铺满屏幕 → 让位） */
 (function () {
   var sp = document.getElementById('splash');
   if (!sp) return;
   if (sp.__v5done) return;
   sp.__v5done = false;
 
-  /* 本会话内已经看过一次（点了跳过/刚播完）就不再挡一轮 */
-  var seen = false;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var killed = false, raf = 0, t0 = 0;
 
-  var cv = sp.querySelector('canvas');
-  var ctx = cv ? cv.getContext('2d', { alpha: true }) : null;
-  var W = 0, H = 0, DPR = 1, CX = 0, CY = 0;
-  var parts = [], n = 0, t0 = 0, raf = 0, killed = false;
+  var cv = sp.querySelector('.b8-cv');
+  var gl = null, prog = null, uni = {};
+  var MAXW = 480;                       /* 内部渲染宽度上限：靠 CSS 放大，省 GPU */
+  var W = 1, H = 1;
+
+  var T = { conv: 820, form: 900, grow: 1520, full: 1980, end: 2360 };
+
+  var VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
+
+  var FRAG = [
+    'precision highp float;',
+    'uniform vec2 uRes; uniform float uT; uniform float uConv; uniform float uR;',
+    'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }',
+    'float vn(vec2 p){',
+    '  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+    '  float a=h21(i), b=h21(i+vec2(1.0,0.0)), c=h21(i+vec2(0.0,1.0)), d=h21(i+vec2(1.0,1.0));',
+    '  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);',
+    '}',
+    'float fbm(vec2 p){ float s=0.0, a=0.5;',
+    '  for(int i=0;i<3;i++){ s += a*vn(p); p *= 2.07; a *= 0.5; } return s; }',
+    'float field(vec2 p, float conv, float R){',
+    '  float f = 0.0;',
+    '  for(int i=0;i<6;i++){',
+    '    float fi = float(i);',
+    '    vec2 c = vec2(cos(fi*1.0472+0.55), sin(fi*1.0472+0.55)) * (conv*1.32);',
+    '    float r = 0.070*conv;',
+    '    f += (r*r) / max(dot(p-c, p-c), 0.0007);',
+    '  }',
+    '  f += (R*R) / max(dot(p,p), 0.0007);',
+    '  return f - 1.0;',
+    '}',
+    'void main(){',
+    '  vec2 uv = (gl_FragCoord.xy - 0.5*uRes) / min(uRes.x, uRes.y);',
+    '  uv -= vec2(0.0, 0.150);',
+    '  float t = uT;',
+    '  vec2 wv = vec2(fbm(uv*1.8 + vec2(t*0.17, -t*0.10)),',
+    '                 fbm(uv*1.8 + vec2(3.7 - t*0.12, 8.1 + t*0.09))) - 0.5;',
+    '  vec2 q = uv + wv*0.055;',
+    '  float m = field(q, uConv, uR);',
+    '  vec2 g = q / max(uR, 0.02);',
+    '  float nz = sqrt(max(0.0, 1.0 - dot(g, g)));',
+    '  vec3 n = normalize(vec3(g.x, g.y, nz) + vec3(wv.x, wv.y, 0.0)*0.22);',
+    '  float inside = smoothstep(-0.055, 0.135, m);',
+    '  float fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 1.9);',
+    '  vec3 L = normalize(vec3(-0.42, 0.62, 0.72));',
+    '  float diff = clamp(dot(n, L)*0.5 + 0.5, 0.0, 1.0);',
+    '  float spec = pow(clamp(dot(reflect(-L, n), vec3(0.0,0.0,1.0)), 0.0, 1.0), 38.0);',
+    '  float flow = fbm(q*2.4 + vec2(t*0.16, -t*0.13));',
+    '  vec3 deep = vec3(0.075,0.105,0.400);',
+    '  vec3 teal = vec3(0.045,0.520,0.520);',
+    '  vec3 cC   = vec3(0.78,0.90,1.0);',
+    '  float band = clamp(0.34 + (n.y*0.55 + n.x*0.30) + flow*0.55 - 0.18, 0.0, 1.0);',
+    '  vec3 body = mix(deep, teal, band) * (0.55 + 0.65*diff);',
+    '  body += cC * (fres*0.62 + spec*0.85);',
+    '  vec3 col = vec3(0.010,0.014,0.028);',
+    '  col += (vec3(0.30,0.36,0.95)*0.22 + vec3(0.10,0.60,0.55)*0.10) * clamp(1.0 - abs(m)*1.25, 0.0, 1.0) * 0.42;',
+    '  col = mix(col, body, inside);',
+    '  vec2 vg = gl_FragCoord.xy / uRes;',
+    '  float big = smoothstep(0.28, 0.95, uR);',
+    '  vec3 flood = mix(vec3(0.235,0.285,0.820), vec3(0.075,0.660,0.620), clamp(vg.x*0.55 + (1.0-vg.y)*0.30 + flow*0.45, 0.0, 1.0));',
+    '  flood *= 0.82 + 0.30*flow;',
+    '  col = mix(col, flood, big);',
+    '  float vig = smoothstep(1.30, 0.22, length(vg - 0.5));',
+    '  col *= 0.60 + 0.58*vig;',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      try { console.warn('[boot]', gl.getShaderInfoLog(s)); } catch (e) {}
+      return null;
+    }
+    return s;
+  }
+
+  function initGL() {
+    if (!cv) return false;
+    try {
+      gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' })
+        || cv.getContext('experimental-webgl', { alpha: false, antialias: false, depth: false });
+    } catch (e) { gl = null; }
+    if (!gl) return false;
+
+    var vs = compile(gl.VERTEX_SHADER, VERT);
+    var fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    if (!fs) fs = compile(gl.FRAGMENT_SHADER, FRAG.replace('highp', 'mediump'));
+    if (!vs || !fs) return false;
+    prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    uni.res = gl.getUniformLocation(prog, 'uRes');
+    uni.t = gl.getUniformLocation(prog, 'uT');
+    uni.conv = gl.getUniformLocation(prog, 'uConv');
+    uni.r = gl.getUniformLocation(prog, 'uR');
+    return true;
+  }
 
   function size() {
-    if (!ctx) return;
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = sp.clientWidth || window.innerWidth;
-    H = sp.clientHeight || window.innerHeight;
-    cv.width = Math.round(W * DPR);
-    cv.height = Math.round(H * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    CX = W / 2; CY = H * 0.46;
+    var w = sp.clientWidth || window.innerWidth;
+    var h = sp.clientHeight || window.innerHeight;
+    var scale = w > MAXW ? MAXW / w : 1;
+    W = Math.max(2, Math.round(w * scale));
+    H = Math.max(2, Math.round(h * scale));
+    if (!gl) return;
+    cv.width = W; cv.height = H;
+    gl.viewport(0, 0, W, H);
   }
 
-  var PAL = [
-    [124, 140, 255],   /* indigo */
-    [96, 190, 255],    /* sky */
-    [63, 216, 201],    /* teal */
-    [206, 216, 255]    /* near white */
-  ];
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
 
-  function build() {
-    var area = W * H;
-    n = Math.round(Math.min(1500, Math.max(620, area / 1500)));
-    if (reduce) n = Math.min(n, 300);
-    parts = new Array(n);
-    for (var i = 0; i < n; i++) {
-      var layer = i % 3;
-      var ang = (i % 3) * (2.0944) + (Math.random() - 0.5) * 0.52;
-      parts[i] = {
-        a: ang,
-        arm: ang,
-        r0: 200 + Math.random() * Math.max(W, H) * 0.85,
-        sp: (0.35 + Math.random() * 0.85) * (i % 2 ? 1 : -1),
-        sz: 0.55 + Math.random() * 1.15,
-        pal: Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? 1 : (Math.random() < 0.6 ? 2 : 3)),
-        w: Math.random() * Math.PI * 2,
-        layer: layer,
-        d: 0.7 + Math.random() * 0.6
-      };
-    }
+  function radiusAt(ms) {
+    if (ms < T.form) return 0.045 + 0.128 * easeOut(clamp01(ms / T.form));
+    if (ms < T.grow) return 0.173 + Math.sin((ms - T.form) / 470 * Math.PI * 2) * 0.0038;
+    var p = clamp01((ms - T.grow) / (T.full - T.grow));
+    return 0.173 + (3.30 - 0.173) * (p * p * p);
   }
-
-  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
-
-  /* 时间轴（毫秒） */
-  var T_CONV = 980;    /* 汇聚 */
-  var T_RING = 1750;   /* 音环呼吸 */
-  var T_CRUSH = 2140;  /* 坍缩 */
-  var T_FLASH = 2280;
 
   function draw(now) {
-    if (!ctx) return;
-    var t = now - t0;
-    var p = Math.min(1, t / T_CONV);
+    if (killed) return;
+    var ms = now - t0;
+    var conv = 1 - easeOut(clamp01(ms / T.conv));
+    gl.uniform2f(uni.res, W, H);
+    gl.uniform1f(uni.t, ms / 1000);
+    gl.uniform1f(uni.conv, conv);
+    gl.uniform1f(uni.r, radiusAt(ms));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    /* 拖尾：半透明覆盖而不是清屏 */
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(4,5,10,' + (t < 60 ? 1 : 0.24) + ')';
-    ctx.fillRect(0, 0, W, H);
-
-    var ringBase = Math.min(W, H) * 0.185;
-    var crush = t > T_RING ? Math.min(1, (t - T_RING) / (T_CRUSH - T_RING)) : 0;
-    var cu = ease(crush);
-    var globalA = Math.min(1, t / 300);
-
-    /* 扩散声波环 */
-    ctx.globalCompositeOperation = 'lighter';
-    for (var k = 0; k < 3; k++) {
-      var wave = ((t * 0.16 + k * 300) % 900) / 900;
-      var wr = (0.06 + wave * 0.95) * Math.min(W, H) * 0.62;
-      ctx.globalAlpha = (1 - wave) * 0.13 * globalA;
-      ctx.strokeStyle = k === 1 ? 'rgba(63,216,201,1)' : 'rgba(124,140,255,1)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(CX, CY, wr, 0, 6.2832);
-      ctx.stroke();
-    }
-
-    for (var i = 0; i < n; i++) {
-      var q = parts[i];
-      /* 螺旋臂：半径越小缠得越紧 */
-      var ring = ringBase + q.layer * ringBase * 0.40 + Math.sin(t * 0.0044 + q.w) * 8 * (1 - cu);
-      var rr = q.r0 + (ring - q.r0) * ease(Math.min(1, p * (0.6 + q.d * 0.55)));
-      rr *= (1 - cu * 0.95);
-      rr += Math.sin(t * 0.0065 + q.w * 2.4) * (2 + q.layer * 1.4) * (1 - cu * 0.7);
-
-      var ang = q.arm + t * 0.00048 * q.sp * (1 + cu * 1.4) + Math.log(Math.max(56, rr)) * 1.42;
-
-      var x = CX + Math.cos(ang) * rr;
-      var y = CY + Math.sin(ang) * rr * 0.80 + Math.sin(t * 0.0016 + ang) * 5 * (1 - cu);
-
-      /* 中心留空，别糊住品牌字 */
-      var near = rr < 168 ? Math.max(0, (rr - 54) / 122) : 1;
-      var al = globalA * (0.30 + 0.66 * ease(p)) * (1 - cu * 0.3) * (0.18 + 0.82 * near);
-      var sz = q.sz * (1 + (1 - p) * 0.75) * (1 - cu * 0.45);
-      var c = PAL[q.pal];
-
-      ctx.globalAlpha = Math.max(0, Math.min(1, al * (0.62 + 0.38 * Math.sin(t * 0.0032 + q.w))));
-      ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
-      ctx.beginPath();
-      ctx.arc(x, y, sz, 0, 6.2832);
-      ctx.fill();
-
-      /* 沿螺旋拉出细尾迹 */
-      if (i % 7 === 0 && p > 0.2) {
-        var a2 = ang - 0.075;
-        var r2 = rr * 1.028;
-        ctx.globalAlpha *= 0.30;
-        ctx.strokeStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
-        ctx.lineWidth = sz * 0.62;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(CX + Math.cos(a2) * r2, CY + Math.sin(a2) * r2 * 0.80);
-        ctx.stroke();
-      }
-    }
-
-    /* 中心内核辉光 */
-    var coreR = (6 + 14 * (1 - p) + cu * 30) * DPR;
-    var g = ctx.createRadialGradient(CX, CY, 0, CX, CY, coreR);
-    g.addColorStop(0, 'rgba(255,255,255,' + (0.20 + 0.5 * cu) + ')');
-    g.addColorStop(0.42, 'rgba(140,160,255,' + (0.10 + 0.3 * cu) + ')');
-    g.addColorStop(1, 'rgba(80,100,255,0)');
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(CX, CY, coreR, 0, 6.2832);
-    ctx.fill();
-
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-
-    if (t >= T_FLASH) burst();
-    else raf = requestAnimationFrame(draw);
-  }
-
-  function burst() {
-    var fl = sp.querySelector('.b5-flash');
-    if (fl) fl.classList.add('on');
-    finish();
+    if (ms >= T.grow && sp.className.indexOf('b8-go') < 0) sp.classList.add('b8-go');
+    if (ms >= T.end) { finish(); return; }
+    raf = requestAnimationFrame(draw);
   }
 
   function finish() {
@@ -159,34 +161,37 @@
     killed = true;
     sp.__v5done = true;
     cancelAnimationFrame(raf);
+    document.body.classList.add('b8-in');
     sp.classList.add('gone');
     try { sessionStorage.setItem('fc5.boot', '1'); } catch (e) {}
     setTimeout(function () {
       if (sp && sp.parentNode) sp.parentNode.removeChild(sp);
-    }, 700);
+    }, 640);
   }
 
   function start() {
+    var ok = !reduce && initGL();
+    if (!ok) sp.classList.add('nogl');
     size();
-    if (ctx) build();
     t0 = performance.now();
-    if (ctx && !reduce) raf = requestAnimationFrame(draw);
-    else {
-      /* 降级：直接亮文字，1.6s 收场 */
-      setTimeout(finish, 1600);
+
+    if (ok) {
+      cv.addEventListener('webglcontextlost', function (e) {
+        e.preventDefault(); sp.classList.add('nogl'); finish();
+      }, false);
+      raf = requestAnimationFrame(draw);
+    } else {
+      setTimeout(finish, reduce ? 500 : 2200);
     }
-    var sk = sp.querySelector('.b5-skip');
+
+    var sk = sp.querySelector('.b8-skip');
     if (sk) sk.addEventListener('click', function (e) { e.stopPropagation(); finish(); });
     sp.addEventListener('click', function (e) { if (e.target === sp) finish(); });
-    /* 兜底：任何异常都不能一直盖住首页 */
-    setTimeout(function () { if (!killed) finish(); }, 4200);
-    window.addEventListener('resize', function () {
-      if (killed) return;
-      size(); build();
-    });
-  }
+    setTimeout(function () { if (!killed) finish(); }, 4200);   /* 兜底 */
 
-  if (seen) { finish(); return; }
+    window.addEventListener('resize', function () { if (!killed) size(); });
+    window.addEventListener('orientationchange', function () { if (!killed) setTimeout(size, 220); });
+  }
 
   if (document.readyState === 'complete') start();
   else window.addEventListener('load', start);
