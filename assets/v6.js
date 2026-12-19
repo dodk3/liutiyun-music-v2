@@ -1109,9 +1109,15 @@
     var row = el('div', 'li'); row.id = 'liV6Off';
     row.innerHTML = '<div class="lt"><b>离线缓存</b><small id="v6MeOffTxt">已存 0 首 · 0M</small></div><span class="st">管理</span>';
     apk.parentNode.insertBefore(row, apk.nextSibling);
+    if (Float.supported()) {
+      var rf = el('div', 'li'); rf.id = 'liV6Float';
+      rf.innerHTML = '<div class="lt"><b>桌面歌词</b><small>悬浮在其他应用上显示歌词</small></div><span class="st">关闭</span>';
+      row.parentNode.insertBefore(rf, row.nextSibling);
+      rf.onclick = function () { Float.toggle(); };
+    }
     var row2 = el('div', 'li'); row2.id = 'liV6Rep';
     row2.innerHTML = '<div class="lt"><b>年度听歌报告<em class="tag">NEW</em></b><small>2026 · 这一年的歌</small></div><span class="st on">查看</span>';
-    row.parentNode.insertBefore(row2, row.nextSibling);
+    row.parentNode.insertBefore(row2, (document.getElementById('liV6Float') || row).nextSibling);
     row.onclick = function () { DlUI.open(); };
     row2.onclick = function () { Rep.open(); };
     Off.list().then(function (a) {
@@ -1180,10 +1186,86 @@
       if (e.target.closest && e.target.closest('#liV6Rep')) Rep.open();
     });
     w.addEventListener('resize', function () { Vis.resize(); });
+    Float.init();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot);
   else boot();
 
+
+  /* ================= 桌面歌词（APK 原生悬浮窗） ================= */
+  var Float = (function () {
+    var KEY = 'fc5.float';
+    var N = window.LiutiNative;
+    var ok = !!(N && N.lyricFloat);
+    var on = LS.get(KEY, '0') === '1';
+    var last = '', timer = null, lastInfo = '';
+
+    function supported() { return ok; }
+    function isOn() { return ok && on; }
+    function push(line, info, playing) {
+      if (!on) return;
+      try { N.lyric(line || '', info || '', !!playing); } catch (e) {}
+    }
+    function cur() {
+      var e = document.querySelector('#lyrTrack .lrc-line.on .content-text')
+        || document.querySelector('#lyrTrack .lrc-line.on .content');
+      var t = e ? (e.textContent || '').trim() : '';
+      var s = App.current && App.current();
+      var info = s ? ((s.name || '') + (s.artist ? ' · ' + s.artist : '')) : '流体云音乐';
+      var a = App.audio;
+      var playing = a ? (!a.paused && !a.ended) : false;
+      return { line: t, info: info, playing: playing };
+    }
+    function tick() {
+      if (!on) return;
+      var c = cur();
+      window.__liutiFloatOn = true;
+      if (c.line !== last || c.info !== lastInfo) {
+        last = c.line; lastInfo = c.info;
+        push(c.line, c.info, c.playing);
+      }
+    }
+    function start() {
+      if (!ok) return;
+      if (on && N.hasOverlay && !N.hasOverlay()) { request(); return; }
+      on = true;
+      LS.set(KEY, '1');
+      window.__liutiFloatOn = true;
+      try { N.lyricFloat(true); } catch (e) {}
+      clearInterval(timer);
+      timer = setInterval(tick, 350);
+      tick(); paintRow();
+    }
+    function stop() {
+      on = false;
+      LS.set(KEY, '0');
+      window.__liutiFloatOn = false;
+      clearInterval(timer); timer = null;
+      try { N.lyricFloat(false); } catch (e) {}
+      paintRow();
+    }
+    function request() {
+      try { N.requestOverlay(); } catch (e) {}
+      App.toast('去系统里允许「显示在其他应用上层」，回来就自动出现');
+    }
+    function toggle() { on ? stop() : start(); }
+
+    function paintRow() {
+      var r = $('#liV6Float'); if (!r) return;
+      var st = r.querySelector('.st');
+      var sub = r.querySelector('small');
+      if (st) { st.textContent = on ? '已开' : '关闭'; st.classList.toggle('on', on); }
+      if (sub) sub.textContent = on ? '悬浮在桌面 · 长按可关闭' : '悬浮在其他应用上显示歌词';
+    }
+
+    function init() {
+      if (!ok) return;
+      if (on) { setTimeout(start, 900); }
+      window.addEventListener('liuti:floatoff', function () { stop(); App.toast('桌面歌词已关闭'); });
+    }
+    return { supported: supported, on: isOn, toggle: toggle, start: start, stop: stop, init: init, paint: paintRow };
+  })();
+
   /* 对外 */
-  w.LiuV6 = { Queue: QueueUI, Offline: Off, Vis: Vis, Share: Share, Rep: Rep, Stats: Stats, Bus: Bus };
+  w.LiuV6 = { Queue: QueueUI, Offline: Off, Vis: Vis, Share: Share, Rep: Rep, Stats: Stats, Bus: Bus, Float: Float };
 })(window, document);

@@ -101,6 +101,63 @@
     night: { name: '深夜', b: 2.5, m: -3.5, t: -1.5, p: -2, w: 8, g: 3 }
   };
 
+
+  /* ---------- 空间音频（Pro）：卷积混响 + 早期反射 + 按耳机定制 ---------- */
+  var SP = {
+    on: false, mode: 'near', key: '',
+    MODES: {
+      near: { name: '近场', wet: 0.18, hp: 190 },
+      hall: { name: '厅堂', wet: 0.34, hp: 150 },
+      wide: { name: '沉浸', wet: 0.48, hp: 110 }
+    },
+    PROFILES: [
+      { k: /airpods|beats/i, name: 'AirPods', wet: 1.0 },
+      { k: /freebuds|huawei/i, name: 'FreeBuds', wet: 0.95 },
+      { k: /enco|oppo|oneplus/i, name: 'Enco', wet: 0.9 },
+      { k: /xiaomi|redmi|mi buds|redmi buds/i, name: 'Xiaomi', wet: 0.9 },
+      { k: /sony|wf-|wh-|1000x|xm[0-9]/i, name: 'Sony', wet: 1.05 },
+      { k: /bose|quietcomfort|qc/i, name: 'Bose', wet: 1.1 },
+      { k: /galaxy|akg/i, name: 'Galaxy', wet: 0.95 },
+      { k: /vivo|iqoo|tws/i, name: 'vivo TWS', wet: 0.92 }
+    ]
+  };
+  function spProfile() {
+    var n = (bt && bt.name) ? bt.name : '';
+    for (var i = 0; i < SP.PROFILES.length; i++) {
+      if (SP.PROFILES[i].k.test(n)) return SP.PROFILES[i];
+    }
+    return { name: n ? '通用耳机' : '内置扬声器', wet: 0.86 };
+  }
+  function makeIR(ctx, sec, decay) {
+    var len = Math.max(256, Math.floor(ctx.sampleRate * sec));
+    var buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (var c = 0; c < 2; c++) {
+      var d = buf.getChannelData(c);
+      for (var i = 0; i < len; i++) {
+        var t = i / len;
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (c ? 0.9 : 1);
+      }
+      var taps = [0.009, 0.019, 0.031, 0.047];
+      for (var k2 = 0; k2 < taps.length; k2++) {
+        var idx = Math.floor(taps[k2] * ctx.sampleRate * (c ? 1.08 : 1));
+        if (idx < len) d[idx] += Math.sign(c ? -1 : 1) * 0.5 * Math.pow(0.68, k2);
+      }
+    }
+    return buf;
+  }
+  function applySP() {
+    if (!fx.ready) return;
+    var n = fx.nodes, now = fx.ctx.currentTime;
+    var m = SP.MODES[SP.mode] || SP.MODES.near;
+    var pr = spProfile();
+    var wet = SP.on ? Math.min(0.62, m.wet * pr.wet) : 0;
+    try {
+      n.spWet.gain.setTargetAtTime(wet, now, 0.14);
+      n.spDry.gain.setTargetAtTime(SP.on ? 0.94 : 1, now, 0.14);
+      n.spPre.frequency.setTargetAtTime(m.hp, now, 0.14);
+    } catch (e) {}
+  }
+
   var fx = {
     on: false, preset: 'flat',
     p: { b: 0, m: 0, t: 0, p: 0, w: 0, g: 0 },
@@ -139,9 +196,20 @@
     n.split.connect(n.dL, 0); n.dL.connect(n.xL); n.xL.connect(n.merge, 0, 1);
     n.split.connect(n.dR, 1); n.dR.connect(n.xR); n.xR.connect(n.merge, 0, 0);
 
-    n.merge.connect(n.comp); n.comp.connect(n.out);
+    /* 空间音频：干声直通 + 湿声卷积（耳机定制湿声量） */
+    n.spIn = ctx.createGain();
+    n.spDry = ctx.createGain();
+    n.spPre = ctx.createBiquadFilter(); n.spPre.type = 'highpass'; n.spPre.frequency.value = 180;
+    n.spConv = ctx.createConvolver(); n.spConv.buffer = makeIR(ctx, 1.15, 2.6);
+    n.spWet = ctx.createGain(); n.spWet.gain.value = 0;
+    n.merge.connect(n.spIn);
+    n.spIn.connect(n.spDry); n.spDry.connect(n.comp);
+    n.spIn.connect(n.spPre); n.spPre.connect(n.spConv); n.spConv.connect(n.spWet); n.spWet.connect(n.comp);
+
+    n.comp.connect(n.out);
     n.out.connect((w.LiuBus && w.LiuBus.master) ? w.LiuBus.master : ctx.destination);
     fx.ready = true;
+    applySP();
   }
 
   function apply() {
@@ -275,6 +343,11 @@
       + '<div class="ph"><div><b>音效引擎 <em class="fx-pro">PRO</em></b><small id="fxOut">输出：系统默认</small></div><button class="x" data-close>✕</button></div>'
       + '<div class="fx-top"><span>耳机音效</span><button class="fx-sw" id="fxSw" role="switch"></button></div>'
       + '<div class="fx-presets" id="fxPresets"></div>'
+      + '<div class="fx-sp" id="fxSp">'
+      +   '<div class="fx-top"><span>空间音频 <em class="fx-pro">PRO</em></span><button class="fx-sw" id="spSw" role="switch"></button></div>'
+      +   '<div class="fx-presets" id="spModes"></div>'
+      +   '<div class="fx-note" id="spNote">按当前耳机自动匹配声场</div>'
+      + '</div>'
       + '<div class="fx-sliders" id="fxSliders"></div>'
       + '<div class="fx-foot"><button class="btn-ghost" id="fxReset">恢复原声</button><button class="btn-ghost" id="fxPickBt">检测耳机</button></div>'
       + '<div class="fx-note">音效在浏览器里实时处理，切歌不会掉。要求音源允许跨域，QQ 源一般可以，网易白名单源也可以。</div>'
@@ -319,6 +392,26 @@
     });
 
     d.querySelector('#fxSw').onclick = function () { fx.on ? disable() : enable(); };
+
+    var spModes = d.querySelector('#spModes');
+    Object.keys(SP.MODES).forEach(function (k) {
+      var b = document.createElement('button');
+      b.className = 'fx-chip'; b.dataset.sp = k;
+      b.textContent = SP.MODES[k].name;
+      b.onclick = function () {
+        SP.mode = k; LS.set('fxsp', { on: SP.on, mode: k });
+        if (!fx.on) enable();
+        applySP(); paintSheet();
+      };
+      spModes.appendChild(b);
+    });
+    d.querySelector('#spSw').onclick = function () {
+      SP.on = !SP.on;
+      LS.set('fxsp', { on: SP.on, mode: SP.mode });
+      if (SP.on && !fx.on) enable();
+      applySP(); paintSheet();
+      toast(SP.on ? '空间音频已开 · ' + SP.MODES[SP.mode].name : '空间音频已关');
+    };
     d.querySelector('#fxReset').onclick = function () { setPreset('flat'); if (!fx.on) enable(); };
     d.querySelector('#fxPickBt').onclick = function () { pickOutput(); };
   }
@@ -340,6 +433,19 @@
       if (lab) lab.textContent = (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
     });
     d.classList.toggle('is-on', fx.on);
+    var spBox = d.querySelector('#fxSp');
+    if (spBox) {
+      var pro = document.documentElement.getAttribute('data-skin') === 'pro';
+      spBox.style.display = pro ? '' : 'none';
+      var spw = d.querySelector('#spSw');
+      if (spw) spw.classList.toggle('on', SP.on);
+      Array.prototype.forEach.call(d.querySelectorAll('#spModes .fx-chip'), function (b) {
+        b.classList.toggle('on', b.dataset.sp === SP.mode);
+      });
+      var nt = d.querySelector('#spNote');
+      if (nt) nt.textContent = (SP.on ? '已开 · ' : '') + spProfile().name + ' · ' +
+        ((SP.MODES[SP.mode] || SP.MODES.near).name);
+    }
   }
 
   function openSheet() {
@@ -390,6 +496,8 @@
   function restore() {
     var s = LS.get('fxp', null);
     if (s && s.p) { fx.preset = s.preset || 'custom'; fx.p = s.p; }
+    var sp = LS.get('fxsp', null);
+    if (sp) { SP.on = !!sp.on; SP.mode = sp.mode || 'near'; }
     loadBt();
   }
 
@@ -437,7 +545,7 @@
     }
   }
 
-  window.FX = { open: openSheet, enable: enable, disable: disable, preset: setPreset, pick: pickOutput, state: fx,
+  window.FX = { open: openSheet, enable: enable, disable: disable, preset: setPreset, pick: pickOutput, state: fx, sp: SP,
     name: function () { return (PRESETS[fx.preset] || { name: '自定义' }).name; },
     on: function () { return !!fx.on; } };
 
