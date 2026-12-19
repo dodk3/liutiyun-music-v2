@@ -469,6 +469,9 @@ html[data-theme=light] .pwash::after{background:linear-gradient(180deg,rgba(255,
 .li{display:flex;align-items:center;gap:10px;padding:13px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
 .li:active{background:var(--card-hi)}
 .li .li-ava{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;background:var(--card-hi);border:1px solid var(--line)}
+.li .li-avaw{position:relative;width:30px;height:30px;flex:none}
+.li .li-avaw img{position:absolute;inset:0;z-index:2}
+.li .li-avaw i{position:absolute;inset:0}
 .li .li-ava-t{display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;
  color:#fff;background:linear-gradient(135deg,#7280ff,#3fd8c9);border:0}
 .li .lt{min-width:0;flex:1}

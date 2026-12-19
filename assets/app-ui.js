@@ -951,9 +951,9 @@
 
     rows.push('<div class="me-sec"><h4>音乐账号</h4>' +
       '<div class="li" data-login="netease"><div class="lt"><b>网易云音乐</b><small>' + (acc ? esc(acc.nickname) : '扫码登录，解锁歌单与 VIP 曲目') + '</small></div><span class="st ' + (ncmOn ? 'on' : '') + '">' + (ncmOn ? '已登录' : '扫码') + '</span></div>' +
-      '<div class="li" data-login="qq">' + (qqOn ? (qqAva()
-        ? '<img class="li-ava" src="' + esc(qqAva()) + '" alt="">'
-        : '<i class="li-ava li-ava-t">' + esc((App.qqAccount() && App.qqAccount().nick ? App.qqAccount().nick : 'Q').charAt(0)) + '</i>') : '') +
+      '<div class="li" data-login="qq">' + (qqOn ? ('<span class="li-avaw">'
+        + (qqAva() ? '<img class="li-ava" src="' + esc(qqAva()) + '" alt="" onerror="this.remove()">' : '')
+        + '<i class="li-ava li-ava-t">' + esc((App.qqAccount() && App.qqAccount().nick ? App.qqAccount().nick : 'Q').charAt(0)) + '</i></span>') : '') +
         '<div class="lt"><b>QQ 音乐</b><small>' + (qqOn ? qqSub() : '用另一台手机的 QQ 扫码') + '</small></div><span class="st ' + (qqOn ? 'on' : '') + '">' + (qqOn ? '已登录' : '扫码') + '</span></div>' +
       '</div>');
 
