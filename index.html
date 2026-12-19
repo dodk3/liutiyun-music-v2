@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#06070b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>流体云音乐 V11.1.1</title>
-<meta name="build" content="11.1.1-20261219">
+<title>流体云音乐 V11.1.2</title>
+<meta name="build" content="11.1.2-20261219">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237280ff'/%3E%3Cstop offset='1' stop-color='%233fd8c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2307080d'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='15' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://zm.wwoyun.cn" crossorigin>
 <link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=114">
-<link rel="stylesheet" href="assets/v4.css?v=114">
+<link rel="stylesheet" href="assets/app.css?v=115">
+<link rel="stylesheet" href="assets/v4.css?v=115">
 <style>
 /* 首屏骨架兜底：外部样式未加载完成/偶发失败时，页面也不裸排堆叠 */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,10 +40,10 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
 .sp-in{display:flex;flex-direction:column;align-items:center;gap:22px}
 @keyframes splashAuto{0%,62%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 </style>
-<link rel="stylesheet" href="assets/wide.css?v=114">
-<link rel="stylesheet" href="assets/boot.css?v=114">
-<link rel="stylesheet" href="assets/fx.css?v=114">
-<link rel="stylesheet" href="assets/v6.css?v=114">
+<link rel="stylesheet" href="assets/wide.css?v=115">
+<link rel="stylesheet" href="assets/boot.css?v=115">
+<link rel="stylesheet" href="assets/fx.css?v=115">
+<link rel="stylesheet" href="assets/v6.css?v=115">
 <script>
 /* 外部样式偶发加载失败时自动重拉一次，兜底避免裸排 */
 (function(){
@@ -57,7 +57,7 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
       Array.prototype.forEach.call(document.styleSheets,function(s){
         if(s.href && s.href.indexOf('data:')!==0){
           var n=0;try{n=s.cssRules.length}catch(e){}
-          if(n===0)retry(s.href.split('?')[0]+'?v=114');
+          if(n===0)retry(s.href.split('?')[0]+'?v=115');
         }
       });
     },400);
@@ -74,7 +74,7 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
   h.setAttribute('data-skin','pro');
   if(!document.querySelector('link[href^="assets/pro.css"]')){
     var l = document.createElement('link');
-    l.rel='stylesheet'; l.href='assets/pro.css?v=114';
+    l.rel='stylesheet'; l.href='assets/pro.css?v=115';
     document.head.appendChild(l);
   }
   document.addEventListener('DOMContentLoaded', function(){
@@ -84,14 +84,14 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
   });
 })();
 </script>
-  <link rel="stylesheet" href="assets/v7.css?v=114">
-  <link rel="stylesheet" href="assets/vh.css?v=114">
-  <link rel="stylesheet" href="assets/v8.css?v=114">
-  <link rel="stylesheet" href="assets/v9.css?v=114">
-  <link rel="stylesheet" href="assets/v11-lyric.css?v=114">
-  <link rel="stylesheet" href="assets/v11-player.css?v=114">
-  <link rel="stylesheet" href="assets/v11-browse.css?v=114">
-  <link rel="stylesheet" href="assets/v11-video.css?v=114">
+  <link rel="stylesheet" href="assets/v7.css?v=115">
+  <link rel="stylesheet" href="assets/vh.css?v=115">
+  <link rel="stylesheet" href="assets/v8.css?v=115">
+  <link rel="stylesheet" href="assets/v9.css?v=115">
+  <link rel="stylesheet" href="assets/v11-lyric.css?v=115">
+  <link rel="stylesheet" href="assets/v11-player.css?v=115">
+  <link rel="stylesheet" href="assets/v11-browse.css?v=115">
+  <link rel="stylesheet" href="assets/v11-video.css?v=115">
 </head>
 <body>
 
@@ -111,7 +111,7 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
 
 <div id="app">
   <header class="hd">
-    <div class="brand"><span class="dot"></span>流体云<small>V11.1.1</small></div>
+    <div class="brand"><span class="dot"></span>流体云<small>V11.1.2</small></div>
     <div class="grow"></div>
     <button class="hbtn" id="btnTheme" title="黑白主题">☾</button>
     <button class="hbtn" id="btnLogin" title="登录">登录</button>
@@ -470,18 +470,18 @@ body{background:var(--bg,#06070b);color:var(--txt,#f2f4fa);overflow:hidden;
 </div>
 
 <audio id="audio" preload="metadata"></audio>
-<script src="assets/v9-boot.js?v=114"></script>
-<script src="assets/fx.js?v=114"></script>
-<script src="assets/app-core.js?v=114"></script>
-<script src="assets/app-ui.js?v=114"></script>
-<script src="assets/v6.js?v=114"></script>
-  <script src="assets/v7.js?v=114"></script>
-<script src="assets/cloud.js?v=114"></script>
-<script src="assets/room.js?v=114"></script>
-<script src="assets/log.js?v=114"></script>
-<script src="assets/v9.js?v=114"></script>
-<script src="assets/v11-lyric.js?v=114"></script>
-<script src="assets/v11-player.js?v=114"></script>
-<script src="assets/v11-video.js?v=114"></script>
+<script src="assets/v9-boot.js?v=115"></script>
+<script src="assets/fx.js?v=115"></script>
+<script src="assets/app-core.js?v=115"></script>
+<script src="assets/app-ui.js?v=115"></script>
+<script src="assets/v6.js?v=115"></script>
+  <script src="assets/v7.js?v=115"></script>
+<script src="assets/cloud.js?v=115"></script>
+<script src="assets/room.js?v=115"></script>
+<script src="assets/log.js?v=115"></script>
+<script src="assets/v9.js?v=115"></script>
+<script src="assets/v11-lyric.js?v=115"></script>
+<script src="assets/v11-player.js?v=115"></script>
+<script src="assets/v11-video.js?v=115"></script>
 </body>
 </html>

@@ -25,14 +25,17 @@
   var fxLayer = document.createElement('div');
   fxLayer.className = 'v11-fx-layer';
   fxLayer.setAttribute('aria-hidden', 'true');
-  for (var p = 0; p < 16; p++) {
-    var spark = document.createElement('i');
-    spark.className = 'v11-fx-spark';
-    spark.style.setProperty('--x', (8 + Math.random() * 84).toFixed(1) + '%');
-    spark.style.setProperty('--d', (2.6 + Math.random() * 2.2).toFixed(2) + 's');
-    spark.style.setProperty('--delay', (-Math.random() * 2.4).toFixed(2) + 's');
-    spark.style.setProperty('--hue', Math.round(190 + Math.random() * 120));
-    fxLayer.appendChild(spark);
+  for (var p = 0; p < 9; p++) {
+    var beam = document.createElement('i');
+    beam.className = 'v11-fx-beam';
+    beam.style.setProperty('--x', (4 + p * 11.5 + (Math.random() * 5 - 2.5)).toFixed(1) + '%');
+    beam.style.setProperty('--w', (130 + Math.random() * 150).toFixed(0) + 'px');
+    beam.style.setProperty('--a', (-24 + Math.random() * 48).toFixed(1) + 'deg');
+    beam.style.setProperty('--sw', (7 + Math.random() * 13).toFixed(1) + 'deg');
+    beam.style.setProperty('--d', (1.7 + Math.random() * 1.5).toFixed(2) + 's');
+    beam.style.setProperty('--delay', (-Math.random() * 2.2).toFixed(2) + 's');
+    beam.style.setProperty('--o', (0.58 + Math.random() * 0.34).toFixed(2));
+    fxLayer.appendChild(beam);
   }
   var slideLyr = document.getElementById('slideLyr');
   if (slideLyr) slideLyr.appendChild(fxLayer);

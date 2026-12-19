@@ -478,38 +478,33 @@
   line-height: 1.45;
 }
 
-/* 活力四射：歌词区域灯光层 */
+/* 活力四射：白色舞台光束层 */
+#player #lyrBox {
+  position: relative;
+  z-index: 2;
+}
 .v11-fx-layer {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
   mix-blend-mode: screen;
   background:
-    radial-gradient(34% 46% at 18% 42%, hsla(286, 100%, 66%, .24), transparent 70%),
-    radial-gradient(38% 52% at 82% 46%, hsla(188, 100%, 62%, .22), transparent 72%);
+    radial-gradient(52% 34% at 50% 104%, rgba(255,255,255,.18), transparent 72%),
+    linear-gradient(180deg, rgba(255,255,255,.08), transparent 28%);
 }
 .v11-fx-layer::before {
   content: "";
   position: absolute;
-  inset: -34%;
+  left: -20%;
+  right: -20%;
+  top: -18%;
+  height: 34%;
   opacity: 0;
-  filter: blur(30px);
-  background: conic-gradient(from 0deg at 50% 46%,
-    transparent 0deg 58deg,
-    hsla(286, 100%, 68%, .24) 82deg,
-    transparent 118deg 178deg,
-    hsla(188, 100%, 64%, .22) 214deg,
-    transparent 252deg 360deg);
-}
-#player.v11-climax .v11-fx-layer::before {
-  animation: v11BeamRotate 2.35s linear infinite;
-}
-@keyframes v11BeamRotate {
-  from { transform: rotate(0deg) scale(1.04); opacity: .9; }
-  to   { transform: rotate(360deg) scale(1.04); opacity: .9; }
+  filter: blur(18px);
+  background: radial-gradient(60% 100% at 50% 0%, rgba(255,255,255,.34), transparent 72%);
 }
 .ls-test {
   margin-left: auto;
@@ -524,54 +519,87 @@
   cursor: pointer;
 }
 .ls-test:active { transform: scale(.94); }
-.v11-fx-spark {
+.v11-fx-beam {
   position: absolute;
-  bottom: -18%;
+  top: -14%;
   left: var(--x);
-  width: clamp(3px, .34vw, 7px);
-  height: 58%;
-  border-radius: 999px;
+  width: var(--w);
+  height: 132%;
   opacity: 0;
-  filter: blur(12px);
-  background: linear-gradient(to top,
-    hsla(var(--hue), 100%, 68%, 0),
-    hsla(var(--hue), 100%, 72%, .92),
-    hsla(calc(var(--hue) + 55), 100%, 82%, 0));
-  transform: translateY(30%) scaleY(.7);
+  transform-origin: 50% 0%;
+  transform: rotate(var(--a));
+  filter: blur(7px);
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom,
+    rgba(255,255,255,.72) 0%,
+    rgba(255,255,255,.34) 13%,
+    rgba(255,255,255,.14) 46%,
+    rgba(255,255,255,0) 82%);
+  will-change: transform, opacity;
+}
+.v11-fx-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(49.2% 0, 50.8% 0, 62% 100%, 38% 100%);
+  background: linear-gradient(to bottom,
+    rgba(255,255,255,.72),
+    rgba(255,255,255,.16) 42%,
+    transparent 78%);
+  filter: blur(3px);
 }
 #player.v11-climax .v11-fx-layer {
   animation: v11FxWindow 5s cubic-bezier(.22,.8,.28,1) both;
 }
-#player.v11-climax .v11-fx-spark {
-  animation: v11Beam var(--d) cubic-bezier(.2,.8,.2,1) var(--delay) infinite;
+#player.v11-climax .v11-fx-layer::before {
+  animation: v11LampGlow 1.55s ease-in-out -0.4s infinite alternate;
+}
+#player.v11-climax .v11-fx-beam {
+  animation: v11BeamSweep var(--d) ease-in-out var(--delay) infinite alternate;
 }
 #player.v11-climax #lyrTrack .lrc-line.on .content {
   animation: v11LyricGlow 1.08s ease-in-out infinite;
 }
 @keyframes v11FxWindow {
   0% { opacity: 0; }
-  14% { opacity: .92; }
-  72% { opacity: .72; }
+  12% { opacity: 1; }
+  70% { opacity: .86; }
   100% { opacity: 0; }
 }
-@keyframes v11Beam {
-  0% { opacity: 0; transform: translateY(42%) scaleY(.55); }
-  28% { opacity: .9; }
-  100% { opacity: 0; transform: translateY(-118%) scaleY(1.12); }
+@keyframes v11LampGlow {
+  from { opacity: .35; }
+  to { opacity: .95; }
+}
+@keyframes v11BeamSweep {
+  0% {
+    opacity: .18;
+    transform: rotate(calc(var(--a) - var(--sw))) scaleX(.82);
+  }
+  45% { opacity: var(--o); }
+  100% {
+    opacity: .28;
+    transform: rotate(calc(var(--a) + var(--sw))) scaleX(1.08);
+  }
 }
 @keyframes v11LyricGlow {
   0%, 100% {
-    text-shadow: 0 0 20px rgba(255,255,255,.24), 0 0 48px rgba(122,162,255,.16);
+    text-shadow: 0 0 18px rgba(255,255,255,.22), 0 0 42px rgba(255,255,255,.12);
   }
   50% {
-    text-shadow: 0 0 28px rgba(255,255,255,.62),
-      0 0 68px hsla(286,100%,72%,.52),
-      0 0 104px hsla(188,100%,68%,.38);
+    text-shadow: 0 0 26px rgba(255,255,255,.68), 0 0 72px rgba(255,255,255,.28);
   }
+}
+@media (max-width: 819px) {
+  .v11-fx-beam {
+    width: clamp(72px, 27vw, 148px) !important;
+    filter: blur(5px);
+  }
+  .v11-fx-beam:nth-child(n + 7) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   #player.v11-climax .v11-fx-layer,
-  #player.v11-climax .v11-fx-spark,
+  #player.v11-climax .v11-fx-beam,
+  #player.v11-climax .v11-fx-layer::before,
   #player.v11-climax #lyrTrack .lrc-line.on .content { animation: none !important; }
   .v11-fx-layer { display: none; }
 }
