@@ -1,0 +1,134 @@
+/* ============================================================
+   流体云 V11 · 歌词交互跨代层（对齐 VoiceHub AudioPlayer）
+   只增强 #player 歌词：封面色药丸、弹性景深、逐行扫光、边缘渐隐。
+   不改动既有 DOM / seek / 拖拽 / 翻译逻辑。
+   ============================================================ */
+
+#player .lyr{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 13%,#000 87%,transparent 100%);
+          mask-image:linear-gradient(180deg,transparent 0%,#000 13%,#000 87%,transparent 100%);
+}
+#player #lyrBox{scrollbar-width:none;-ms-overflow-style:none;touch-action:pan-y}
+#player #lyrBox::-webkit-scrollbar{display:none}
+
+/* 行模型：VH 同款居中弹性 + 封面色药丸（用 ::before，不参与排版避免跳动） */
+#player #lyrTrack .lrc-line{
+  margin:7px 0;
+  padding:11px 18px;
+  border-radius:15px;
+  transform:scale(.955);
+  transform-origin:center center;
+  transition:transform .52s cubic-bezier(.22,.9,.26,1),
+             opacity .38s ease,filter .38s ease;
+  will-change:transform,opacity;
+}
+#player #lyrTrack .lrc-line .content{
+  position:relative;z-index:1;
+  text-align:center;
+}
+#player #lyrTrack .lrc-line .content-sub{
+  text-align:center;
+  position:relative;z-index:1;
+}
+#player #lyrTrack .lrc-line::before{
+  content:"";position:absolute;inset:0;z-index:0;border-radius:15px;
+  opacity:0;transform:scale(1.055);
+  transition:opacity .38s ease,transform .42s cubic-bezier(.22,.9,.26,1);
+  pointer-events:none;
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb,var(--c1,#7280ff) 15%,rgba(255,255,255,.07)) 0%,
+      color-mix(in srgb,var(--c2,#3fd8c9) 8%,rgba(255,255,255,.05)) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 30px -18px rgba(0,0,0,.65);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+#player #lyrTrack .lrc-line:hover::before{opacity:.55;transform:scale(1)}
+#player #lyrTrack .lrc-line:active::before{transform:scale(.985)}
+
+/* 景深：VH 用透明度+缩放，不用重模糊，保证歌词锐利 */
+#player #lyrTrack .lrc-line.far,
+#player #lyrTrack .lrc-line.far.past{
+  opacity:.34;filter:none;transform:scale(.93);
+}
+#player #lyrTrack .lrc-line.near,
+#player #lyrTrack .lrc-line.near.past{
+  opacity:.6;filter:none;transform:scale(.975);
+}
+#player #lyrTrack .lrc-line.past{opacity:.4}
+#player #lyrTrack .lrc-line.on,
+#player #lyrTrack .lrc-line.on.past{
+  opacity:1;filter:none;transform:scale(1);
+}
+#player #lyrTrack .lrc-line.on::before{
+  opacity:1;transform:scale(1);
+}
+
+/* 当前行字号/字重与翻译层级 */
+#player #lyrTrack .lrc-line .content{
+  font-size:var(--lyr-font,21px);
+  line-height:1.42;letter-spacing:.005em;
+  transition:font-size .42s cubic-bezier(.22,.9,.26,1),color .38s;
+}
+#player #lyrTrack .lrc-line.on .content{
+  font-size:calc(var(--lyr-font,21px) + 5px);
+  font-weight:800;letter-spacing:0;line-height:1.38;
+}
+#player #lyrTrack .content-sub.tr{margin-top:8px;font-size:calc(var(--lyr-font,21px) - 7px);opacity:.62}
+#player #lyrTrack .content-sub.ro{margin-top:5px;font-size:calc(var(--lyr-font,21px) - 9px);opacity:.5;font-style:normal;letter-spacing:.02em}
+#player #lyrTrack .lrc-line.on .content-sub.tr{opacity:.82}
+#player #lyrTrack .lrc-line.on .content-sub.ro{opacity:.66}
+
+/* ===== 逐行卡拉OK扫光（V11 引擎写 --p:0~1） ===== */
+#player #lyrTrack .lrc-line.on .content-text{
+  background:linear-gradient(92deg,
+    #ffffff 0%,
+    #ffffff calc(var(--p,0) * 100%),
+    rgba(255,255,255,.34) calc(var(--p,0) * 100%),
+    rgba(255,255,255,.34) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 16px rgba(255,255,255,.18));
+}
+/* 纯音乐/无词占位不扫光 */
+#player #lyrTrack .lyric-message-container .message-text{
+  -webkit-text-fill-color:rgba(255,255,255,.6)!important;color:rgba(255,255,255,.6)!important;
+  background:none!important;
+}
+
+/* 点击 seek 反馈：药丸脉冲 */
+#player #lyrTrack .lrc-line.lrc-tap::after{
+  content:"";position:absolute;inset:0;border-radius:15px;z-index:0;
+  border:1.5px solid color-mix(in srgb,var(--c1,#7280ff) 80%,#fff);
+  animation:v11Tap .5s ease-out forwards;pointer-events:none;
+}
+@keyframes v11Tap{
+  0%{opacity:.9;transform:scale(.98)}
+  100%{opacity:0;transform:scale(1.06)}
+}
+
+/* 歌词/评论切换：VH 右上玻璃分段控件 */
+#player .p-seg{
+  background:rgba(255,255,255,.08)!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+  border-radius:13px;padding:4px;
+}
+#player .p-seg .seg-btn{
+  border-radius:10px;transition:.28s cubic-bezier(.22,.9,.26,1);
+}
+#player .p-seg .seg-btn.on{
+  background:rgba(255,255,255,.16)!important;
+  box-shadow:0 4px 16px -6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+/* 桌面宽屏：歌词列更克制、药丸最大宽度居中 */
+@media (min-width:880px){
+  #player #lyrTrack{max-width:760px;margin:0 auto;width:100%}
+  #player #lyrTrack .lrc-line{padding:12px 26px;margin:8px 0}
+  #player #lyrTrack .lrc-line.on .content{font-size:calc(var(--lyr-font,21px) + 8px)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  #player #lyrTrack .lrc-line,
+  #player #lyrTrack .lrc-line::before{transition:none}
+}
