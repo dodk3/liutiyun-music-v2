@@ -78,10 +78,11 @@
     on: false, raf: 0, cv: null, cx: null, mini: null, mcx: null, t: 0,
     mount: function () {
       if (this.cv) return;
-      var art = $('#pArt');
-      if (!art) return;
+      var meta = $('#pArt');
+      if (!meta) return;
+      var host = meta.parentNode;
       var cv = el('canvas'); cv.id = 'v6Vis';
-      art.insertBefore(cv, art.firstChild);
+      host.insertBefore(cv, meta.nextSibling);
       this.cv = cv; this.cx = cv.getContext('2d');
     },
     resize: function () {
@@ -144,26 +145,27 @@
         var cx = V.cx;
         Bus.ana.getByteFrequencyData(Bus.freq);
         cx.clearRect(0, 0, W, H);
-        var cxp = W / 2, cyp = H / 2, R = Math.min(W, H) * 0.5;
-        var N = 92, inner = R * 0.70, maxLen = R * 0.19;
         var playing = Bus.freq.some(function (v) { return v > 4; });
         V.t += playing ? 0.012 : 0.004;
+        var N = 56, gap = W * 0.004, bw = (W - gap * (N - 1)) / N;
+        var grad = cx.createLinearGradient(0, H, 0, 0);
+        grad.addColorStop(0, playing ? 'rgba(124,140,255,.95)' : 'rgba(124,140,255,.38)');
+        grad.addColorStop(1, playing ? 'rgba(150,225,255,.95)' : 'rgba(150,225,255,.32)');
+        cx.fillStyle = grad;
         for (var i = 0; i < N; i++) {
-          var k = i < N / 2 ? i : N - i;
-          var idx = Math.floor(Math.pow(k / (N / 2), 1.15) * (Bus.freq.length * 0.66));
-          var v = Bus.freq[idx] / 255;
-          var len = 3 + v * maxLen * (playing ? 1 : 0.4);
-          var ang = (i / N) * Math.PI * 2 + V.t;
-          var ca = Math.cos(ang), sa = Math.sin(ang);
-          var x1 = cxp + ca * inner, y1 = cyp + sa * inner;
-          var x2 = cxp + ca * (inner + len), y2 = cyp + sa * (inner + len);
-          var g = cx.createLinearGradient(x1, y1, x2, y2);
-          g.addColorStop(0, 'rgba(150,163,255,' + (0.30 + v * 0.66).toFixed(3) + ')');
-          g.addColorStop(1, 'rgba(120,225,255,' + (0.10 + v * 0.62).toFixed(3) + ')');
-          cx.strokeStyle = g;
-          cx.lineWidth = Math.max(2, W * 0.0075);
-          cx.lineCap = 'round';
-          cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+          var k = Math.abs(i - (N - 1) / 2) / ((N - 1) / 2);
+          var idx = Math.floor(Math.pow(k, 1.05) * (Bus.freq.length * 0.6));
+          var v = (Bus.freq[idx] || 0) / 255;
+          var hh = Math.max(H * 0.08, v * H * (playing ? 1 : 0.55));
+          var x = i * (bw + gap);
+          cx.beginPath();
+          var r = Math.min(bw / 2, 3);
+          cx.moveTo(x, H); cx.lineTo(x, H - hh + r);
+          cx.quadraticCurveTo(x, H - hh, x + r, H - hh);
+          cx.lineTo(x + bw - r, H - hh);
+          cx.quadraticCurveTo(x + bw, H - hh, x + bw, H - hh + r);
+          cx.lineTo(x + bw, H);
+          cx.closePath(); cx.fill();
         }
       };
       V.raf = requestAnimationFrame(draw);

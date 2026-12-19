@@ -156,3 +156,12 @@
   #player{--pp2h:min(66vh,660px)}
   #player .p-pages{padding-top:0;grid-template-columns:minmax(220px,310px) minmax(0,1fr);gap:clamp(18px,3vw,44px)}
 }
+
+/* 宽屏顶栏：三个按钮并排不挤压 */
+@media (min-width:820px){
+  #player .p-top{position:absolute;top:22px;left:clamp(24px,3vw,40px);right:auto;
+    display:flex;align-items:center;gap:10px;z-index:60;width:auto;max-width:none}
+  #player .p-top .pbtn,#player .p-top .v6-btn{flex:none}
+  #player .bt-chip{max-width:220px}
+  #player .lrc-line .content{max-width:100%;overflow-wrap:anywhere}
+}
