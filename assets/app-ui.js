@@ -1187,8 +1187,8 @@
 
     var rows = [];
     rows.push('<div class="me-sec"><h4>社区账号</h4>' +
-      (me ? '<div class="li"><div class="lt"><b>' + esc(me.nickname) + '</b><small>' + (App.online() ? '存在后端，换设备登录也能看到' : '仅存在这台设备') + '</small></div><span class="st on">已登录</span></div>'
-        : '<div class="li" id="liAuth"><div class="lt"><b>注册 / 登录</b><small>先注册后登录，账号密码保存在' + (App.online() ? '后端' : '本机') + '</small></div><span class="st">去登录</span></div>') +
+      (me ? '<div class="li"><div class="lt"><b>' + esc(me.nickname) + '</b><small>' + esc(me.email || '邮箱账号已登录') + '</small></div><span class="st on">已登录</span></div>'
+        : '<div class="li" id="liAuth"><div class="lt"><b>邮箱注册 / 登录</b><small>QQ 邮箱验证码或强密码登录</small></div><span class="st">去登录</span></div>') +
       '</div>');
 
     rows.push('<div class="me-sec"><h4>音乐账号</h4>' +
@@ -1248,42 +1248,136 @@
     $('#btnLogin').textContent = me ? me.nickname.slice(0, 4) : '登录';
   }
 
-  /* ================= 账号弹层 ================= */
+  /* ================= 邮箱账号弹层 ================= */
   var authMode = 'reg';
+  var loginMode = 'pass';
+  var codeLeft = 0;
+  var codeTimer = 0;
+
+  function authEmail() { return ($('#auEmail').value || '').trim().toLowerCase(); }
+  function setAuthNote(msg, type) {
+    $('#authNote').innerHTML = msg ? '<span class="' + (type === 'ok' ? 'ok' : 'err') + '">' + esc(msg) + '</span>' : '';
+  }
+  function stopCodeTimer() {
+    if (codeTimer) clearInterval(codeTimer);
+    codeTimer = 0; codeLeft = 0;
+    var btn = $('#auSendCode');
+    if (btn) { btn.disabled = false; btn.textContent = '发送验证码'; }
+  }
+  function startCodeCountdown(sec) {
+    codeLeft = Math.max(1, Number(sec) || 60);
+    var btn = $('#auSendCode');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = codeLeft + 's 后重发';
+    codeTimer = setInterval(function () {
+      codeLeft -= 1;
+      if (codeLeft <= 0) { stopCodeTimer(); return; }
+      btn.textContent = codeLeft + 's 后重发';
+    }, 1000);
+  }
+  function paintPasswordStrength() {
+    var box = $('#pwStrength');
+    if (!box) return;
+    if (authMode !== 'reg' || !$('#auPass').value) { box.hidden = true; return; }
+    var r = App.passwordStrength($('#auPass').value, authEmail());
+    box.hidden = false;
+    box.dataset.level = String(r.score);
+    box.querySelector('span').textContent = r.label;
+  }
+  function setLoginMode(m) {
+    loginMode = m === 'code' ? 'code' : 'pass';
+    $$('#authLoginTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.lmode === loginMode); });
+    setAuthMode(authMode);
+  }
   function openAuth(mode) {
     if (App.user()) { toast('已经登录：' + App.user().nickname); go('me'); return; }
     authMode = mode === 'login' ? 'login' : 'reg';
+    loginMode = 'pass';
     $('#authSheet').classList.add('on');
     setAuthMode(authMode);
   }
   function setAuthMode(m) {
     authMode = m;
+    stopCodeTimer();
     $$('#authSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === m); });
-    $('#fNick').style.display = m === 'reg' ? '' : 'none';
-    $('#authTitle').textContent = m === 'reg' ? '注册流体账号' : '登录';
-    $('#authSub').textContent = m === 'reg' ? '先注册，再登录' : '用注册时的账号密码登录';
-    $('#authGo').textContent = m === 'reg' ? '注册并登录' : '登录';
-    $('#authNote').innerHTML = App.online()
-      ? '账号保存在后端：' + esc(App.relay())
-      : '当前没连后端，注册的是<b>本地账号</b>，只在这台设备有效。要到「我的 → 服务与接口」填后端地址才能全网共享。';
+    $('#authLoginTabs').hidden = m !== 'login';
+    $$('#authLoginTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.lmode === loginMode); });
+
+    var reg = m === 'reg';
+    var codeLogin = !reg && loginMode === 'code';
+    $('#fNick').hidden = !reg;
+    $('#fCode').hidden = !(reg || codeLogin);
+    $('#fPass').hidden = codeLogin;
+    $('#fPass2').hidden = !reg;
+    $('#pwStrength').hidden = !reg;
+    $('#auPass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
+
+    $('#authTitle').textContent = reg ? '注册流体账号' : '登录';
+    $('#authSub').textContent = reg ? '邮箱验证后设置密码，先注册再登录' : (codeLogin ? '用邮箱验证码登录' : '使用邮箱和密码登录');
+    $('#authGo').textContent = reg ? '注册并登录' : (codeLogin ? '验证码登录' : '登录');
+    setAuthNote(App.online() ? '' : '当前未连接账号服务器，请先在「我的 → 服务与接口」检查后端地址。');
   }
-  function submitAuth() {
-    var u = $('#auName').value.trim(), p = $('#auPass').value, n = $('#auNick').value.trim();
-    var btn = $('#authGo');
-    if (!u) { $('#authNote').innerHTML = '<span class="err">先填账号</span>'; return; }
+
+  function sendAuthCode() {
+    var email = authEmail();
+    var btn = $('#auSendCode');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthNote('请先填写正确的邮箱'); return; }
     btn.disabled = true;
-    var job = authMode === 'reg' ? App.register(u, p, n) : App.login(u, p);
+    btn.textContent = '发送中…';
+    var purpose = authMode === 'reg' ? 'register' : 'login';
+    App.emailCode(email, purpose).then(function (j) {
+      startCodeCountdown(j.cooldown || 60);
+      if (j.devCode) setAuthNote('测试模式验证码：' + j.devCode, 'ok');
+      else toast('验证码已发送到邮箱');
+    }).catch(function (e) {
+      stopCodeTimer();
+      setAuthNote(e.message || '验证码发送失败');
+    });
+  }
+
+  function submitAuth() {
+    var email = authEmail();
+    var pass = $('#auPass').value;
+    var code = ($('#auCode').value || '').trim();
+    var nick = $('#auNick').value.trim();
+    var btn = $('#authGo');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthNote('请填写正确的邮箱'); return; }
+
+    var job;
+    if (authMode === 'reg') {
+      var pass2 = $('#auPass2').value;
+      var strength = App.passwordStrength(pass, email);
+      if (!code) { setAuthNote('请填写邮箱验证码'); return; }
+      if (strength.score < 2) { setAuthNote('密码强度太低，请使用 8 位以上字母加数字的组合'); return; }
+      if (pass !== pass2) { setAuthNote('两次输入的密码不一致'); return; }
+      btn.disabled = true;
+      job = App.registerEmail({ email: email, code: code, password: pass, nickname: nick });
+    } else if (loginMode === 'code') {
+      if (!code) { setAuthNote('请填写验证码'); return; }
+      btn.disabled = true;
+      job = App.loginEmailCode(email, code);
+    } else {
+      if (!pass) { setAuthNote('请填写密码'); return; }
+      btn.disabled = true;
+      job = App.loginEmail(email, pass);
+    }
+
     job.then(function (user) {
       btn.disabled = false;
+      stopCodeTimer();
       $('#authSheet').classList.remove('on');
       $('#auPass').value = '';
+      $('#auPass2').value = '';
+      $('#auCode').value = '';
       toast((authMode === 'reg' ? '欢迎，' : '欢迎回来，') + user.nickname);
       paintHeader(); renderMe(); renderComm();
     }).catch(function (e) {
       btn.disabled = false;
       var msg = e.message || '出错了';
-      if (authMode === 'login' && /账号不存在|没有这个账号/.test(msg)) msg += '，先点上面「注册」';
-      $('#authNote').innerHTML = '<span class="err">' + esc(msg) + '</span>';
+      if (authMode === 'login' && loginMode === 'pass' && /没有这个邮箱|先注册/.test(msg)) msg += '，先点上面「注册」';
+      setAuthNote(msg);
     });
   }
 
@@ -1609,6 +1703,12 @@
       var b = e.target.closest('[data-mode]'); if (!b) return;
       setAuthMode(b.dataset.mode);
     };
+    $('#authLoginTabs').onclick = function (e) {
+      var b = e.target.closest('[data-lmode]'); if (!b) return;
+      setLoginMode(b.dataset.lmode);
+    };
+    $('#auSendCode').onclick = sendAuthCode;
+    $('#auPass').addEventListener('input', paintPasswordStrength);
     $('#authGo').onclick = submitAuth;
     $('#chatSend').onclick = function () {
       var v = $('#chatInput').value.trim();
@@ -1619,7 +1719,10 @@
     $('#chatSheet').addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { clearInterval(chatTimer); chatPeer = null; }
     });
-    $('#auPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitAuth(); });
+    ['auEmail', 'auCode', 'auPass', 'auPass2'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitAuth(); });
+    });
 
     $('#loginSeg').onclick = function (e) {
       var b = e.target.closest('[data-p]'); if (!b) return;

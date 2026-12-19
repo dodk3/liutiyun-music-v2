@@ -1,0 +1,64 @@
+/* V12 播放器电影感出场粒子：只在 #player 打开时播放一次，不拦截点击 */
+.v12-cine-cv {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity .45s ease;
+  mix-blend-mode: screen;
+}
+.v12-cine-cv.v12-fade { opacity: 0; }
+
+.player.v12-cine .p-top {
+  animation: v12-top .9s cubic-bezier(.16,1,.3,1) both;
+}
+.player.v12-cine .pp1 {
+  animation: v12-stage 1.12s cubic-bezier(.16,1,.3,1) both;
+}
+.player.v12-cine .pp2 {
+  animation: v12-lyric 1.18s cubic-bezier(.16,1,.3,1) both;
+}
+.player.v12-cine .p-foot {
+  animation: v12-foot .98s cubic-bezier(.16,1,.3,1) both;
+}
+.player.v12-cine .p-dots {
+  animation: v12-fade .9s .18s cubic-bezier(.16,1,.3,1) both;
+}
+
+@keyframes v12-stage {
+  0% { opacity: 0; transform: translateY(46px) scale(.965); filter: blur(16px); }
+  58% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes v12-lyric {
+  0% { opacity: 0; transform: translateY(34px); filter: blur(14px); }
+  62% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes v12-foot {
+  0% { opacity: 0; transform: translateY(54px); filter: blur(10px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes v12-top {
+  from { opacity: 0; transform: translateY(-18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes v12-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v12-cine-cv { display: none !important; }
+  .player.v12-cine .p-top,
+  .player.v12-cine .pp1,
+  .player.v12-cine .pp2,
+  .player.v12-cine .p-foot,
+  .player.v12-cine .p-dots {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+  }
+}

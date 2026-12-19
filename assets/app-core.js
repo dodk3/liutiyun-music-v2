@@ -168,28 +168,79 @@
   function currentUser() { return AUTH.user; }
 
   function normUser(u) {
-    return { id: u.id, phone: u.phone || '', nickname: u.nick || u.nickname || ('云友' + u.id), avatar: u.avatar || '', bio: u.bio || '' };
+    return {
+      id: u.id,
+      email: u.email || (String(u.phone || '').indexOf('@') >= 0 ? u.phone : ''),
+      phone: u.phone || '',
+      nickname: u.nickname || u.nick || ('云友' + u.id),
+      avatar: u.avatar || '',
+      bio: u.bio || ''
+    };
   }
+
+  function postAuth(path, body) {
+    if (!online()) return Promise.reject(new Error('没连后端，账号必须保存在服务器'));
+    return api(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (j) {
+      if (j && j.token && j.user) authSet(j.token, normUser(j.user));
+      return j;
+    });
+  }
+
+  function emailCode(email, purpose) {
+    email = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.reject(new Error('邮箱格式不正确'));
+    return postAuth('/api/v4/auth/email/code', { email: email, purpose: purpose || 'login' });
+  }
+
+  function registerEmail(payload) {
+    return postAuth('/api/v4/auth/email/register', {
+      email: String(payload.email || '').trim().toLowerCase(),
+      code: String(payload.code || '').trim(),
+      pass: payload.password || '',
+      nick: String(payload.nickname || '').trim()
+    }).then(function (j) { return AUTH.user; });
+  }
+
+  function loginEmail(email, password) {
+    return postAuth('/api/v4/auth/email/login', {
+      email: String(email || '').trim().toLowerCase(),
+      pass: password || ''
+    }).then(function () { return AUTH.user; });
+  }
+
+  function loginEmailCode(email, code) {
+    return postAuth('/api/v4/auth/email/code-login', {
+      email: String(email || '').trim().toLowerCase(),
+      code: String(code || '').trim()
+    }).then(function () { return AUTH.user; });
+  }
+
+  function passwordStrength(pass, email) {
+    pass = String(pass || '');
+    var score = 0;
+    if (pass.length >= 8) score += 1;
+    if (pass.length >= 12) score += 1;
+    if (/[a-z]/.test(pass) && /[A-Z]/.test(pass)) score += 1;
+    if (/\d/.test(pass)) score += 1;
+    if (/[^A-Za-z0-9]/.test(pass)) score += 1;
+    if (/^(.)\1{7,}$/.test(pass) || /12345678|password|qwerty/i.test(pass)) score = Math.min(score, 1);
+    var local = String(email || '').split('@')[0];
+    if (local.length >= 3 && pass.toLowerCase().indexOf(local.toLowerCase()) >= 0) score = Math.min(score, 1);
+    if (score <= 1) return { score: 1, label: '弱', color: '#ff6b6b' };
+    if (score <= 3) return { score: 2, label: '中等', color: '#ffc857' };
+    return { score: 3, label: '强', color: '#43d9a3' };
+  }
+
   function register(phone, password, nickname) {
-    phone = String(phone || '').trim();
-    nickname = String(nickname || '').trim();
-    if (!/^1\d{10}$/.test(phone)) return Promise.reject(new Error('手机号要 11 位，且以 1 开头'));
-    if (String(password || '').length < 6) return Promise.reject(new Error('密码至少 6 位'));
-    if (!online()) return Promise.reject(new Error('没连后端，账号必须存后端'));
-    return api('/api/v4/auth/register', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: phone, pass: password, nick: nickname })
-    }).then(function (j) { authSet(j.token, normUser(j.user)); return AUTH.user; });
+    return registerEmail({ email: phone, password: password, nickname: nickname, code: '' });
   }
 
   function login(phone, password) {
-    phone = String(phone || '').trim();
-    if (!phone) return Promise.reject(new Error('先填手机号'));
-    if (!online()) return Promise.reject(new Error('没连后端，账号必须存后端'));
-    return api('/api/v4/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: phone, pass: password })
-    }).then(function (j) { authSet(j.token, normUser(j.user)); return AUTH.user; });
+    return loginEmail(phone, password);
   }
 
   function logout() {
@@ -981,6 +1032,8 @@
     on: on, emit: emit, theme: function () { return theme; }, applyTheme: applyTheme, toggleTheme: toggleTheme,
     esc: esc, https: https, fmt: fmt, ago: ago, bigNum: bigNum, parseInterval: parseInterval, http: http,
     register: register, login: login, logout: logout, refreshMe: refreshMe, user: currentUser,
+    emailCode: emailCode, registerEmail: registerEmail, loginEmail: loginEmail,
+    loginEmailCode: loginEmailCode, passwordStrength: passwordStrength,
     ncm: ncm, mapNcmSong: mapNcmSong, findArtistId: findArtistId, findAlbumId: findAlbumId,
     artistInfo: artistInfo, artistAlbums: artistAlbums, albumInfo: albumInfo, qqSearch: qqSearch, qqRepair: qqRepair, qqDebug: qqDebug, qqPlaylists: qqPlaylists, qqPlaylistSongs: qqPlaylistSongs, qqUin: qqUin, songURL: songURL,
     topPlaylists: topPlaylists, newSongs: newSongs, myPlaylists: myPlaylists,
