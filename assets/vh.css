@@ -247,7 +247,7 @@
   #player .pp1 .p-art{background:transparent}
   #player .pp1 .p-art img{
     transform:scale(.93);
-    transition:transform .6s cubic-bezier(.34,1.45,.64,1);
+    transition:transform .6s cubic-bezier(.34,1.45,.64,1),opacity .38s ease;
   }
   #player.playing .pp1 .p-art img{transform:scale(1)}
 
@@ -287,4 +287,19 @@
   #player #pPages{transition:none}
   #player.page1 .pp2 .p-seg,
   #player:not(.page1) .pp1 .p-meta{animation:none}
+}
+
+/* ---------- v7.8 封面切歌淡入 / 歌词点按反馈 ---------- */
+/* 默认不隐藏，仅切歌瞬间加 .cover-swap，避免旧脚本/异常时封面永久透明 */
+#player .p-art img{transition:opacity .38s ease}
+#player .p-art img.cover-swap{opacity:0}
+#player .lrc-line{border-radius:12px}
+#player .lrc-line.lrc-tap{animation:vhLrcTap .5s ease-out}
+@keyframes vhLrcTap{
+  0%{background:rgba(255,255,255,.14)}
+  100%{background:transparent}
+}
+@media (prefers-reduced-motion:reduce){
+  #player .p-art img{transition:none}
+  #player .lrc-line.lrc-tap{animation:none}
 }

@@ -606,9 +606,17 @@
     void art.offsetWidth;
     art.classList.add('art-in');
     setTimeout(function () { art.classList.remove('art-in'); }, 700);
-    img.onload = function () { art.classList.remove('noimg'); };
-    img.onerror = function () { art.classList.add('noimg'); };
-    if (s.cover) img.src = s.cover; else { img.removeAttribute('src'); }
+    if (s.cover) {
+      img.classList.add('cover-swap');
+      img.onload = function () { art.classList.remove('noimg'); img.classList.remove('cover-swap'); };
+      img.onerror = function () { art.classList.add('noimg'); img.classList.remove('cover-swap'); };
+      img.src = s.cover;
+      /* 缓存命中时 load 仍异步触发；此为同步完成兜底，避免一直停在透明态 */
+      if (img.complete && img.naturalWidth) { art.classList.remove('noimg'); img.classList.remove('cover-swap'); }
+    } else {
+      img.removeAttribute('src');
+      img.classList.remove('cover-swap');
+    }
     $('#pBg').style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : '';
     $$('#pBlobs i').forEach(function (b) { b.style.backgroundImage = s.cover ? 'url("' + s.cover + '")' : ''; });
     $('#pTrial').classList.remove('on');
@@ -801,13 +809,26 @@
       track.style.transition = 'none';
       track.style.transform = 'translate3d(0,' + (-lyrCur).toFixed(2) + 'px,0)';
     });
-    function up() {
+    function up(e) {
       if (!active) return;
       active = false;
       if (moved) {
         lyrDragging = false;
         lyrPauseUntil = Date.now() + 2600;
         if (lastLyrIdx >= 0 && lyrItems[lastLyrIdx]) lyrAlign(lyrItems[lastLyrIdx], false);
+      } else if (e && e.type === 'pointerup' && e.target && e.target.closest && window.App && App.setSeek) {
+        /* 轻点某行歌词：seek 到该行；拖动翻歌词不走这里 */
+        var line = e.target.closest('.lrc-line');
+        if (line && line.dataset.t != null) {
+          var t = parseFloat(line.dataset.t);
+          if (!isNaN(t)) {
+            App.setSeek(t);
+            line.classList.remove('lrc-tap');
+            void line.offsetWidth;
+            line.classList.add('lrc-tap');
+            setTimeout(function () { line.classList.remove('lrc-tap'); }, 480);
+          }
+        }
       }
     }
     box.addEventListener('pointerup', up);

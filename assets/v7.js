@@ -434,11 +434,75 @@
 
   /* ---------------- 5. Service Worker ---------------- */
   var SW = (function () {
+    var prompted = false;
+
+    /* 非阻塞「新版本已就绪」提示条：不自动刷新，避免打断正在播放的歌 */
+    function showUpdate() {
+      if (prompted || !d.body) return;
+      prompted = true;
+
+      var st = d.createElement('style');
+      st.textContent =
+        '#swUpd{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);' +
+        'transform:translate(-50%,-160%);z-index:2147483000;display:flex;align-items:center;gap:10px;' +
+        'max-width:calc(100vw - 28px);padding:8px 8px 8px 15px;border-radius:999px;' +
+        'background:rgba(18,20,28,.94);color:#fff;' +
+        'font:13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;' +
+        'box-shadow:0 12px 34px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);' +
+        'transition:transform .45s cubic-bezier(.22,.9,.3,1)}' +
+        '#swUpd.on{transform:translate(-50%,0)}' +
+        '#swUpd b{font-weight:600;white-space:nowrap}' +
+        '#swUpd button{border:0;cursor:pointer;font-family:inherit}' +
+        '#swUpd .ok{background:#fff;color:#111;border-radius:999px;padding:7px 15px;font-size:13px;font-weight:600}' +
+        '#swUpd .x{background:transparent;color:rgba(255,255,255,.58);font-size:18px;line-height:1;padding:4px 7px}';
+      d.head.appendChild(st);
+
+      var bar = d.createElement('div');
+      bar.id = 'swUpd';
+      bar.innerHTML = '<b>发现新版本</b><button class="ok" type="button">刷新</button>' +
+        '<button class="x" type="button" aria-label="稍后">×</button>';
+      d.body.appendChild(bar);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.add('on'); }); });
+
+      bar.querySelector('.ok').addEventListener('click', function () { w.location.reload(); });
+      bar.querySelector('.x').addEventListener('click', function () {
+        bar.classList.remove('on');
+        setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 420);
+      });
+    }
+
     function init() {
       if (!('serviceWorker' in navigator)) return;
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
       w.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+        /* 首次安装也会因 skipWaiting+claim 触发 controllerchange，用此标记区分「更新」 */
+        var wasControlled = !!navigator.serviceWorker.controller;
+        var refreshing = false;
+
+        navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
+          if (reg.waiting && navigator.serviceWorker.controller) showUpdate();
+          reg.addEventListener('updatefound', function () {
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', function () {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdate();
+            });
+          });
+          /* 长时间挂着 / 切回标签页时主动查一次更新 */
+          setInterval(function () { try { reg.update(); } catch (e) {} }, 3600000);
+          d.addEventListener('visibilitychange', function () {
+            if (!d.hidden) { try { reg.update(); } catch (e) {} }
+          });
+        }).catch(function () {});
+
+        var ctrl = navigator.serviceWorker;
+        if (ctrl) {
+          ctrl.addEventListener('controllerchange', function () {
+            if (!wasControlled || refreshing) return;
+            refreshing = true;
+            showUpdate();
+          });
+        }
       });
     }
     return { init: init };
