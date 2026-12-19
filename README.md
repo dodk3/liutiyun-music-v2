@@ -69,6 +69,8 @@ manifest.webmanifest     # PWA 安装配置
 
 本项目由作者提出需求、产品方向与交互设计，并使用 AI 编程助手辅助完成部分代码生成、问题调试和文档整理；最终功能与展示内容由作者确认。
 
+主要辅助工具与技术包括：豆包 AI 编程助手、Git/GitHub、GitHub Pages、Playwright/Chromium 自动化截图与回归、Python 本地静态服务；账号服务端使用 Go 开发并部署在 Tiana Cloud。
+
 ## 说明
 
 - 本仓库关闭 Issues、Discussions、Wiki 和 Projects，仅作为作品展示。
