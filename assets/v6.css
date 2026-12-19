@@ -202,11 +202,16 @@
 #player .bt-chip svg{width:14px;height:14px;flex:none;opacity:.85}
 #player .bt-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* ===== 手机端：歌词/评论胶囊下移一行，避免与顶栏按钮重叠 ===== */
+/* ===== 横向溢出防线：禁止整页被 200% 宽的滑动容器带偏 ===== */
+html,body{overflow-x:hidden!important;max-width:100vw}
+#app{overflow-x:clip!important}
+#player{position:fixed!important;inset:0!important;overflow:clip!important;overflow-clip-margin:0}
+
+/* ===== 手机端：评论模式下胶囊下移一行，避开顶栏按钮 ===== */
 @media (max-width:819px){
-  #player .pp2 > .p-seg{
-    margin-top:46px!important;margin-left:2px!important;
-    align-self:flex-start!important;position:relative;z-index:45;
+  #player.is-cmt .p-seg{
+    position:static!important;align-self:flex-start!important;
+    margin:46px 0 10px 2px!important;z-index:55;
   }
-  #player .pp2{padding-top:0!important}
+  #player.is-cmt .pp2 .p-body{padding-top:0}
 }

@@ -1150,8 +1150,8 @@
     var seg = $('#pSeg'), top = $('.p-top'), pp2 = $('.pp2');
     if (!seg || !top || !pp2) return;
     var wide = window.innerWidth >= 820;
-    if (wide && seg.parentNode !== top) top.insertBefore(seg, top.firstChild);
-    else if (!wide && seg.parentNode === top) pp2.insertBefore(seg, pp2.firstChild);
+    if (wide) { if (seg.parentNode !== top) top.insertBefore(seg, top.firstChild); }
+    else { if (seg.parentNode !== pp2) pp2.insertBefore(seg, pp2.firstChild); }
   }
   window.addEventListener('resize', function () { segDock(); layoutTop(); });
 
