@@ -1,7 +1,7 @@
 /* 流体云音乐 · 离线外壳
    策略：页面与脚本「网络优先 + 缓存兜底」，图片字体「缓存优先」。
    这样断网能开，联网永远拿最新，不会被旧缓存卡住版本。 */
-var CACHE = 'liuti-v7-59';
+var CACHE = 'liuti-v7-60';
 var SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ var SHELL = [
   './assets/fx.css',
   './assets/v6.css',
   './assets/v7.css',
+  './assets/vh.css',
   './assets/app-core.js',
   './assets/app-ui.js',
   './assets/boot.js',
