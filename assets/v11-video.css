@@ -478,25 +478,7 @@
   line-height: 1.45;
 }
 
-/* 活力四射：白色舞台光束层 */
-#player #lyrBox {
-  position: relative;
-  z-index: 2;
-}
-.v11-fx-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  mix-blend-mode: screen;
-}
-.v11-light-cv {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
+/* 活力四射：专辑色液态流光层 */
 .ls-test {
   margin-left: auto;
   height: 26px;
@@ -510,29 +492,29 @@
   cursor: pointer;
 }
 .ls-test:active { transform: scale(.94); }
-#player.v11-climax .v11-fx-layer {
-  animation: v11FxWindow 5s cubic-bezier(.22,.8,.28,1) both;
+#pWash .v11-flow-cv {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: .92;
 }
 #player.v11-climax #lyrTrack .lrc-line.on .content {
-  animation: v11LyricGlow 1.08s ease-in-out infinite;
-}
-@keyframes v11FxWindow {
-  0% { opacity: 0; }
-  12% { opacity: 1; }
-  70% { opacity: .88; }
-  100% { opacity: 0; }
+  animation: v11LyricGlow 1.18s ease-in-out infinite;
 }
 @keyframes v11LyricGlow {
   0%, 100% {
-    text-shadow: 0 0 18px rgba(255,255,255,.22), 0 0 42px rgba(255,255,255,.12);
+    text-shadow: 0 0 16px rgba(255,255,255,.18), 0 0 42px rgba(120,170,255,.10);
   }
   50% {
-    text-shadow: 0 0 26px rgba(255,255,255,.68), 0 0 72px rgba(255,255,255,.28);
+    text-shadow: 0 0 24px rgba(255,255,255,.48), 0 0 64px rgba(120,170,255,.24);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #player.v11-climax .v11-fx-layer,
-  #player.v11-climax .v11-light-cv,
+  #player.v11-climax .v11-flow-cv,
   #player.v11-climax #lyrTrack .lrc-line.on .content { animation: none !important; }
-  .v11-fx-layer { display: none; }
+  .v11-flow-cv { display: none; }
 }

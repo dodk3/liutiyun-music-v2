@@ -22,15 +22,11 @@
   }
   player.appendChild(root);
 
-  var fxLayer = document.createElement('div');
-  fxLayer.className = 'v11-fx-layer';
-  fxLayer.setAttribute('aria-hidden', 'true');
   var lightCanvas = document.createElement('canvas');
-  lightCanvas.className = 'v11-light-cv';
+  lightCanvas.className = 'v11-flow-cv';
   lightCanvas.setAttribute('aria-hidden', 'true');
-  fxLayer.appendChild(lightCanvas);
-  var slideLyr = document.getElementById('slideLyr');
-  if (slideLyr) slideLyr.appendChild(fxLayer);
+  var flowHost = document.getElementById('pWash') || player;
+  flowHost.appendChild(lightCanvas);
 
   var levels = new Array(BAR_COUNT).fill(0.16);
   var raf = 0;
@@ -305,7 +301,11 @@
         var info = getAnalyserData();
         if (info) {
           var sm = sampleBins(info);
-          if (sm && sm.max > 0.03) { e = sm.avg; real = true; }
+          if (sm && sm.max > 0.03) {
+            e = sm.avg;
+            real = true;
+            readEnergy.bars = sm.bars;
+          }
         }
       } catch (err) {}
 
@@ -313,6 +313,11 @@
         e = 0.27 +
           0.15 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.65), 3) +
           0.055 * Math.sin(t * 9.4) * Math.sin(t * 3.1);
+        var pseudo = [];
+        for (var pi = 0; pi < 64; pi++) {
+          pseudo.push(0.22 + 0.52 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + pi * 0.43), 2.2));
+        }
+        readEnergy.bars = pseudo;
       }
       energy += (e - energy) * (e > energy ? 0.30 : 0.12);
       energyAvg += ((real ? e : 0.31) - energyAvg) * 0.035;
@@ -321,36 +326,66 @@
       return Math.max(0, Math.min(1, energy * 0.92 + flash * 0.22));
     }
 
-    function cone(x, y, len, topW, bottomW, alpha, blur, angle) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      if (blur && 'filter' in ctx) ctx.filter = 'blur(' + blur + 'px)';
-      var g = ctx.createLinearGradient(0, 0, 0, len);
-      g.addColorStop(0, 'rgba(255,255,255,' + alpha.toFixed(3) + ')');
-      g.addColorStop(0.16, 'rgba(255,255,255,' + (alpha * 0.52).toFixed(3) + ')');
-      g.addColorStop(0.52, 'rgba(255,255,255,' + (alpha * 0.16).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(-topW / 2, 0);
-      ctx.lineTo(topW / 2, 0);
-      ctx.lineTo(bottomW / 2, len);
-      ctx.lineTo(-bottomW / 2, len);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+    function themeColor(name, fallback) {
+      var raw = '';
+      try { raw = getComputedStyle(player).getPropertyValue(name) || ''; } catch (e) {}
+      var hex = raw.match(/#([0-9a-f]{3}|[0-9a-f]{6})/i);
+      if (hex) {
+        var h = hex[1];
+        if (h.length === 3) h = h.split('').map(function (x) { return x + x; }).join('');
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+      }
+      var nums = raw.match(/\d+/g);
+      if (nums && nums.length >= 3) return [Number(nums[0]), Number(nums[1]), Number(nums[2])];
+      return fallback;
     }
 
-    function lamp(x, y, radius, alpha) {
-      var g = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      g.addColorStop(0, 'rgba(255,255,255,' + alpha.toFixed(3) + ')');
-      g.addColorStop(0.28, 'rgba(255,255,255,' + (alpha * 0.34).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
+    function rgba(c, a) {
+      return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')';
+    }
+
+    function coverCenter() {
+      var host = lightCanvas.parentElement || player;
+      var hr = host.getBoundingClientRect();
+      var art = document.getElementById('pArt');
+      if (art) {
+        var r = art.getBoundingClientRect();
+        var visible = r.width > 24 && r.height > 24 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W;
+        if (visible) {
+          return {
+            x: r.left - hr.left + r.width / 2,
+            y: r.top - hr.top + r.height / 2,
+            r: Math.max(r.width, r.height) * 0.62,
+            visible: true
+          };
+        }
+      }
+      return { x: W / 2, y: H * 0.22, r: Math.min(W, H) * 0.16, visible: false };
+    }
+
+    function drawLiquidWaves(t, e, env, c1, c2) {
+      var rows = W < 820 ? 4 : 3;
+      for (var row = 0; row < rows; row++) {
+        var baseY = H * (0.20 + row * 0.19);
+        var amp = (14 + 22 * e) * (W < 820 ? 1 : 1.25);
+        ctx.beginPath();
+        for (var x = -30; x <= W + 30; x += 26) {
+          var y = baseY +
+            Math.sin(x * 0.0075 + t * (1.05 + row * 0.13) + row * 1.9) * amp +
+            Math.sin(x * 0.017 - t * 1.7 + row) * amp * 0.28;
+          if (x === -30) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        var g = ctx.createLinearGradient(0, 0, W, 0);
+        var col = row % 2 ? c1 : c2;
+        g.addColorStop(0, rgba(col, 0));
+        g.addColorStop(0.22, rgba(col, 0.16 * env));
+        g.addColorStop(0.5, 'rgba(255,255,255,' + (0.19 * env * (0.55 + e)).toFixed(3) + ')');
+        g.addColorStop(0.78, rgba(col, 0.16 * env));
+        g.addColorStop(1, rgba(col, 0));
+        ctx.strokeStyle = g;
+        ctx.lineWidth = (1.25 + row * 0.5) * (0.7 + e * 0.7);
+        ctx.stroke();
+      }
     }
 
     function draw(now) {
@@ -362,48 +397,83 @@
       resize();
       if (!W || !H) return;
       var t = (now - startAt) / 1000;
+      if (t > 5.2) { stop(); return; }
       var e = readEnergy(t);
+      var env = Math.min(1, t / 0.55, (5 - t) / 0.75);
+      env = Math.max(0, env);
+      var c1 = themeColor('--c1', [92, 132, 255]);
+      var c2 = themeColor('--c2', [72, 220, 214]);
 
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
 
-      var floor = ctx.createRadialGradient(W / 2, H * 1.06, 8, W / 2, H * 1.06, W * 0.58);
-      floor.addColorStop(0, 'rgba(255,255,255,' + (0.08 + e * 0.13).toFixed(3) + ')');
-      floor.addColorStop(0.55, 'rgba(255,255,255,' + (0.025 + e * 0.04).toFixed(3) + ')');
-      floor.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = floor;
-      ctx.fillRect(0, 0, W, H);
+      /* 低饱和专辑色液态光晕，缓慢漂移并随能量呼吸。 */
+      for (var i = 0; i < 5; i++) {
+        var col = i % 2 ? c1 : c2;
+        var bx = W * (0.18 + 0.64 * (0.5 + 0.5 * Math.sin(t * 0.22 + i * 1.71)));
+        var by = H * (0.20 + 0.60 * (0.5 + 0.5 * Math.cos(t * 0.18 + i * 2.13)));
+        var br = Math.min(W, H) * (0.30 + 0.10 * e + 0.035 * Math.sin(t * 1.4 + i));
+        var bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+        bg.addColorStop(0, rgba(col, (0.13 + 0.12 * e) * env));
+        bg.addColorStop(0.48, rgba(col, 0.06 * env));
+        bg.addColorStop(1, rgba(col, 0));
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+      }
 
-      beams.forEach(function (b) {
-        var sway = Math.sin(t * b.speed + b.phase) * b.sweep +
-          Math.sin(t * b.speed * 1.73 + b.phase * 0.7) * b.sweep * 0.22;
-        var flicker = 0.86 + 0.14 * Math.sin(t * 16.5 + b.phase) * Math.sin(t * 6.1 + b.phase);
-        var power = b.alpha * flicker * (0.30 + 0.82 * e);
-        var angle = b.angle + sway;
-        var x = b.x * W;
-        var y = -H * 0.13;
-        var len = H * 1.48;
-        var spread = b.width * (0.84 + 0.18 * e + 0.05 * Math.sin(t * 2 + b.phase));
+      var cc = coverCenter();
 
-        cone(x, y, len, b.top * 1.8, spread * 1.28, power * 0.20, 11, angle);
-        cone(x, y, len, b.top, spread, power * 0.38, 4.5, angle);
-        cone(x, y, len * 0.96, b.top * 0.55, spread * 0.34, power * 0.68, 1.2, angle);
+      if (cc.visible) {
+        var baseR = cc.r * (1.02 + 0.025 * e);
 
-        var lx = x + Math.sin(angle) * H * 0.13;
-        lamp(lx, 2, 30 + e * 22, power * 0.78);
-      });
+        /* 封面外圈扩散涟漪。 */
+        for (var k = 0; k < 4; k++) {
+          var age = (t * (0.30 + 0.20 * e) + k / 4) % 1;
+          var rr = baseR * (1 + age * (W < 820 ? 0.72 : 1.05));
+          var alpha = (1 - age) * (0.10 + 0.24 * e) * env;
+          ctx.beginPath();
+          ctx.arc(cc.x, cc.y, rr, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+          ctx.lineWidth = 1.1 + 2.2 * (1 - age);
+          ctx.stroke();
+        }
 
-      dust.forEach(function (p) {
-        p.y -= p.vy * 0.016;
-        if (p.y < -0.03) { p.y = 1.03; p.x = Math.random(); }
-        var x = (p.x + Math.sin(t * 0.7 + p.ph) * 0.008) * W;
-        var y = p.y * H;
-        var a = p.a * (0.65 + 0.35 * Math.sin(t * 2.2 + p.ph)) * (0.55 + e);
-        ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, Math.min(0.34, a)).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(x, y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
+        /* 环形频谱：真实频域不可用时使用平滑律动兜底。 */
+        var bars = readEnergy.bars;
+        var N = 72;
+        ctx.save();
+        ctx.translate(cc.x, cc.y);
+        ctx.rotate(t * 0.055);
+        for (var b = 0; b < N; b++) {
+          var v = bars && bars.length ? bars[Math.floor(b / N * bars.length)] : 0.35;
+          v = Math.max(0.08, Math.min(1, v * (0.75 + e * 0.7)));
+          var a0 = b / N * Math.PI * 2;
+          var inner = baseR + 12;
+          var outer = inner + 5 + v * (W < 820 ? 18 : 27);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+          ctx.lineTo(Math.cos(a0) * outer, Math.sin(a0) * outer);
+          ctx.strokeStyle = 'rgba(255,255,255,' + ((0.16 + 0.34 * v) * env).toFixed(3) + ')';
+          ctx.lineWidth = W < 820 ? 1.25 : 1.65;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        /* 两圈反向流动的弧形高光。 */
+        for (var j = 0; j < 2; j++) {
+          var ar = baseR + 42 + j * 20;
+          var start = t * (j ? -0.42 : 0.34) + j * 1.7;
+          ctx.beginPath();
+          ctx.arc(cc.x, cc.y, ar, start, start + Math.PI * (1.05 + 0.25 * e));
+          ctx.strokeStyle = 'rgba(255,255,255,' + ((0.10 + 0.16 * e) * env).toFixed(3) + ')';
+          ctx.lineWidth = 2.2 + j;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+      } else {
+        drawLiquidWaves(t, e, env, c1, c2);
+      }
 
       ctx.globalCompositeOperation = 'source-over';
     }
