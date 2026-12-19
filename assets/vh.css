@@ -240,10 +240,51 @@
   }
 }
 
+/* ---------- 手机播放页转场动效（PC 宽屏双栏不启用） ---------- */
+@media (max-width:819px){
+  /* 封面随播放/暂停弹性缩放；作用在内层 img，避免与外层位移/入场 transform 冲突。
+     外层底色透明，缩小后透出播放器背景而不是一圈深色卡片框。 */
+  #player .pp1 .p-art{background:transparent}
+  #player .pp1 .p-art img{
+    transform:scale(.93);
+    transition:transform .6s cubic-bezier(.34,1.45,.64,1);
+  }
+  #player.playing .pp1 .p-art img{transform:scale(1)}
+
+  /* 封面 ↔ 歌词横滑：更接近 iOS 的减速曲线 */
+  #player #pPages{
+    transition:transform .5s cubic-bezier(.32,.72,0,1);
+  }
+
+  /* 进入歌词页：分段开关轻淡入（歌词本体已有 lyr-in 入场） */
+  #player.page1 .pp2 .p-seg{
+    animation:vhSegIn .5s cubic-bezier(.22,.8,.3,1) .06s both;
+  }
+  /* 返回封面：标题信息轻淡入 */
+  #player:not(.page1) .pp1 .p-meta{
+    animation:vhMetaIn .5s cubic-bezier(.22,.8,.3,1) both;
+  }
+  #player #lyrTrack.lyr-in{
+    animation-timing-function:cubic-bezier(.25,.1,.25,1);
+  }
+  @keyframes vhSegIn{
+    from{opacity:0;transform:translateY(-8px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  @keyframes vhMetaIn{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+}
+
 /* 尊重减弱动效偏好 */
 @media (prefers-reduced-motion:reduce){
   #player .lrc-line,
   #player .lrc-line .content,
   #player .seek .fill,
-  #player .playbtn{transition:none}
+  #player .playbtn,
+  #player .pp1 .p-art img,
+  #player #pPages{transition:none}
+  #player.page1 .pp2 .p-seg,
+  #player:not(.page1) .pp1 .p-meta{animation:none}
 }
