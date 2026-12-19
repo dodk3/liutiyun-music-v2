@@ -40,6 +40,20 @@
     var end = nextStart(active);
     if (isNaN(end) || end <= start) end = start + 6.5;
 
+    var words = active.querySelectorAll('.yrc-word');
+    if (words.length) {
+      /* 逐字模式：每个字按自身起止时间填充 */
+      words.forEach(function (wd) {
+        var wt = parseFloat(wd.dataset.wt);
+        var dur = parseFloat(wd.dataset.wd) || 0.3;
+        var wp = (eff - wt) / dur;
+        wp = wp < 0 ? 0 : (wp > 1 ? 1 : wp);
+        wd.style.setProperty('--wp', wp.toFixed(3));
+      });
+      active.style.removeProperty('--p');
+      return;
+    }
+
     var p = (eff - start) / (end - start);
     p = p < 0 ? 0 : (p > 1 ? 1 : p);
     active.style.setProperty('--p', p.toFixed(3));

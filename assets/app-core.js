@@ -715,6 +715,25 @@
     });
     return out.sort(function (a, b) { return a.t - b.t; });
   }
+  /* 网易云逐字 YRC：[行起ms,行时长ms](字起ms,字时长ms,0)文本… */
+  function parseYRC(txt) {
+    var out = [];
+    String(txt || '').split(/\r?\n/).forEach(function (ln) {
+      var lm = ln.match(/^\s*\[(\d+),(\d+)\](.*)$/);
+      if (!lm) return;
+      var t = Number(lm[1]) / 1000, dur = Number(lm[2]) / 1000;
+      var rest = lm[3] || '', words = [], s = '';
+      var re = /\((\d+),(\d+),\d+\)([^(]*)/g, m;
+      while ((m = re.exec(rest))) {
+        var wt = Number(m[1]) / 1000, wd = Math.max(0.05, Number(m[2]) / 1000);
+        var ws = (m[3] || '').replace(/\s+/g, ' ');
+        if (ws) { words.push({ t: wt, d: wd, s: ws }); s += ws; }
+      }
+      s = s.trim();
+      if (s) out.push({ t: t, dur: dur, s: s, w: words.length ? words : null });
+    });
+    return out.sort(function (a, b) { return a.t - b.t; });
+  }
   /* 按时间戳给主歌词行贴副行（翻译/罗马音），±0.4s 容差 */
   function attachSub(main, sub, field) {
     if (!main.length || !sub.length) return;
@@ -736,13 +755,15 @@
       : ncm('/lyric', { id: song.id }).then(function (j) {
           return {
             main: (j.lrc && j.lrc.lyric) || '',
+            yrc: (j.yrc && j.yrc.lyric) || '',
             tr: (j.tlyric && j.tlyric.lyric) || '',
             ro: (j.romalrc && j.romalrc.lyric) || ''
           };
         });
     job.then(function (d) {
       if (lyricFor !== song.id + song.src) return;
-      var main = parseLRC(d.main);
+      var yrc = parseYRC(d.yrc);
+      var main = yrc.length ? yrc : parseLRC(d.main);
       if (d.tr) attachSub(main, parseLRC(d.tr), 'tr');
       if (d.ro) attachSub(main, parseLRC(d.ro), 'ro');
       lyr = main;

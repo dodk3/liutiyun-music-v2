@@ -903,7 +903,7 @@
       if (LYRIC_CREDIT.test(t)) return;
       if (t === last) return;
       last = t;
-      out.push({ t: l.t, s: t, tr: l.tr || '', ro: l.ro || '' });
+      out.push({ t: l.t, s: t, tr: l.tr || '', ro: l.ro || '', w: Array.isArray(l.w) ? l.w : null });
     });
     return out;
   }
@@ -930,7 +930,15 @@
         var sub = '';
         if (lyrSet.roma && l.ro && l.ro !== l.s && l.ro !== l.tr) sub += '<div class="content-sub ro">' + esc(l.ro) + '</div>';
         if (lyrSet.trans && l.tr && l.tr !== l.s) sub += '<div class="content-sub tr">' + esc(l.tr) + '</div>';
-        return '<div class="lrc-line" data-t="' + l.t + '"><div class="content"><span class="content-text">' + esc(l.s || '♪') + '</span>' + sub + '</div></div>';
+        var body;
+        if (l.w && l.w.length) {
+          body = l.w.map(function (w) {
+            return '<span class="yrc-word" data-wt="' + w.t + '" data-wd="' + w.d + '">' + esc(w.s) + '</span>';
+          }).join('');
+        } else {
+          body = esc(l.s || '♪');
+        }
+        return '<div class="lrc-line' + (l.w && l.w.length ? ' is-yrc' : '') + '" data-t="' + l.t + '"><div class="content"><span class="content-text">' + body + '</span>' + sub + '</div></div>';
       }).join('');
       lyrItems = $$('#lyrTrack .lrc-line');
       lyrKey = key; lastLyrIdx = -2; lyrCur = 0; lyrPlaced = false;
