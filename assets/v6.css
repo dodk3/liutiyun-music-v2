@@ -201,3 +201,12 @@
 #player .bt-chip[hidden]{display:none!important}
 #player .bt-chip svg{width:14px;height:14px;flex:none;opacity:.85}
 #player .bt-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== 手机端：歌词/评论胶囊下移一行，避免与顶栏按钮重叠 ===== */
+@media (max-width:819px){
+  #player .pp2 > .p-seg{
+    margin-top:46px!important;margin-left:2px!important;
+    align-self:flex-start!important;position:relative;z-index:45;
+  }
+  #player .pp2{padding-top:0!important}
+}
