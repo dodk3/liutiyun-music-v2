@@ -1,7 +1,7 @@
 /* 流体云音乐 · 离线外壳
    策略：页面与脚本「网络优先 + 缓存兜底」，图片字体「缓存优先」。
    这样断网能开，联网永远拿最新，不会被旧缓存卡住版本。 */
-var CACHE = 'liuti-v7-65';
+var CACHE = 'liuti-v7-66';
 var SHELL = [
   './',
   './index.html',
@@ -22,7 +22,12 @@ var SHELL = [
   './assets/v7.js',
   './assets/cloud.js',
   './assets/room.js',
-  './assets/log.js'
+  './assets/log.js',
+  './manifest.webmanifest',
+  './assets/icon.svg',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', function (e) {
@@ -47,7 +52,22 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  if (url.origin !== location.origin) return;          // 音频/接口走原逻辑
+  if (url.origin !== location.origin) {
+    /* 网易云封面统一拉 500px 缩略图省流量；QQ 源/音频/接口不动，异常回退原图 */
+    if (req.destination === 'image' &&
+        /(^|\.)music\.126\.net$/.test(url.hostname) &&
+        !/[?&](param|imageView)=/.test(url.search)) {
+      var thumbURL = new URL(req.url);
+      thumbURL.searchParams.set('param', '500y500');
+      e.respondWith(
+        fetch(thumbURL.toString(), { mode: 'no-cors' })
+          .then(function (r) { return (r && (r.ok || r.type === 'opaque')) ? r : fetch(req); })
+          .catch(function () { return fetch(req); })
+      );
+      return;
+    }
+    return;                                            // 其余跨域走原逻辑
+  }
   if (/\.(mp3|m4a|flac|aac|ogg|wav)$/i.test(url.pathname)) return;
 
   var isDoc = req.mode === 'navigate' || /\.(html|js|css|json)$/i.test(url.pathname);
