@@ -1551,6 +1551,18 @@
     App.on('meta', function () { paintBadges(''); });
     App.on('error', function (m) {
       var t = String((m && m.message) || m || '');
+      if (m && m.netFail) {
+        /* 断流重试耗尽：只留底部一行轻提示，不弹红框；内核会自动切下一首 */
+        var pnN = $('#pNote'), pnTx = $('#pNoteTxt');
+        if (pnTx) pnTx.textContent = m.fatal ? '网络不稳定，点播放器重试' : '连接不稳定，已切下一首';
+        if (pnN) { pnN.classList.add('on'); clearTimeout(pNoteTimer); pNoteTimer = setTimeout(function () { pnN.classList.remove('on'); }, 5000); }
+        paintBadges(m.fatal ? '播放失败' : '');
+        if (m.fatal) {
+          var peF = $('#pErr');
+          if (peF && App.current()) peF.classList.add('on');
+        }
+        return;
+      }
       if (m && m.needQQ) {
         /* QQ 没登录：直接把扫码卡片弹出来，扫完自动续播 */
         pendingQQPlay = App.S.qi;

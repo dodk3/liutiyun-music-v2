@@ -8,12 +8,12 @@ src = (root / 'index.html').read_text(encoding='utf-8')
 out = src
 out = out.replace('<html lang="zh-CN" data-theme="dark">',
                   '<html lang="zh-CN" data-theme="dark" data-skin="pro">', 1)
-out = out.replace('<title>流体云音乐 V4</title>', '<title>流体云 Pro · 沉浸</title>', 1)
+out = re.sub(r'<title>流体云音乐[^<]*</title>', '<title>流体云 Pro · 沉浸</title>', out, count=1)
 out = out.replace('<meta name="build" content="', '<meta name="build" content="pro-', 1)
-out = out.replace('<link rel="stylesheet" href="assets/wide.css?v=34">',
-                  '<link rel="stylesheet" href="assets/wide.css?v=34">\n<link rel="stylesheet" href="assets/pro.css?v=34">', 1)
+# pro.css 与 PRO 品牌字样由 index.html 内联脚本在 data-skin="pro" 时自举注入，
+# 这里不再静态替换，避免版本号/品牌改版后匹配串过期。
 # Pro 固定深色：不跟随系统浅色
 out = out.replace('<body>', '<body class="skin-pro">', 1)
-out = out.replace('流体云<small>V4</small>', '流体云<small>PRO</small>', 1)
+out = re.sub(r'流体云<small>[^<]*</small>', '流体云<small>PRO</small>', out, count=1)
 (root / 'pro.html').write_text(out, encoding='utf-8')
 print('pro.html generated', len(out), 'bytes')
