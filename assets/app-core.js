@@ -462,6 +462,7 @@
     if (i >= S.queue.length) i = 0;
     var s = S.queue[i]; if (!s) return;
     S.qi = i; S.trial = false; S.cap = 0; S.trialEnded = false; S.br = 0; S.retryQQ = 0;
+    S.netRetry = 0; S.stallRetry = 0;
     var token = ++PLAY_TOKEN;
     emit('song', s);
     try {
@@ -482,6 +483,7 @@
     srcOf(s).then(function (r) {
       if (token !== PLAY_TOKEN) return;
       S.trial = !!r.trial; S.cap = r.cap || 0; S.trialEnded = false; S.br = r.br || 0; S.note = r.note || '';
+      audio._tok = token;
       audio.src = r.url;
       audio.volume = S.vol;
       var p = audio.play();
@@ -535,41 +537,87 @@
     }
     emit('time', { t: t, d: d });
   });
-  audio.addEventListener('play', function () { S.playing = true; emit('playing', true); });
+  audio.addEventListener('play', function () { S.playing = true; S.failStreak = 0; emit('playing', true); });
   audio.addEventListener('pause', function () { S.playing = false; emit('playing', false); });
   audio.addEventListener('ended', function () { next(true); });
-  /* QQ 取流偶发 403/空流：换新 vkey 自动重试一次，失败再报错 */
+  /* 重新取流并从原进度续播（vkey 过期 / 断流都走这里） */
+  function freshReload(s, token, seekTo) {
+    delete urlCache[s.src + ':' + s.id];
+    emit('loading', true);
+    return songURL(s).then(function (r) {
+      if (token !== PLAY_TOKEN) return;
+      S.trial = !!r.trial; S.cap = r.cap || 0; S.br = r.br || 0; S.note = r.note || '';
+      var resume = seekTo && seekTo > 3 ? seekTo : 0;
+      var onMeta = function () {
+        audio.removeEventListener('loadedmetadata', onMeta);
+        if (resume && isFinite(audio.duration) && resume < audio.duration - 1) {
+          try { audio.currentTime = resume; } catch (e) {}
+        }
+      };
+      audio.addEventListener('loadedmetadata', onMeta);
+      audio._tok = token;
+      audio.src = r.url + (r.url.indexOf('?') > -1 ? '&' : '?') + '_r=' + Date.now();
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () { emit('needtap'); });
+      emit('loading', false);
+      emit('meta');
+    });
+  }
+
+  var skipTimer = 0;
+  function giveUpSkip(s) {
+    emit('loading', false);
+    S.failStreak = (S.failStreak || 0) + 1;
+    /* 连续 3 首都失败：多半是网络断了，停止跳歌，避免列表被瞬间跳空 */
+    if (S.failStreak >= 3) {
+      emit('error', { netFail: true, fatal: true, message: '网络连接不稳定，已停止自动切歌，点播放器重试' });
+      return;
+    }
+    emit('error', { netFail: true, message: '连接不稳定，自动切下一首' });
+    clearTimeout(skipTimer);
+    var token = PLAY_TOKEN;
+    skipTimer = setTimeout(function () {
+      if (token === PLAY_TOKEN) next(false);
+    }, 1200);
+  }
+
+  /* 音频元素报错（403/断流/解码）：换新地址最多重试 2 次，再失败轻提示并跳过 */
   audio.addEventListener('error', function () {
-    if (!audio.src) return;
+    if (!audio.src || audio._tok !== PLAY_TOKEN) return;
+    var code = audio.error ? audio.error.code : 0;
+    if (code === 1) return; /* MEDIA_ERR_ABORTED：切歌主动中断 */
     var s = current();
-    if (s && s.src === 'qq' && !S.retryQQ) {
-      S.retryQQ = 1;
-      emit('loading', true);
+    if (!s) return;
+    S.netRetry = (S.netRetry || 0) + 1;
+    if (S.netRetry <= 2) {
       var token = PLAY_TOKEN;
-      var key = 'qq:' + s.id;
-      delete urlCache[key];
-      songURL(s).then(function (r) {
+      var seekTo = audio.currentTime || 0;
+      freshReload(s, token, seekTo).catch(function (e) {
         if (token !== PLAY_TOKEN) return;
-        S.trial = !!r.trial; S.cap = r.cap || 0; S.br = r.br || 0; S.note = r.note || '';
-        audio.src = r.url + (r.url.indexOf('?') > -1 ? '&' : '?') + '_retry=' + Date.now();
-        var p = audio.play();
-        if (p && p.catch) p.catch(function () { emit('needtap'); });
+        /* 取流阶段就被拒（会员/版权）：按原错误文案走，不自动跳 */
         emit('loading', false);
-        emit('meta');
-      }).catch(function (e) {
-        if (token !== PLAY_TOKEN) return;
-        emit('loading', false);
-        emit('error', (e && e.message) || 'QQ 取流失败，换一首试试');
+        emit('error', (e && e.needQQ) ? e : ((e && e.message) || '播放失败'));
       });
       return;
     }
-    /* QQ 只放 QQ：不切网易云同名曲，直接告诉用户这首放不了 */
-    if (s && s.src === 'qq') {
-      emit('loading', false);
-      emit('error', '这首在 QQ 音乐没有可播放的地址，换一首试试');
-      return;
-    }
-    emit('error', '音频加载失败，试试下一首');
+    giveUpSkip(s);
+  });
+
+  /* 播放中卡住（stalled 且缓冲不足）：每首歌最多自愈一次，从原进度重连 */
+  var stallTimer = 0;
+  audio.addEventListener('stalled', function () {
+    var s = current();
+    if (!s || audio.paused || S.trialEnded) return;
+    if (S.stallRetry || S.netRetry > 0) return;
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(function () {
+      if (audio.paused || audio.readyState >= 3 || S.stallRetry) return;
+      if (PLAY_TOKEN !== audio._tok) return;
+      S.stallRetry = 1;
+      var token = PLAY_TOKEN;
+      var seekTo = audio.currentTime || 0;
+      freshReload(s, token, seekTo).catch(function () {});
+    }, 2500);
   });
 
   function setupMedia(s) {

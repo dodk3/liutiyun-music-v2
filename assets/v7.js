@@ -68,9 +68,16 @@
         case 'KeyF':
           playing() ? closeP() : openP(); e.preventDefault(); break;
         case 'KeyL': {
-          var n = ((App.S.loop || 0) + 1) % 3;
-          App.setLoop(n);
-          toast(['顺序播放', '单曲循环', '随机播放'][n]);
+          var modes = [
+            { k: 'seq', n: '顺序播放' },
+            { k: 'one', n: '单曲循环' },
+            { k: 'rand', n: '随机播放' }
+          ];
+          var li = 0;
+          for (var mi = 0; mi < modes.length; mi++) if (modes[mi].k === App.S.loop) { li = mi; break; }
+          var next2 = modes[(li + 1) % modes.length];
+          App.setLoop(next2.k);
+          toast(next2.n);
           e.preventDefault(); break;
         }
         case 'KeyM':
@@ -143,24 +150,59 @@
         Promise.resolve(App.songURL ? App.songURL(s) : null).catch(function () {});
       } catch (e) {}
     }
+    var lastSave = 0;
+    function savePos() {
+      try {
+        var s = App.current();
+        if (!s || !a.currentTime || a.currentTime < 3) return;
+        localStorage.setItem('fc7.pos', JSON.stringify({ id: s.id, src: s.src || '', t: a.currentTime, ts: Date.now() }));
+      } catch (e) {}
+    }
+    /* 进度记忆：只恢复「上一次退出前」保存的位置，本次会话内手动重播不跳转 */
+    var bootAt = Date.now();
+    var restoredKey = '';
+    function clearPos(id) {
+      try {
+        var p = JSON.parse(localStorage.getItem('fc7.pos') || 'null');
+        if (p && (!id || p.id === id)) localStorage.removeItem('fc7.pos');
+      } catch (e) {}
+    }
+    function maybeRestore(s) {
+      if (!s) return;
+      var key = s.id + ':' + (s.src || '');
+      if (restoredKey === key) return;
+      var pos = null;
+      try { pos = JSON.parse(localStorage.getItem('fc7.pos') || 'null'); } catch (e) {}
+      if (!pos || pos.id !== s.id || !(pos.t >= 5)) return;
+      if ((pos.ts || 0) > bootAt) return; /* 本次会话存的，不恢复 */
+      if (Date.now() - (pos.ts || 0) > 7 * 864e5) return;
+      restoredKey = key;
+      var tries = 0;
+      var doSeek = function () {
+        var cur = App.current();
+        if (!cur || cur.id !== s.id) return;
+        if (!isFinite(a.duration) || a.duration <= 0) { if (++tries < 20) setTimeout(doSeek, 300); return; }
+        if (pos.t > a.duration - 12) return; /* 快听完了，从头来 */
+        try { a.currentTime = pos.t; } catch (e) {}
+      };
+      if (a.readyState >= 1) doSeek();
+      a.addEventListener('loadedmetadata', doSeek, { once: true });
+      setTimeout(doSeek, 1200);
+    }
     function init() {
-      var a = App.audio;
+      a = App.audio;
       if (!a) return;
       App.on('time', function (o) {
         var d = o && o.d, t = o && o.t;
         if (!d || !isFinite(d)) return;
-        if (d - t <= 18) warmNext();
+        if (d - t <= 20) warmNext();
+        if (t - lastSave > 5) { lastSave = t; savePos(); }
       });
-      /* 网络断流：给一次自动续播机会 */
-      var lastStall = 0;
-      a.addEventListener('stalled', function () {
-        var now = Date.now();
-        if (now - lastStall < 8000) return;
-        lastStall = now;
-        setTimeout(function () {
-          if (a.paused || a.readyState >= 3) return;
-          try { a.load(); a.play(); } catch (e) {}
-        }, 1200);
+      App.on('song', maybeRestore);
+      a.addEventListener('pause', savePos);
+      a.addEventListener('ended', function () {
+        var s = App.current();
+        if (s) clearPos(s.id);
       });
       /* 切后台回来：若被系统暂停过，恢复一次 */
       d.addEventListener('visibilitychange', function () {
@@ -168,17 +210,9 @@
           var p = a.play(); if (p && p.catch) p.catch(function () {});
         }
       });
-      /* 页面关闭前把进度存一下，下次接着听 */
-      var savePos = function () {
-        try {
-          var s = App.current();
-          if (!s || !a.currentTime) return;
-          localStorage.setItem('fc7.pos', JSON.stringify({ id: s.id, t: a.currentTime, ts: Date.now() }));
-        } catch (e) {}
-      };
       w.addEventListener('pagehide', savePos);
-      App.on('time', function () { if (Math.random() < 0.01) savePos(); });
     }
+    var a = null;
     return { init: init };
   })();
 
@@ -214,8 +248,10 @@
     function init() {
       apply();
       var pop = $('#lyrSetPop');
-      if (pop) new MutationObserver(inject).observe(pop, { childList: true });
-      else {
+      if (pop) {
+        inject();
+        new MutationObserver(inject).observe(pop, { childList: true });
+      } else {
         new MutationObserver(function () {
           var p2 = $('#lyrSetPop');
           if (p2 && !p2._v7) { p2._v7 = 1; new MutationObserver(inject).observe(p2, { childList: true }); inject(); }
@@ -259,11 +295,18 @@
     }
     function open() {
       var name = ($('#dtName') || {}).textContent || '歌单';
-      var art = $('#dtArtImg') || $('#dtArt');
-      var coverImg = art && art.tagName === 'IMG' ? art.src : (art ? (art.style.backgroundImage || '').replace(/^url\(["']?|["']?\)$/g, '') : '');
+      var coverImg = '';
+      var artImg = $('#dtArtImg') || ($('#dtArt') && $('#dtArt').querySelector('img'));
+      if (artImg && artImg.src) coverImg = artImg.src;
+      if (!coverImg) {
+        var bgEl = $('#dtBg') || $('#dtArt');
+        var bg = bgEl ? (bgEl.style.backgroundImage || '') : '';
+        var m = bg.match(/url\(["']?(.*?)["']?\)/);
+        if (m) coverImg = m[1];
+      }
       var rows = $$('#dtList .row').slice(0, 5).map(function (r) {
-        var t = r.querySelector('.row-t, .t, b');
-        var s2 = r.querySelector('.row-s, .s, i');
+        var t = r.querySelector('.ri b, .row-t, .t, b');
+        var s2 = r.querySelector('.ri small, .row-s, .s, small, i');
         return { name: (t ? t.textContent : '').trim(), sub: (s2 ? s2.textContent : '').trim() };
       }).filter(function (x) { return x.name; });
       var cnt = ($('#dtCount') || {}).textContent || '';
@@ -307,19 +350,26 @@
         /* 曲目 */
         c.textAlign = 'left';
         var ly = ny + nl.slice(0, 2).length * 76 + 96;
-        rows.slice(0, 4).forEach(function (r, i) {
+        var NAME_FONT = '500 32px "PingFang SC",system-ui,sans-serif';
+        var SUB_FONT = '400 24px "PingFang SC",system-ui,sans-serif';
+        rows.slice(0, 5).forEach(function (r, i) {
           var y = ly + i * 78;
           c.fillStyle = 'rgba(255,255,255,.28)';
           c.font = '500 28px system-ui';
           c.fillText(String(i + 1).padStart(2, '0'), 120, y);
+          /* 先按歌名宽度给歌手留位，避免两种字号混排时测量错位重叠 */
+          c.font = SUB_FONT;
+          var sub = r.sub ? wrap(c, r.sub, 260)[0] || '' : '';
+          var subW = sub ? c.measureText(sub).width + 16 : 0;
+          c.font = NAME_FONT;
+          var nm = wrap(c, r.name, 760 - subW)[0] || '';
           c.fillStyle = 'rgba(255,255,255,.9)';
-          c.font = '500 32px "PingFang SC",system-ui,sans-serif';
-          var nm = wrap(c, r.name, 560)[0] || '';
           c.fillText(nm, 186, y);
-          if (r.sub) {
+          if (sub) {
+            var nameW = c.measureText(nm).width;
             c.fillStyle = 'rgba(255,255,255,.38)';
-            c.font = '400 24px system-ui';
-            c.fillText(wrap(c, r.sub, 300)[0] || '', 186 + c.measureText(nm).width + 16, y);
+            c.font = SUB_FONT;
+            c.fillText(sub, 186 + nameW + 16, y);
           }
         });
 
@@ -416,12 +466,17 @@
       if (!list.length) { box.style.display = 'none'; return; }
       box.style.display = '';
       var cover = list[0].cover || list[0].pic || '';
+      var esc = (App.esc || function (x) { return String(x == null ? '' : x); });
       box.innerHTML = '<div class="v7d-in">'
-        + '<div class="v7d-art" style="background-image:url(' + JSON.stringify(cover).replace(/^"|"$/g, "'").replace(/"/g, '') + ')">' + (cover ? '' : '♪') + '</div>'
+        + '<div class="v7d-art">' + (cover ? '' : '♪') + '</div>'
         + '<div class="v7d-meta"><div class="v7d-hi">今天听什么</div>'
-        + '<div class="v7d-names">' + list.slice(0, 3).map(function (s) { return '<span>' + (s.name || '') + '</span>'; }).join('') + '</div>'
+        + '<div class="v7d-names">' + list.slice(0, 3).map(function (s) { return '<span>' + esc(s.name || '') + '</span>'; }).join('') + '</div>'
         + '<div class="v7d-sub">按你的口味挑了 ' + list.length + ' 首</div></div>'
         + '<button class="v7d-play">播放</button></div>';
+      if (cover) {
+        var artEl = box.querySelector('.v7d-art');
+        if (artEl) artEl.style.backgroundImage = 'url("' + String(cover).replace(/["\\)]/g, '') + '")';
+      }
       box.querySelector('.v7d-play').onclick = function () { App.playList(list, 0); };
       box.onclick = function (e) { if (!e.target.closest('.v7d-play')) App.playList(list, 0); };
     }
