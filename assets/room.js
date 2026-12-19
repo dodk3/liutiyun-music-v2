@@ -15,8 +15,8 @@
 
   var state = {
     code: '', role: '',          // role: host | guest
-    timer: 0, pushTimer: 0,
-    lastTs: 0, listeners: 0,
+    timer: 0, pushTimer: 0, pollTimer: 0,
+    lastTs: 0, listeners: 0, fail: 0,
     pendingSeek: -1, seekBound: false,
     busy: false, closed: false
   };
@@ -44,14 +44,26 @@
       .catch(function () { return { ok: false, net: true, err: '网络异常' }; });
   }
 
-  function songSnapshot() {
-    var s = App.current && App.current();
-    if (!s || !s.id) return null;
+  function mapSong(s) {
     return {
       id: String(s.id), mid: s.mid || '', src: s.src || '',
       name: s.name || '', artist: s.artist || '',
       cover: s.cover || s.pic || '', dur: s.dur || 0
     };
+  }
+
+  function songSnapshot() {
+    var s = App.current && App.current();
+    if (!s || !s.id) return null;
+    return mapSong(s);
+  }
+
+  /* 同步房主当前队列（最多 50 首），访客切歌时整单跟随 */
+  function queueSnapshot() {
+    var S = App.S;
+    if (!S || !S.queue || !S.queue.length) return { queue: [], qi: 0 };
+    var qi = Math.max(0, Math.min(S.qi || 0, S.queue.length - 1));
+    return { queue: S.queue.slice(0, 50).map(mapSong), qi: qi };
   }
 
   function toast(msg) { if (App.toast) App.toast(msg); }
@@ -62,12 +74,15 @@
     clearTimeout(state.pushTimer);
     var run = function () {
       var a = App.audio;
+      var q = queueSnapshot();
       api('/api/v4/room/state', {
         code: state.code,
         song: songSnapshot(),
         playing: !a.paused,
-        position: a.currentTime || 0
-      }).catch(function () {});
+        position: a.currentTime || 0,
+        queue: q.queue,
+        qi: q.qi
+      });
     };
     if (immediate) run();
     else state.pushTimer = setTimeout(run, 350);
@@ -121,11 +136,16 @@
     var localKey = songKey(cur);
 
     if (st.song && remoteKey && remoteKey !== localKey) {
-      /* 房主切歌：整曲替换并跳到同步进度 */
+      /* 房主切歌：优先整单同步队列，否则单曲替换，并跳到同步进度 */
       state.pendingSeek = st.position || 0;
       bindSeekReady();
       try {
-        App.playList([st.song], 0);
+        if (st.queue && st.queue.length) {
+          var qi = Math.max(0, Math.min(st.qi || 0, st.queue.length - 1));
+          App.playList(st.queue, qi);
+        } else {
+          App.playList([st.song], 0);
+        }
       } catch (e) {}
       setTimeout(tryPendingSeek, 800);
       setTimeout(tryPendingSeek, 2500);
@@ -148,26 +168,48 @@
     }
   }
 
+  function baseInterval() {
+    return state.role === 'guest' ? POLL_GUEST : POLL_HOST;
+  }
+
+  function schedulePoll(delay) {
+    clearTimeout(state.pollTimer);
+    state.pollTimer = setTimeout(poll, delay);
+  }
+
   function poll() {
     if (!state.code || state.closed) return;
     api('/api/v4/room/poll', { code: state.code }).then(function (j) {
+      if (!state.code || state.closed) return;
       if (!j || !j.ok) {
-        if (j && j.closed) return closeByServer();
+        if (j && j.closed) { closeByServer(); return; }
+        /* 网络抖动 / 服务冷启动：退避重试，不退出房间 */
+        state.fail++;
+        render();
+        var back = Math.min(15000, baseInterval() * Math.pow(1.6, Math.min(state.fail, 4)));
+        schedulePoll(back);
         return;
       }
+      var recovered = state.fail > 0;
+      state.fail = 0;
       state.listeners = j.listeners || 1;
       if (state.role === 'guest') applyRemote(j.state, j.server_time || Date.now());
       render();
-    }).catch(function () {});
+      if (recovered) schedulePoll(baseInterval());
+      else schedulePoll(baseInterval());
+    }).catch(function () {
+      state.fail++;
+      schedulePoll(Math.min(15000, baseInterval() * 2));
+    });
   }
 
   function startTimer() {
-    clearInterval(state.timer);
-    state.timer = setInterval(poll, state.role === 'guest' ? POLL_GUEST : POLL_HOST);
+    clearTimeout(state.pollTimer);
+    schedulePoll(400);
   }
 
   function closeByServer() {
-    clearInterval(state.timer);
+    clearTimeout(state.pollTimer);
     var wasGuest = state.role === 'guest';
     state.code = ''; state.role = ''; state.lastTs = 0; state.pendingSeek = -1;
     render();
@@ -176,7 +218,7 @@
 
   function leave(silent) {
     var code = state.code, role = state.role;
-    clearInterval(state.timer);
+    clearTimeout(state.pollTimer);
     state.code = ''; state.role = ''; state.lastTs = 0; state.pendingSeek = -1;
     render();
     if (code && token()) {
@@ -313,7 +355,9 @@
       return;
     }
 
-    var roleText = state.role === 'host' ? '你是房主 · 控制播放' : '跟随房主播放';
+    var roleText;
+    if (state.fail >= 2) roleText = '网络不稳，正在重连…';
+    else roleText = state.role === 'host' ? '你是房主 · 控制播放' : '跟随房主播放';
     body.innerHTML =
       '<div class="rm-code">' + state.code + '</div>' +
       '<div class="rm-sub">' + roleText + ' · ' + state.listeners + ' 人在线</div>' +
@@ -374,6 +418,23 @@
   if (App.on) {
     App.on('auth', function () { render(); });
   }
+
+  /* 访客真正离开页面时补发 leave（房主不发：移动端切后台也会触发，避免误关房） */
+  w.addEventListener('pagehide', function () {
+    if (!state.code || state.role !== 'guest' || !token()) return;
+    try {
+      var gw = (App.CFG && App.CFG.relayToken) || '';
+      fetch(App.relay() + '/api/v4/room/leave', {
+        method: 'POST', keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Token': token(),
+          'Authorization': 'Bearer ' + gw
+        },
+        body: JSON.stringify({ code: state.code })
+      }).catch(function () {});
+    } catch (e) {}
+  });
 
   function init() {
     injectChip();
