@@ -25,18 +25,10 @@
   var fxLayer = document.createElement('div');
   fxLayer.className = 'v11-fx-layer';
   fxLayer.setAttribute('aria-hidden', 'true');
-  for (var p = 0; p < 9; p++) {
-    var beam = document.createElement('i');
-    beam.className = 'v11-fx-beam';
-    beam.style.setProperty('--x', (4 + p * 11.5 + (Math.random() * 5 - 2.5)).toFixed(1) + '%');
-    beam.style.setProperty('--w', (130 + Math.random() * 150).toFixed(0) + 'px');
-    beam.style.setProperty('--a', (-24 + Math.random() * 48).toFixed(1) + 'deg');
-    beam.style.setProperty('--sw', (7 + Math.random() * 13).toFixed(1) + 'deg');
-    beam.style.setProperty('--d', (1.7 + Math.random() * 1.5).toFixed(2) + 's');
-    beam.style.setProperty('--delay', (-Math.random() * 2.2).toFixed(2) + 's');
-    beam.style.setProperty('--o', (0.58 + Math.random() * 0.34).toFixed(2));
-    fxLayer.appendChild(beam);
-  }
+  var lightCanvas = document.createElement('canvas');
+  lightCanvas.className = 'v11-light-cv';
+  lightCanvas.setAttribute('aria-hidden', 'true');
+  fxLayer.appendChild(lightCanvas);
   var slideLyr = document.getElementById('slideLyr');
   if (slideLyr) slideLyr.appendChild(fxLayer);
 
@@ -252,6 +244,190 @@
     if (window) window.__v11Highlights = times.slice();
   }
 
+  /* 实时光束引擎：全部由 Canvas 每帧绘制，不使用光束图片或静态渐变贴图。 */
+  var LightEngine = (function () {
+    if (!lightCanvas || !lightCanvas.getContext) return null;
+    var ctx = lightCanvas.getContext('2d');
+    if (!ctx) return null;
+
+    var W = 0, H = 0, dpr = 1, raf = 0, startAt = 0, lastDraw = 0;
+    var energy = 0.28, energyAvg = 0.28, flash = 0;
+    var beams = [], dust = [];
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+
+    function seed() {
+      var narrow = W < 620;
+      var count = narrow ? 6 : 9;
+      beams = [];
+      for (var i = 0; i < count; i++) {
+        beams.push({
+          x: (i + 0.5) / count + rand(-0.035, 0.035),
+          angle: rand(-0.34, 0.34),
+          sweep: rand(0.08, 0.24),
+          speed: rand(0.42, 0.92),
+          phase: rand(0, Math.PI * 2),
+          width: rand(narrow ? 82 : 120, narrow ? 150 : 245),
+          top: rand(5, 11),
+          alpha: rand(0.62, 1)
+        });
+      }
+      dust = [];
+      for (var d = 0; d < (narrow ? 34 : 62); d++) {
+        dust.push({
+          x: Math.random(), y: Math.random(),
+          r: rand(0.45, 1.5), vy: rand(0.008, 0.032),
+          ph: rand(0, Math.PI * 2), a: rand(0.05, 0.22)
+        });
+      }
+    }
+
+    function resize() {
+      var parent = lightCanvas.parentElement;
+      if (!parent) return;
+      var r = parent.getBoundingClientRect();
+      var nw = Math.max(1, r.width), nh = Math.max(1, r.height);
+      if (Math.abs(nw - W) < 1 && Math.abs(nh - H) < 1 && lightCanvas.width) return;
+      W = nw; H = nh;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      lightCanvas.width = Math.round(W * dpr);
+      lightCanvas.height = Math.round(H * dpr);
+      lightCanvas.style.width = W + 'px';
+      lightCanvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seed();
+    }
+
+    function readEnergy(t) {
+      var e = 0, real = false;
+      try {
+        var info = getAnalyserData();
+        if (info) {
+          var sm = sampleBins(info);
+          if (sm && sm.max > 0.03) { e = sm.avg; real = true; }
+        }
+      } catch (err) {}
+
+      if (!real) {
+        e = 0.27 +
+          0.15 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.65), 3) +
+          0.055 * Math.sin(t * 9.4) * Math.sin(t * 3.1);
+      }
+      energy += (e - energy) * (e > energy ? 0.30 : 0.12);
+      energyAvg += ((real ? e : 0.31) - energyAvg) * 0.035;
+      if (e > energyAvg * 1.22 + 0.055) flash = Math.min(1, flash + 0.58);
+      flash *= 0.90;
+      return Math.max(0, Math.min(1, energy * 0.92 + flash * 0.22));
+    }
+
+    function cone(x, y, len, topW, bottomW, alpha, blur, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      if (blur && 'filter' in ctx) ctx.filter = 'blur(' + blur + 'px)';
+      var g = ctx.createLinearGradient(0, 0, 0, len);
+      g.addColorStop(0, 'rgba(255,255,255,' + alpha.toFixed(3) + ')');
+      g.addColorStop(0.16, 'rgba(255,255,255,' + (alpha * 0.52).toFixed(3) + ')');
+      g.addColorStop(0.52, 'rgba(255,255,255,' + (alpha * 0.16).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-topW / 2, 0);
+      ctx.lineTo(topW / 2, 0);
+      ctx.lineTo(bottomW / 2, len);
+      ctx.lineTo(-bottomW / 2, len);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function lamp(x, y, radius, alpha) {
+      var g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      g.addColorStop(0, 'rgba(255,255,255,' + alpha.toFixed(3) + ')');
+      g.addColorStop(0.28, 'rgba(255,255,255,' + (alpha * 0.34).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function draw(now) {
+      if (!player.classList.contains('v11-climax')) { stop(); return; }
+      raf = requestAnimationFrame(draw);
+      if (now - lastDraw < 16) return;
+      lastDraw = now;
+
+      resize();
+      if (!W || !H) return;
+      var t = (now - startAt) / 1000;
+      var e = readEnergy(t);
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+
+      var floor = ctx.createRadialGradient(W / 2, H * 1.06, 8, W / 2, H * 1.06, W * 0.58);
+      floor.addColorStop(0, 'rgba(255,255,255,' + (0.08 + e * 0.13).toFixed(3) + ')');
+      floor.addColorStop(0.55, 'rgba(255,255,255,' + (0.025 + e * 0.04).toFixed(3) + ')');
+      floor.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = floor;
+      ctx.fillRect(0, 0, W, H);
+
+      beams.forEach(function (b) {
+        var sway = Math.sin(t * b.speed + b.phase) * b.sweep +
+          Math.sin(t * b.speed * 1.73 + b.phase * 0.7) * b.sweep * 0.22;
+        var flicker = 0.86 + 0.14 * Math.sin(t * 16.5 + b.phase) * Math.sin(t * 6.1 + b.phase);
+        var power = b.alpha * flicker * (0.30 + 0.82 * e);
+        var angle = b.angle + sway;
+        var x = b.x * W;
+        var y = -H * 0.13;
+        var len = H * 1.48;
+        var spread = b.width * (0.84 + 0.18 * e + 0.05 * Math.sin(t * 2 + b.phase));
+
+        cone(x, y, len, b.top * 1.8, spread * 1.28, power * 0.20, 11, angle);
+        cone(x, y, len, b.top, spread, power * 0.38, 4.5, angle);
+        cone(x, y, len * 0.96, b.top * 0.55, spread * 0.34, power * 0.68, 1.2, angle);
+
+        var lx = x + Math.sin(angle) * H * 0.13;
+        lamp(lx, 2, 30 + e * 22, power * 0.78);
+      });
+
+      dust.forEach(function (p) {
+        p.y -= p.vy * 0.016;
+        if (p.y < -0.03) { p.y = 1.03; p.x = Math.random(); }
+        var x = (p.x + Math.sin(t * 0.7 + p.ph) * 0.008) * W;
+        var y = p.y * H;
+        var a = p.a * (0.65 + 0.35 * Math.sin(t * 2.2 + p.ph)) * (0.55 + e);
+        ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, Math.min(0.34, a)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function start() {
+      if (reduced) return;
+      resize();
+      if (raf) cancelAnimationFrame(raf);
+      startAt = performance.now();
+      lastDraw = 0;
+      energy = 0.28; energyAvg = 0.28; flash = 0;
+      raf = requestAnimationFrame(draw);
+    }
+
+    function stop() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (ctx && W && H) ctx.clearRect(0, 0, W, H);
+    }
+
+    window.addEventListener('resize', function () { if (raf) resize(); });
+    return { start: start, stop: stop };
+  })();
+
   function triggerClimax(force) {
     if (!energyEnabled()) return;
     if (!player.classList.contains('on')) return;
@@ -259,10 +435,15 @@
     if (!force && now - lastClimax < 12000) return;
     lastClimax = now;
     player.classList.remove('v11-climax');
+    if (LightEngine) LightEngine.stop();
     void player.offsetWidth;
     player.classList.add('v11-climax');
+    if (LightEngine) LightEngine.start();
     clearTimeout(climaxTimer);
-    climaxTimer = setTimeout(function () { player.classList.remove('v11-climax'); }, 5000);
+    climaxTimer = setTimeout(function () {
+      player.classList.remove('v11-climax');
+      if (LightEngine) setTimeout(function () { LightEngine.stop(); }, 420);
+    }, 5000);
   }
 
   function onTime(payload) {
@@ -348,6 +529,7 @@
       duration = Number((s && s.dur) || 0);
       resetSchedule();
       player.classList.remove('v11-climax');
+      if (LightEngine) LightEngine.stop();
       clearTimeout(climaxTimer);
       lastClimax = 0;
       captureTried = false;

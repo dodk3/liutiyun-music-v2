@@ -491,20 +491,11 @@
   pointer-events: none;
   opacity: 0;
   mix-blend-mode: screen;
-  background:
-    radial-gradient(52% 34% at 50% 104%, rgba(255,255,255,.18), transparent 72%),
-    linear-gradient(180deg, rgba(255,255,255,.08), transparent 28%);
 }
-.v11-fx-layer::before {
-  content: "";
-  position: absolute;
-  left: -20%;
-  right: -20%;
-  top: -18%;
-  height: 34%;
-  opacity: 0;
-  filter: blur(18px);
-  background: radial-gradient(60% 100% at 50% 0%, rgba(255,255,255,.34), transparent 72%);
+.v11-light-cv {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .ls-test {
   margin-left: auto;
@@ -519,43 +510,8 @@
   cursor: pointer;
 }
 .ls-test:active { transform: scale(.94); }
-.v11-fx-beam {
-  position: absolute;
-  top: -14%;
-  left: var(--x);
-  width: var(--w);
-  height: 132%;
-  opacity: 0;
-  transform-origin: 50% 0%;
-  transform: rotate(var(--a));
-  filter: blur(7px);
-  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
-  background: linear-gradient(to bottom,
-    rgba(255,255,255,.72) 0%,
-    rgba(255,255,255,.34) 13%,
-    rgba(255,255,255,.14) 46%,
-    rgba(255,255,255,0) 82%);
-  will-change: transform, opacity;
-}
-.v11-fx-beam::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(49.2% 0, 50.8% 0, 62% 100%, 38% 100%);
-  background: linear-gradient(to bottom,
-    rgba(255,255,255,.72),
-    rgba(255,255,255,.16) 42%,
-    transparent 78%);
-  filter: blur(3px);
-}
 #player.v11-climax .v11-fx-layer {
   animation: v11FxWindow 5s cubic-bezier(.22,.8,.28,1) both;
-}
-#player.v11-climax .v11-fx-layer::before {
-  animation: v11LampGlow 1.55s ease-in-out -0.4s infinite alternate;
-}
-#player.v11-climax .v11-fx-beam {
-  animation: v11BeamSweep var(--d) ease-in-out var(--delay) infinite alternate;
 }
 #player.v11-climax #lyrTrack .lrc-line.on .content {
   animation: v11LyricGlow 1.08s ease-in-out infinite;
@@ -563,23 +519,8 @@
 @keyframes v11FxWindow {
   0% { opacity: 0; }
   12% { opacity: 1; }
-  70% { opacity: .86; }
+  70% { opacity: .88; }
   100% { opacity: 0; }
-}
-@keyframes v11LampGlow {
-  from { opacity: .35; }
-  to { opacity: .95; }
-}
-@keyframes v11BeamSweep {
-  0% {
-    opacity: .18;
-    transform: rotate(calc(var(--a) - var(--sw))) scaleX(.82);
-  }
-  45% { opacity: var(--o); }
-  100% {
-    opacity: .28;
-    transform: rotate(calc(var(--a) + var(--sw))) scaleX(1.08);
-  }
 }
 @keyframes v11LyricGlow {
   0%, 100% {
@@ -589,17 +530,9 @@
     text-shadow: 0 0 26px rgba(255,255,255,.68), 0 0 72px rgba(255,255,255,.28);
   }
 }
-@media (max-width: 819px) {
-  .v11-fx-beam {
-    width: clamp(72px, 27vw, 148px) !important;
-    filter: blur(5px);
-  }
-  .v11-fx-beam:nth-child(n + 7) { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   #player.v11-climax .v11-fx-layer,
-  #player.v11-climax .v11-fx-beam,
-  #player.v11-climax .v11-fx-layer::before,
+  #player.v11-climax .v11-light-cv,
   #player.v11-climax #lyrTrack .lrc-line.on .content { animation: none !important; }
   .v11-fx-layer { display: none; }
 }
