@@ -1,200 +1,215 @@
 /* ============================================================
-   VH Skin — 全屏播放器氛围层（对标 VoiceHub / LaoShui）
-   只覆盖视觉：近黑舞台、多层毛玻璃、蓝紫强调与发光、歌词层次。
-   不改动任何播放逻辑与布局尺寸；删除本文件引用即可整体回退。
-   作用域限定 #player，不影响首页 / 社区 / 迷你条。
+   VH Skin — 全屏播放器视觉层（对标 VoiceHub / LaoShui）
+   只覆盖视觉：近黑舞台、模糊封面背景、中性玻璃控件、白色细进度、
+   左对齐歌词的透明度+缩放景深。不改动播放逻辑与布局结构。
+   PC/宽屏（≥820）沿用 wide.css 双栏排版，本文件只统一视觉 token。
+   删除本文件引用即可整体回退。作用域限定 #player。
    ============================================================ */
 
 #player{
-  --vh-blue:#3b82f6;
-  --vh-indigo:#2f6bff;
-  --vh-purple:#8b5cf6;
-  --vh-grad:linear-gradient(135deg,#3b82f6 0%,#7c5cf0 100%);
-  --vh-glow:rgba(74,116,255,.55);
-  --vh-glass:rgba(255,255,255,.07);
-  --vh-line:rgba(255,255,255,.10);
-  background:#05060a;
+  /* VoiceHub ClassicDark · lyrics-modal 变量（自行取值，非拷贝源码） */
+  --vh-text:#ffffff;
+  --vh-text-2:rgba(255,255,255,.88);
+  --vh-muted:rgba(255,255,255,.62);
+  --vh-faint:rgba(255,255,255,.40);
+  --vh-surface:rgba(255,255,255,.10);
+  --vh-surface-2:rgba(255,255,255,.18);
+  --vh-track:rgba(255,255,255,.22);
+  --vh-radius-cover:13px;
+  background:#0a0a0c;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",
+    "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
 }
 
-/* ---------- 背景：压暗封面模糊，叠蓝紫微光与纵向渐隐 ---------- */
+/* ---------- 背景：模糊封面压暗 + 中性暗角与上下渐隐（无彩色光污染） ---------- */
 #player .pbg{
-  filter:blur(78px) saturate(1.18) brightness(.6);
-  opacity:.52;
-  transform:scale(1.32);
+  filter:blur(64px) brightness(.42) saturate(1.35);
+  opacity:.9;
+  transform:scale(1.3);
 }
 #player .pblobs i{
-  filter:blur(48px) saturate(.9) brightness(.52);
-  opacity:.38;
+  filter:blur(56px) saturate(1.1) brightness(.4);
+  opacity:.3;
 }
 #player .pwash::after{
   background:
-    radial-gradient(125% 72% at 50% -12%,rgba(47,107,255,.16),transparent 62%),
-    radial-gradient(92% 62% at 88% 110%,rgba(139,92,246,.14),transparent 60%),
+    radial-gradient(125% 95% at 50% 42%,
+      rgba(0,0,0,.08) 0%,
+      rgba(0,0,0,.34) 72%,
+      rgba(0,0,0,.58) 100%),
     linear-gradient(180deg,
-      rgba(5,6,10,.46) 0%,
-      rgba(5,6,10,.10) 30%,
-      rgba(5,6,10,.70) 76%,
-      #05060a 100%);
+      rgba(0,0,0,.34) 0%,
+      rgba(0,0,0,.05) 24%,
+      rgba(0,0,0,.08) 52%,
+      rgba(0,0,0,.58) 86%,
+      rgba(6,6,8,.92) 100%);
 }
 
-/* ---------- 顶栏：统一深色玻璃圆钮 + 内高光 ---------- */
+/* ---------- 顶栏：轻玻璃圆钮（克制描边与投影） ---------- */
 #player .p-top .pbtn,
 #player .p-top .v6-btn,
 #player .p-top #btnFx{
-  background:rgba(18,20,30,.42);
-  border-color:rgba(255,255,255,.10);
-  -webkit-backdrop-filter:blur(30px) saturate(1.7);
-  backdrop-filter:blur(30px) saturate(1.7);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.10),
-    0 8px 24px rgba(0,0,0,.28);
+  background:var(--vh-surface);
+  border:1px solid rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(14px) saturate(1.4);
+  backdrop-filter:blur(14px) saturate(1.4);
+  box-shadow:0 6px 18px rgba(0,0,0,.22);
+  color:var(--vh-text-2);
 }
 
-/* ---------- 封面：大圆角、描边、深投影与一圈冷光晕 ---------- */
+/* ---------- 封面：小圆角、纯深投影，无亮描边 / 彩色光晕 ---------- */
 #player .p-art{
-  border-radius:26px;
-  border:1px solid rgba(255,255,255,.10);
-  box-shadow:
-    0 32px 84px -22px rgba(0,0,0,.72),
-    0 14px 38px -14px rgba(0,0,0,.55),
-    0 0 64px -26px rgba(74,116,255,.60),
-    inset 0 1px 0 rgba(255,255,255,.14);
+  border-radius:var(--vh-radius-cover);
+  border:0;
+  box-shadow:0 24px 48px -14px rgba(0,0,0,.62);
 }
 
 /* ---------- 文案 ---------- */
 #player .p-title{
-  font-weight:800;
-  letter-spacing:-.022em;
-  text-shadow:0 2px 26px rgba(0,0,0,.6);
+  font-weight:700;
+  letter-spacing:-.02em;
+  text-shadow:0 1px 10px rgba(0,0,0,.35);
 }
-#player .p-artist{color:rgba(255,255,255,.62)}
+#player .p-artist{
+  color:var(--vh-muted);
+  font-weight:500;
+}
 
-/* 标签胶囊（HQ / 歌词源 / 离线） */
+/* 标签胶囊（HQ / 歌词源 / 离线）：VoiceHub 式小方块徽标 */
 #player .p-badges .bg{
-  border-radius:999px;
-  background:rgba(255,255,255,.07);
-  border:1px solid rgba(255,255,255,.10);
-  -webkit-backdrop-filter:blur(20px) saturate(1.5);
-  backdrop-filter:blur(20px) saturate(1.5);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  border-radius:7px;
+  background:rgba(255,255,255,.10);
+  border:0;
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+  box-shadow:none;
+  color:var(--vh-text-2);
+  font-weight:600;
 }
 
-/* ---------- 进度条：胶囊轨道 + 蓝紫发光填充 ---------- */
+/* ---------- 分段开关（歌词 / 评论）：中性玻璃胶囊 ---------- */
+#player .p-seg{
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.07);
+  -webkit-backdrop-filter:blur(20px) saturate(1.4);
+  backdrop-filter:blur(20px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+/* ---------- 进度条：细胶囊轨道 + 纯白填充（移动端无拖点） ---------- */
 #player .seek .bar{
   height:5px;
   border-radius:999px;
-  background:rgba(255,255,255,.13);
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.45);
+  background:var(--vh-track);
+  box-shadow:none;
 }
 #player .seek .fill{
   border-radius:999px;
-  background:var(--vh-grad);
-  box-shadow:0 0 10px var(--vh-glow);
+  background:var(--vh-text);
+  box-shadow:none;
 }
 #player .seek .knob{
-  width:13px;height:13px;
-  margin:-6.5px 0 0 -6.5px;
+  width:12px;height:12px;
+  margin:-6px 0 0 -6px;
   background:#fff;
-  box-shadow:
-    0 0 0 4px rgba(74,116,255,.22),
-    0 2px 10px rgba(0,0,0,.55);
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
   opacity:0;
-  transition:opacity .2s ease;
+  transition:opacity .18s ease;
 }
 @media (hover:hover){
   #player .seek:hover .knob,
   #player .seek.dragging .knob{opacity:1}
 }
 #player .times{
-  font-size:11px;
-  color:rgba(255,255,255,.52);
+  font-size:12px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
   letter-spacing:.02em;
+  color:var(--vh-muted);
 }
 
-/* ---------- 控制键 ---------- */
-#player .ib{color:rgba(255,255,255,.78)}
+/* ---------- 控制键：次级灰白，激活转纯白（不用蓝紫辉光） ---------- */
+#player .ib{color:var(--vh-text-2)}
 #player .ib:hover{background:rgba(255,255,255,.08)}
 #player .ib.on,
 #player .ib.active{
-  color:#8fb0ff;
-  text-shadow:0 0 14px rgba(96,138,255,.75);
+  color:#fff;
+  text-shadow:0 0 10px rgba(255,255,255,.28);
 }
+
+/* 主播放键：半透白圆钮（VoiceHub 移动端 64px surface），非渐变彩钮 */
 #player .playbtn{
-  width:66px;height:66px;
+  width:64px;height:64px;
   border:0;
-  background:var(--vh-grad);
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
+  background:var(--vh-surface);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);
+  backdrop-filter:blur(18px) saturate(1.4);
   box-shadow:
-    0 16px 36px -8px rgba(64,108,255,.62),
-    0 8px 20px -8px rgba(124,92,240,.55),
-    inset 0 1px 0 rgba(255,255,255,.32),
-    inset 0 -3px 8px rgba(0,0,0,.20);
+    0 10px 28px -10px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(255,255,255,.10);
+  color:#fff;
 }
-#player .playbtn svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
+#player .playbtn svg{filter:none}
 #player .playbtn:active{
-  transform:scale(.93);
-  filter:brightness(1.08);
-  background:var(--vh-grad);
+  transform:scale(.92);
+  background:var(--vh-surface-2);
 }
 
-/* ---------- 歌词分段开关（歌词 / 评论） ---------- */
-#player .p-seg{
-  background:rgba(255,255,255,.06);
-  border:1px solid rgba(255,255,255,.09);
-  -webkit-backdrop-filter:blur(24px) saturate(1.5);
-  backdrop-filter:blur(24px) saturate(1.5);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+/* ---------- 歌词：上下渐隐 + 透明度/缩放景深，当前行纯白轻投影 ---------- */
+#player .lyr{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 15%,#000 85%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 15%,#000 85%,transparent 100%);
 }
-
-/* 歌词滚动区柔和暗角，压掉背后封面色斑，保证长句可读 */
-#player .panel-lyr{
-  background:radial-gradient(78% 60% at 50% 46%,
-    rgba(5,6,10,.50) 0%,
-    rgba(5,6,10,.22) 68%,
-    transparent 100%);
+#player .lrc-line{transform-origin:left center}
+#player .lrc-line .content{font-weight:650}
+#player .lrc-line.far,
+#player .lrc-line.far.past{
+  opacity:.30;
+  filter:none;
+  transform:scale(.95);
 }
-
-/* ---------- 歌词层次：弱化模糊、当前行加冷辉与柔过渡 ---------- */
-#player .lrc-line .content{
-  transition:
-    color .45s ease,
-    opacity .45s ease,
-    font-size .45s cubic-bezier(.22,.7,.3,1),
-    text-shadow .45s ease;
+#player .lrc-line.near,
+#player .lrc-line.near.past{
+  opacity:.56;
+  filter:none;
+  transform:scale(.975);
 }
-#player .lrc-line.near{opacity:.5;filter:blur(.3px)}
-#player .lrc-line.far{opacity:.24;filter:blur(.6px)}
+#player .lrc-line.on{
+  opacity:1;
+  filter:none;
+  transform:scale(1);
+}
 #player .lrc-line.on .content{
-  text-shadow:
-    0 2px 14px rgba(0,0,0,.72),
-    0 0 32px rgba(96,132,255,.30);
+  font-weight:800;
+  text-shadow:0 2px 16px rgba(0,0,0,.55);
+}
+#player .lrc-line .content-sub,
+#player .lrc-line.on .content-sub{
+  color:rgba(255,255,255,.60);
 }
 
-/* ---------- 歌词页头部信息 ---------- */
+/* 歌词页头部小封面 */
 #player .lyr-head .lh-art{
-  border-radius:14px;
-  box-shadow:0 10px 28px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12);
+  border-radius:10px;
+  box-shadow:0 10px 26px -10px rgba(0,0,0,.6);
 }
 
-/* ---------- 底部弹层（队列 / 音效 / 歌词设置）统一玻璃 ---------- */
+/* ---------- 底部弹层（队列 / 音效 / 歌词设置）：中性深玻璃 ---------- */
 #player .sheet .panel{
-  background:linear-gradient(180deg,rgba(24,27,38,.92),rgba(13,15,24,.96));
-  border-top:1px solid rgba(255,255,255,.09);
-  -webkit-backdrop-filter:blur(40px) saturate(1.6);
-  backdrop-filter:blur(40px) saturate(1.6);
-  box-shadow:0 -24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+  background:linear-gradient(180deg,rgba(30,30,36,.94),rgba(16,16,20,.97));
+  border-top:1px solid rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(36px) saturate(1.5);
+  backdrop-filter:blur(36px) saturate(1.5);
+  box-shadow:0 -24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);
 }
 
-/* ---------- 平板/宽屏双栏：去掉歌词局部暗板与封面描边光晕，消除分栏“黑框” ---------- */
+/* ---------- 平板/宽屏（≥820）：沿用 wide.css 双栏排版，仅去局部歌词底板 ---------- */
 @media (min-width:820px){
-  /* 封面只保留柔和投影，去掉亮描边、冷光晕与内高光，不再像嵌在卡片框里 */
   #player .pp1 .p-art{
-    border-radius:22px;
-    border-color:transparent;
-    box-shadow:0 26px 64px -30px rgba(0,0,0,.62);
+    border-radius:14px;
+    box-shadow:0 26px 60px -28px rgba(0,0,0,.66);
   }
-  /* 歌词直接落在全局背景上：移除仅覆盖右栏的径向暗角/底板/毛玻璃，避免与左栏形成矩形分界 */
+  /* 歌词直接落在全局背景上，移除仅覆盖右栏的径向暗角/底板，避免矩形分界 */
   #player #slideLyr.panel-lyr{
     background:none!important;
     border:0!important;
@@ -206,6 +221,7 @@
 
 /* 尊重减弱动效偏好 */
 @media (prefers-reduced-motion:reduce){
+  #player .lrc-line,
   #player .lrc-line .content,
   #player .seek .fill,
   #player .playbtn{transition:none}
