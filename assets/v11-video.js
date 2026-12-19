@@ -1,6 +1,6 @@
 /* V11.1 播放器增强：
    1. PC 左缘频谱优先用 captureStream/Analyser 对齐真实声音，失败再平滑模拟；
-   2. “活力四射”能量高潮灯光，触发 5s 后自动消失；
+   2. “活力四射”高潮灯光：歌词重复段/时长经验点触发，持续 5s 后消失；
    3. 单曲循环遍数浮层；
    4. 切歌/歌词过渡的 GPU 合成优化。 */
 (function () {
@@ -47,11 +47,16 @@
   var captureTried = false;
   var realSignal = false;
 
-  var energyHistory = [];
-  var highSince = 0;
   var lastClimax = 0;
   var climaxTimer = 0;
   var currentSongKey = '';
+
+  /* 高潮时间点：歌词重复段优先，无歌词时使用时长经验点。 */
+  var highlightTimes = [];
+  var highlightFired = [];
+  var computedKey = '';
+  var lastTime = 0;
+  var duration = 0;
 
   function desktop() { return window.innerWidth >= 820; }
   function audio() { return window.App && App.audio ? App.audio : null; }
@@ -151,18 +156,104 @@
     return Math.max(0.07, Math.min(0.95, (0.11 + pulse) * envelope));
   }
 
-  function resetEnergy() {
-    energyHistory = [];
-    highSince = 0;
+  function resetSchedule() {
+    highlightTimes = [];
+    highlightFired = [];
+    computedKey = '';
+    lastTime = 0;
   }
 
-  function triggerClimax() {
+  function normalizeLyric(s) {
+    return String(s || '')
+      .replace(/\[[^\]]*\]/g, '')
+      .replace(/[\s\.,!?;:'"()\[\]{}，。！？；：、“”‘’（）《》〈〉…—\-_~·]/g, '')
+      .toLowerCase();
+  }
+
+  function isMetaLyric(n) {
+    return !n || n.length < 3 ||
+      /^(作词|作曲|编曲|制作人|监制|混音|母带|和声|吉他|贝斯|鼓|键盘|录音|出品|发行|op|sp|isrc)/.test(n);
+  }
+
+  /* 找“后面再次出现的重复歌词簇”：副歌通常是同一组歌词在中后段重复。 */
+  function detectLyricHighlights(lines, dur) {
+    if (!lines || lines.length < 6) return [];
+    var firstAt = Object.create(null);
+    var clusters = [];
+    var cur = null;
+
+    lines.forEach(function (line) {
+      var t = Number(line && line.t);
+      if (!isFinite(t) || t < 0) return;
+      var n = normalizeLyric(line.s);
+      if (isMetaLyric(n)) return;
+
+      if (firstAt[n] != null) {
+        if (t - firstAt[n] < 8) return;
+        if (!cur || t - cur.end > 14) {
+          cur = { start: t, end: t, texts: Object.create(null), hits: 0 };
+          clusters.push(cur);
+        }
+        cur.end = t;
+        cur.texts[n] = (cur.texts[n] || 0) + 1;
+        cur.hits++;
+      } else {
+        firstAt[n] = t;
+      }
+    });
+
+    var scored = clusters.map(function (c) {
+      var distinct = Object.keys(c.texts).length;
+      var pos = dur > 30 ? c.start / dur : 0.6;
+      var posScore = (pos >= 0.22 && pos <= 0.9)
+        ? 1 - Math.abs(pos - 0.62) / 0.55
+        : 0.15;
+      var score = distinct * 4 + c.hits * 1.4 + posScore * 3;
+      if (c.start < 14 && dur > 70) score -= 4;
+      return { t: Math.max(0, c.start - 1.1), score: score };
+    }).filter(function (x) { return x.score >= 4.2; })
+      .sort(function (a, b) { return b.score - a.score; });
+
+    var picked = [];
+    scored.forEach(function (x) {
+      if (picked.length >= 3) return;
+      if (picked.every(function (y) { return Math.abs(y - x.t) > 24; })) picked.push(x.t);
+    });
+    return picked.sort(function (a, b) { return a - b; });
+  }
+
+  /* 无歌词/重复段识别失败时，按常见流行曲结构给一个可靠的经验高潮点。 */
+  function fallbackHighlights(dur) {
+    if (!isFinite(dur) || dur < 24) return [];
+    if (dur >= 150) {
+      return [
+        Math.max(34, dur * 0.39),
+        Math.min(dur - 14, dur * 0.68)
+      ].filter(function (t, i, arr) { return i === 0 || t - arr[i - 1] > 30; });
+    }
+    return [Math.max(14, dur * 0.58)];
+  }
+
+  function recomputeHighlights() {
+    var song = window.App && App.current ? App.current() : null;
+    if (!duration && song && song.dur) duration = Number(song.dur) || 0;
+    var lines = window.App && App.lyric ? App.lyric() : [];
+    var key = currentSongKey + '|' + (lines ? lines.length : 0) + '|' + Math.round(duration || 0);
+    if (key === computedKey) return;
+    computedKey = key;
+
+    var times = detectLyricHighlights(lines, duration);
+    if (!times.length) times = fallbackHighlights(duration);
+    highlightTimes = times;
+    highlightFired = times.map(function () { return false; });
+    if (window) window.__v11Highlights = times.slice();
+  }
+
+  function triggerClimax(force) {
     if (!energyEnabled()) return;
     if (!player.classList.contains('on')) return;
-    /* 手机停在封面页时不挡封面；PC 双栏始终可见歌词。 */
-    if (window.innerWidth < 820 && !player.classList.contains('page1')) return;
     var now = Date.now();
-    if (now - lastClimax < 32000) return;
+    if (!force && now - lastClimax < 12000) return;
     lastClimax = now;
     player.classList.remove('v11-climax');
     void player.offsetWidth;
@@ -171,27 +262,30 @@
     climaxTimer = setTimeout(function () { player.classList.remove('v11-climax'); }, 5000);
   }
 
-  function detectClimax(energy, now) {
-    if (!energyEnabled() || !realSignal) return;
-    energyHistory.push({ t: now, e: energy });
-    while (energyHistory.length && now - energyHistory[0].t > 14000) energyHistory.shift();
-    if (energyHistory.length < 24) return;
+  function onTime(payload) {
+    if (!payload) return;
+    var t = Number(payload.t) || 0;
+    var d = Number(payload.d) || 0;
+    if (d > 0) duration = d;
 
-    var baselineItems = energyHistory.filter(function (x) { return now - x.t > 2200; });
-    if (baselineItems.length < 12) return;
-    var baseline = baselineItems.reduce(function (s, x) { return s + x.e; }, 0) / baselineItems.length;
-    var threshold = Math.max(0.46, baseline + 0.14, baseline * 1.30);
-    var hot = energy >= threshold;
-
-    if (hot) {
-      if (!highSince) highSince = now;
-      if (now - highSince >= 2100) {
-        triggerClimax();
-        highSince = now + 9000; /* 同一段副歌不反复触发 */
-      }
-    } else if (highSince && now - highSince < 9000) {
-      highSince = 0;
+    if (t < lastTime - 2.5) {
+      /* 手动/循环重播后退：允许后面的高潮点再触发。 */
+      highlightTimes.forEach(function (h, i) { if (h > t - 1) highlightFired[i] = false; });
     }
+
+    recomputeHighlights();
+    if (energyEnabled() && player.classList.contains('on')) {
+      highlightTimes.forEach(function (h, i) {
+        if (highlightFired[i]) return;
+        if (t >= h && t - h <= 1.15 && (lastTime <= h + 0.4 || Math.abs(t - h) < 0.55)) {
+          highlightFired[i] = true;
+          triggerClimax(false);
+        } else if (t > h + 2.5) {
+          highlightFired[i] = true;
+        }
+      });
+    }
+    lastTime = t;
   }
 
   function frame(now) {
@@ -209,12 +303,6 @@
     var info = playing ? getAnalyserData() : null;
     var sampled = info ? sampleBins(info) : null;
     realSignal = !!(sampled && sampled.max > 0.035);
-
-    if (now - lastAnalyse > 110) {
-      lastAnalyse = now;
-      if (sampled && realSignal) detectClimax(sampled.avg, now);
-      else if (!playing) resetEnergy();
-    }
 
     var t = now / 1000;
     for (var i = 0; i < BAR_COUNT; i++) {
@@ -238,17 +326,24 @@
   else start();
 
   if (window.App && App.on) {
+    App.on('time', onTime);
+    App.on('lyric', function () { recomputeHighlights(); });
+    App.on('loopcount', function (e) {
+      if (e && e.finished === false) {
+        highlightFired = highlightTimes.map(function () { return false; });
+        lastTime = 0;
+      }
+    });
     App.on('playing', function (on) {
       if (on) {
         ensureCapture();
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
-      } else {
-        resetEnergy();
       }
     });
     App.on('song', function (s) {
       currentSongKey = String((s && (s.id || s.name)) || '');
-      resetEnergy();
+      duration = Number((s && s.dur) || 0);
+      resetSchedule();
       player.classList.remove('v11-climax');
       clearTimeout(climaxTimer);
       lastClimax = 0;
@@ -257,6 +352,8 @@
       freqData = null;
       audioCtx = null;
       realSignal = false;
+      setTimeout(recomputeHighlights, 300);
+      setTimeout(recomputeHighlights, 1800);
     });
   }
 
@@ -267,11 +364,22 @@
     var row = document.createElement('div');
     row.className = 'ls-row switch';
     row.id = 'lsEnergyRow';
-    row.innerHTML = '<span class="ls-label">活力四射灯光</span><button class="ls-switch" id="lsEnergy" aria-label="高潮灯光开关"></button>';
+    row.innerHTML = '<span class="ls-label">活力四射灯光</span>' +
+      '<button class="ls-test" id="lsEnergyTest" type="button">试一下</button>' +
+      '<button class="ls-switch" id="lsEnergy" aria-label="高潮灯光开关"></button>';
     pop.appendChild(row);
     var sw = row.querySelector('#lsEnergy');
+    var testBtn = row.querySelector('#lsEnergyTest');
     function sync() { sw.classList.toggle('on', energyEnabled()); }
     sync();
+    testBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!energyEnabled()) {
+        try { localStorage.setItem('fc3.v11.energy', '1'); } catch (err) {}
+        sync();
+      }
+      triggerClimax(true);
+    });
     sw.addEventListener('click', function (e) {
       e.stopPropagation();
       var next = !energyEnabled();

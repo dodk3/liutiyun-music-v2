@@ -488,9 +488,42 @@
   opacity: 0;
   mix-blend-mode: screen;
   background:
-    radial-gradient(34% 46% at 18% 42%, hsla(286, 100%, 66%, .20), transparent 70%),
-    radial-gradient(38% 52% at 82% 46%, hsla(188, 100%, 62%, .18), transparent 72%);
+    radial-gradient(34% 46% at 18% 42%, hsla(286, 100%, 66%, .24), transparent 70%),
+    radial-gradient(38% 52% at 82% 46%, hsla(188, 100%, 62%, .22), transparent 72%);
 }
+.v11-fx-layer::before {
+  content: "";
+  position: absolute;
+  inset: -34%;
+  opacity: 0;
+  filter: blur(30px);
+  background: conic-gradient(from 0deg at 50% 46%,
+    transparent 0deg 58deg,
+    hsla(286, 100%, 68%, .24) 82deg,
+    transparent 118deg 178deg,
+    hsla(188, 100%, 64%, .22) 214deg,
+    transparent 252deg 360deg);
+}
+#player.v11-climax .v11-fx-layer::before {
+  animation: v11BeamRotate 2.35s linear infinite;
+}
+@keyframes v11BeamRotate {
+  from { transform: rotate(0deg) scale(1.04); opacity: .9; }
+  to   { transform: rotate(360deg) scale(1.04); opacity: .9; }
+}
+.ls-test {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  color: rgba(255,255,255,.82);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ls-test:active { transform: scale(.94); }
 .v11-fx-spark {
   position: absolute;
   bottom: -18%;
