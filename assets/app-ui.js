@@ -967,7 +967,7 @@
         : (App.cfg('relay') ? '填了地址但连不上（' + esc(App.cfg('relay')) + '）——这个地址不是流体云后端？' : '未连接（账号/社区仅本机，QQ 扫码不可用）')) + '</small></div><span class="st ' + (App.online() ? 'on' : '') + '">' + (App.online() ? '已连接' : '未连接') + '</span></div>' +
       '<div class="li" id="liTheme"><div class="lt"><b>主题</b><small>' + (App.theme() === 'dark' ? '深色' : '浅色') + '</small></div><span class="st">切换</span></div>' +
       '<div class="li" id="liFx"><div class="lt"><b>音效引擎</b><small>' + (window.FX && FX.on() ? '已开启 · ' + esc(FX.name()) : '耳机 EQ / 声场 / 低音增强') + '</small></div><span class="st ' + (window.FX && FX.on() ? 'on' : '') + '">' + (window.FX && FX.on() ? '调整' : '开启') + '</span></div>' +
-      '<div class="li" id="liApk"><div class="lt"><b>Android 版</b><small>' + (window.LiutiNative ? '已安装 · ' + (function(){try{return 'V'+LiutiNative.version()}catch(e){return 'V5.1.0'}})() + ' · 原子岛 / 蓝牙名 / 后台播' : '下载 APK：原生通知、蓝牙耳机名、原子岛') + '</small></div><span class="st ' + (window.LiutiNative ? 'on' : '') + '">' + (window.LiutiNative ? '原生' : '下载') + '</span></div>' +
+      '<div class="li" id="liApk"><div class="lt"><b>Android 版</b><small>' + (window.LiutiNative ? '已安装 · ' + (function(){try{return 'V'+LiutiNative.version()}catch(e){return 'V7'}})() + ' · 桌面歌词 / 小组件 / 后台播' : '下载 APK：桌面双行歌词、桌面小组件、后台播放') + '</small></div><span class="st ' + (window.LiutiNative ? 'on' : '') + '">' + (window.LiutiNative ? '原生' : '下载') + '</span></div>' +
       '<div class="li" id="liSet"><div class="lt"><b>服务与接口</b><small>后端地址 / 网易云 API / QQ 元数据</small></div><span class="st">设置</span></div>' +
       '<div class="li"><div class="lt"><b>页面版本</b><small>' + esc(buildVer()) + ' · 长按可复制链接强制刷新</small></div><span class="st">' + (App.online() ? '在线' : '离线') + '</span></div>' +
       '</div>');
@@ -989,7 +989,7 @@
       if (t.closest('#liFx')) { if (window.FX) FX.open(); return; }
       if (t.closest('#liApk')) {
         if (window.LiutiNative) return toast('已经是原生版了');
-        location.href = 'download/liutiyun-v6.apk';
+        location.href = 'download/liutiyun-v7.apk';
         return;
       }
       var row = t.closest('.row');

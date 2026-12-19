@@ -1206,6 +1206,15 @@
       if (!on) return;
       try { N.lyric(line || '', info || '', !!playing); } catch (e) {}
     }
+    function nextLine() {
+      var curEl = document.querySelector('#lyrTrack .lrc-line.on');
+      if (!curEl) return '';
+      var nx = curEl.nextElementSibling;
+      while (nx && !nx.classList.contains('lrc-line')) nx = nx.nextElementSibling;
+      if (!nx) return '';
+      var e = nx.querySelector('.content-text') || nx.querySelector('.content');
+      return e ? (e.textContent || '').trim() : '';
+    }
     function cur() {
       var e = document.querySelector('#lyrTrack .lrc-line.on .content-text')
         || document.querySelector('#lyrTrack .lrc-line.on .content');
@@ -1214,12 +1223,26 @@
       var info = s ? ((s.name || '') + (s.artist ? ' · ' + s.artist : '')) : '流体云音乐';
       var a = App.audio;
       var playing = a ? (!a.paused && !a.ended) : false;
-      return { line: t, info: info, playing: playing };
+      return {
+        line: t, next: nextLine(), info: info, playing: playing,
+        pos: a ? (a.currentTime || 0) : 0,
+        dur: (a && isFinite(a.duration)) ? a.duration : 0
+      };
     }
     function tick() {
       if (!on) return;
       var c = cur();
       window.__liutiFloatOn = true;
+      /* 新版壳：每帧带上下一句与进度，供双行歌词和进度条使用 */
+      if (N.lyricEx) {
+        try {
+          N.lyricEx(JSON.stringify({
+            line: c.line, next: c.next, info: c.info, playing: c.playing,
+            pos: c.pos, dur: c.dur
+          }));
+        } catch (e) {}
+        return;
+      }
       if (c.line !== last || c.info !== lastInfo) {
         last = c.line; lastInfo = c.info;
         push(c.line, c.info, c.playing);
@@ -1249,13 +1272,15 @@
       App.toast('去系统里允许「显示在其他应用上层」，回来就自动出现');
     }
     function toggle() { on ? stop() : start(); }
+    /* 原生悬浮窗“关闭”按钮回调 */
+    try { w.__liutiFloatStop = stop; } catch (e) {}
 
     function paintRow() {
       var r = $('#liV6Float'); if (!r) return;
       var st = r.querySelector('.st');
       var sub = r.querySelector('small');
       if (st) { st.textContent = on ? '已开' : '关闭'; st.classList.toggle('on', on); }
-      if (sub) sub.textContent = on ? '悬浮在桌面 · 长按可关闭' : '悬浮在其他应用上显示歌词';
+      if (sub) sub.textContent = on ? '双行歌词 · 长按调字号 / 锁定位置' : '悬浮在其他应用上显示歌词';
     }
 
     function init() {
